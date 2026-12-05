@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { closeConsoleMenu, openConsoleMenu, tap } from "./helpers";
+import { advanceTestRom } from "../fixtures/advance";
 import { syntheticNds } from "./fixtures";
 
 const ROM = fileURLToPath(new URL("../fixtures/roms/dist/dual-screen-input.nds", import.meta.url));
@@ -14,6 +15,10 @@ async function boot(page: Page) {
   });
   await expect(page.getByTestId("flat-bottom")).toBeVisible();
   await closeConsoleMenu(page);
+  await page.waitForFunction(() => {
+    const { system } = (window as any).__dualscreen;
+    return system.activeAppId === "menu" && !system.transitioning;
+  });
 }
 
 async function seed(page: Page, model: "lite" | "dsi") {
@@ -73,7 +78,7 @@ test("Shop validates a catalog file, then adds an own file to the Lite shelf", a
   await shop.getByRole("button", { name: "Your file" }).click();
   await shop.getByRole("button", { name: "Add your own file" }).click();
   picking = page.waitForEvent("filechooser");
-  await shop.getByRole("button", { name: "Choose .nds file" }).click();
+  await shop.getByRole("button", { name: "Choose game file" }).click();
   await (await picking).setFiles(ROM);
   await expect(shop.getByRole("status")).toContainText("Added to your game card shelf");
   await shop.getByRole("button", { name: "Menu", exact: true }).click();
@@ -81,6 +86,39 @@ test("Shop validates a catalog file, then adds an own file to the Lite shelf", a
   await openConsoleMenu(page);
   await page.getByTestId("games-chip").click();
   await expect(page.getByTestId("games-card")).toContainText("PCTDUALSCRN");
+});
+
+test("Advance titles show credits and import to the Lite shelf", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.open = (url) => {
+      if (url) document.documentElement.dataset.shopSource = String(url);
+      return null;
+    };
+  });
+  await seed(page, "lite");
+  await tap(page, 182, 178);
+  const shop = await controls(page);
+  await shop.getByRole("button", { name: "Advance", exact: true }).click();
+  await expect(shop.getByRole("group", { name: "Titles" }).getByRole("button"))
+    .toHaveText(["Healz", "Hyperspace Roll", "Nonogram Advance", "MORDOBOY"]);
+  await shop.getByRole("button", { name: "More titles" }).click();
+  await expect(shop.getByRole("group", { name: "Titles" }).getByRole("button"))
+    .toHaveText(["notenogram", "Noonlight Paradox"]);
+  await shop.getByRole("button", { name: "Previous titles" }).click();
+  await shop.getByRole("button", { name: "Healz", exact: true }).click();
+  await expect(shop).toContainText("GalacticInsight (jaswged)");
+  await expect(shop).toContainText("Apache-2.0");
+  await shop.getByRole("button", { name: "Get (free)" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-shop-source", "https://galacticinsight.itch.io/healz-gba-jam");
+  const picking = page.waitForEvent("filechooser");
+  await shop.getByRole("button", { name: "Choose .gba file" }).click();
+  await (await picking).setFiles({
+    name: "advance-fixture.gba", mimeType: "application/octet-stream", buffer: Buffer.from(advanceTestRom()),
+  });
+  await expect(shop.getByRole("status")).toContainText("Added to your game card shelf");
+  expect(await page.evaluate(() => (window as any).__dualscreen.library.getState().cartridges)).toEqual([
+    expect.objectContaining({ label: "Healz", kind: "gba", platform: "gba" }),
+  ]);
 });
 
 test("a Camera menu title survives reload and launches without a card", async ({ page }) => {
@@ -91,10 +129,22 @@ test("a Camera menu title survives reload and launches without a card", async ({
   await expect.poll(() => selection(page)).toBe("shop");
   await press(page, "A");
   const shop = await controls(page);
+  await shop.getByRole("button", { name: "Advance", exact: true }).click();
+  await shop.getByRole("button", { name: "Healz", exact: true }).click();
+  await expect(shop.getByRole("status")).toHaveText("Advance cartridges need a DualScreen or DualScreen Lite.");
+  await shop.getByRole("button", { name: "Back", exact: true }).click();
   await shop.getByRole("button", { name: "Your file" }).click();
   await shop.getByRole("button", { name: "Add your own file" }).click();
-  const picking = page.waitForEvent("filechooser");
-  await shop.getByRole("button", { name: "Choose .nds file" }).click();
+  let picking = page.waitForEvent("filechooser");
+  await shop.getByRole("button", { name: "Choose game file" }).click();
+  await (await picking).setFiles({
+    name: "advance.gba", mimeType: "application/octet-stream", buffer: Buffer.from(advanceTestRom()),
+  });
+  await expect(shop.getByRole("status")).toHaveText("Advance cartridges need a DualScreen or DualScreen Lite.");
+  expect(await page.evaluate(() => (window as any).__dualscreen.library.getState().downloadedTitles)).toEqual([]);
+
+  picking = page.waitForEvent("filechooser");
+  await shop.getByRole("button", { name: "Choose game file" }).click();
   await (await picking).setFiles(ROM);
   await expect(shop.getByRole("status")).toHaveText("Installed on the console menu.");
 

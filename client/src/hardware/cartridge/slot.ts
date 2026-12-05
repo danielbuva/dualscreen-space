@@ -1,10 +1,36 @@
 import { Matrix4, Quaternion, Vector3, MathUtils } from "three";
+import type { CartridgePlatform } from "../../library/types";
+import type { ConsoleModel } from "../../store/profile";
+import { BASE_TOP, FRONT, TB } from "../dims";
+import { DS_DIMENSIONS } from "../models/dimensions";
 import type { CartridgeSlotGeometry } from "../types";
 
 /** Card-local +Y points to the grip, +Z to the label. Dimensions are cm. */
 export const CARD_WIDTH = 3.5;
 export const CARD_HEIGHT = 3.3;
 export const CARD_THICKNESS = 0.38;
+export const GAME_CARD = { width: CARD_WIDTH, height: CARD_HEIGHT, thickness: CARD_THICKNESS };
+export const ADVANCE_CARD = { width: 5.94, height: 4.15, thickness: 0.7 };
+
+export function cartridgeSize(platform?: CartridgePlatform) {
+  return platform === "gba" ? ADVANCE_CARD : GAME_CARD;
+}
+
+// The upper opening is supplied by the scene. Use the same hinge-local measurements
+// as the model definitions for the two consoles with a lower opening.
+const advanceSlots = {
+  phat: {
+    position: [0, -(DS_DIMENSIONS.lidThickness + DS_DIMENSIONS.baseThickness) / 2 + 0.14, DS_DIMENSIONS.depth - DS_DIMENSIONS.hingeRadius],
+    inward: [0, 0, -1], labelNormal: [0, -1, 0], depth: 3.95,
+  },
+  lite: {
+    position: [0, BASE_TOP - TB * 0.62, FRONT], inward: [0, 0, -1], labelNormal: [0, -1, 0], depth: 3.65,
+  },
+} satisfies Record<"phat" | "lite", CartridgeSlotGeometry>;
+
+export function advanceSlotFor(model: ConsoleModel): CartridgeSlotGeometry | undefined {
+  return model === "phat" || model === "lite" ? advanceSlots[model] : undefined;
+}
 
 export const SNAP_RADIUS = 0.68;
 export const SNAP_ANGLE = MathUtils.degToRad(28);
@@ -25,9 +51,11 @@ export interface SlotFrame {
   inward: Vector3;
   rotation: Quaternion;
   depth: number;
+  height: number;
+  pull: boolean;
 }
 
-export function slotFrame(slot: CartridgeSlotGeometry, world?: Matrix4): SlotFrame {
+export function slotFrame(slot: CartridgeSlotGeometry, world?: Matrix4, platform?: CartridgePlatform): SlotFrame {
   const mouth = new Vector3(...slot.position);
   const inward = new Vector3(...slot.inward);
   const face = new Vector3(...slot.labelNormal);
@@ -39,18 +67,18 @@ export function slotFrame(slot: CartridgeSlotGeometry, world?: Matrix4): SlotFra
   const up = inward.clone().negate();
   const right = up.clone().cross(face);
   const rotation = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, up, face));
-  return { mouth, inward, rotation, depth: slot.depth };
+  return { mouth, inward, rotation, depth: slot.depth, height: cartridgeSize(platform).height, pull: platform === "gba" };
 }
 
 export function cardAtSlot(slot: SlotFrame, travel: number): CardTransform {
   return {
-    position: slot.mouth.clone().addScaledVector(slot.inward, travel - CARD_HEIGHT / 2),
+    position: slot.mouth.clone().addScaledVector(slot.inward, travel - slot.height / 2),
     rotation: slot.rotation,
   };
 }
 
 export function travelAtSlot(slot: SlotFrame, position: Vector3) {
-  return position.clone().sub(slot.mouth).dot(slot.inward) + CARD_HEIGHT / 2;
+  return position.clone().sub(slot.mouth).dot(slot.inward) + slot.height / 2;
 }
 
 /** Compare to the mouth pose and reject approaches originating inside the shell. */

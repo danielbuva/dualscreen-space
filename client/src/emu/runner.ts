@@ -50,7 +50,7 @@ const MAX_SAMPLES = 1 << 16;
 
 export class CoreRunner {
   // Half a frame of lead absorbs timer jitter (see Pacer.leadMs).
-  readonly pacer = new Pacer(1, 3, DS_FPS, 8);
+  readonly pacer: Pacer;
   private running = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private channel: MessageChannel | null = null;
@@ -61,7 +61,9 @@ export class CoreRunner {
   private statsFrom = 0;
   private lastFrameMs = 0;
 
-  constructor(readonly core: PcCore, private sink: RunnerSink) {}
+  constructor(readonly core: PcCore, private sink: RunnerSink, frameRate = DS_FPS) {
+    this.pacer = new Pacer(1, 3, frameRate, 8);
+  }
 
   private blank() {
     return { frames: 0, drawn: 0, presented: 0, paceDropped: 0, displayDropped: 0, coreMs: 0 };
@@ -88,6 +90,9 @@ export class CoreRunner {
     this.running = false;
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
+    this.channel?.port1.close();
+    this.channel?.port2.close();
+    this.channel = null;
   }
 
   get isRunning() {

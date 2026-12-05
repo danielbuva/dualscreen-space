@@ -82,6 +82,14 @@
       "br": 5354,
       "gzip": 5854
     },
+    "lazy/src/emu/mgba/index.ts": {
+      "br": 179,
+      "gzip": 217
+    },
+    "lazy/src/ui/AboutPanel.tsx": {
+      "br": 762,
+      "gzip": 951
+    },
     "lazy/src/environments/Bedroom.tsx": {
       "br": 841,
       "gzip": 919
@@ -497,18 +505,18 @@
   },
   "exceptions": {
     "lazy/src/apps/shop/ShopApp.ts": {
-      "br": 4100,
-      "gzip": 4700,
-      "reason": "The Shop loads its two-screen catalog, original illustrations, native controls and file-picker flow when opened. This cap includes the Shop stylesheet and headroom for compressed output."
+      "br": 4280,
+      "gzip": 4880,
+      "reason": "The lazy Shop adds Advance category navigation, original cover palettes, cartridge compatibility guidance and platform-specific import instructions. The measured Shop chunk and stylesheet total up to 4,235 B Brotli and 4,828 B gzip."
     },
     "model/lite/code": {
       "br": 20360,
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. Generated import references in the moderated public package measured 20,347 B Brotli."
     },
     "feature/offline-shell": {
-      "br": 155252,
-      "gzip": 180039,
-      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
+      "br": 158650,
+      "gzip": 184250,
+      "reason": "The offline shell includes the revised menu deck, Shop launch routes and Advance cartridge recognition. The largest integrated build with public rooms, feedback and analytics measured 157,859 B Brotli and 183,332 B gzip, with 0.5% headroom. The Advance emulator downloads at game launch."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1752,
@@ -516,9 +524,9 @@
       "reason": "The Accessories dialog keeps the keyboard stylus entry. The branded builds change shared import references. The private and opt-in public builds set the gzip cap."
     },
     "first-view/flat": {
-      "br": 128130,
-      "gzip": 149510,
-      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
+      "br": 131080,
+      "gzip": 153070,
+      "reason": "The first view includes the revised menu deck, Shop launch routes and cartridge format checks for restored slots. The largest integrated build with public rooms, feedback and analytics measured 130,426 B Brotli and 152,304 B gzip, with 0.5% headroom."
     },
     "lazy/src/diagnostics/report.ts": {
       "br": 1160,

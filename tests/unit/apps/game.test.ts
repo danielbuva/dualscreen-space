@@ -151,6 +151,22 @@ describe("GameApp", () => {
     expect(t.ctx.launched).toEqual(["menu"]);
   });
 
+  it("selects the Advance core and forwards shoulder buttons while ignoring touch", async () => {
+    const core = new FakeCore();
+    const createCore = vi.fn(async () => core);
+    const t = setup({ cartridge: () => ({ ...CARD, platform: "gba" }), createCore });
+    t.app.start(t.ctx);
+    await settle();
+    expect(t.app.state.phase).toBe("running");
+    expect(createCore).toHaveBeenCalledWith("gba");
+    t.app.button("L", true);
+    t.app.button("R", true);
+    t.app.touch({ phase: "down", x: 10, y: 20 });
+    expect(t.host.buttons).toEqual([["L", true], ["R", true]]);
+    expect(t.host.touches).toEqual([]);
+    await t.app.cartridgeRemoved();
+  });
+
   it("shows a readable error when the ROM is missing", async () => {
     const t = setup({ rom: null });
     t.app.start(t.ctx);

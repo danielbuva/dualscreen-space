@@ -7,7 +7,10 @@
 /** Stable identity of a game file: lowercase hex SHA-256 of the ROM bytes. */
 export type GameId = string;
 
-export type CartridgeKind = "nds";
+export type CartridgePlatform = "nds" | "gba";
+export type CartridgeKind = CartridgePlatform;
+
+export const ADVANCE_MODEL_MESSAGE = "Advance cartridges need a DualScreen or DualScreen Lite.";
 
 /** A virtual cartridge the user owns. Several cartridges may point at one game. */
 export interface CartridgeRecord {
@@ -15,6 +18,8 @@ export interface CartridgeRecord {
   id: string;
   gameId: GameId;
   kind: CartridgeKind;
+  /** Older records default to the dual-screen cartridge format. */
+  platform?: CartridgePlatform;
   /** User-editable label text (defaults to the header title, local only). */
   label: string;
   /** Label colour (CSS hex) for the neutral default label design. */
@@ -47,11 +52,11 @@ export interface DownloadedTitle {
 
 export interface ImportDetails {
   label?: string;
-  expected?: { size?: number; sha256?: string };
+  expected?: { platform?: CartridgePlatform; size?: number; sha256?: string };
 }
 
 export type ImportFailure =
-  { ok: false; reason: "not_nds" | "too_large" | "corrupt" | "quota" | "storage_unavailable"; message: string };
+  { ok: false; reason: "not_nds" | "not_gba" | "unsupported_platform" | "too_large" | "corrupt" | "quota" | "storage_unavailable"; message: string };
 
 export type ImportResult =
   | { ok: true; cartridge: CartridgeRecord; duplicate: boolean }
@@ -80,7 +85,7 @@ export interface GameLibrary {
   list(): Promise<CartridgeRecord[]>;
   importFile(file: Blob & { name?: string }, details?: ImportDetails): Promise<ImportResult>;
   listDownloaded(): Promise<DownloadedTitle[]>;
-  importDownloaded(file: Blob, details?: ImportDetails & { catalogId?: string }): Promise<DownloadResult>;
+  importDownloaded(file: Blob & { name?: string }, details?: ImportDetails & { catalogId?: string }): Promise<DownloadResult>;
   /** ROM bytes, or null if the stored file is missing/corrupt (UI offers re-import). */
   readRom(gameId: GameId): Promise<Uint8Array | null>;
   update(cartridgeId: string, patch: Partial<Pick<CartridgeRecord, "label" | "labelColor" | "artworkId" | "lastPlayedAt">>): Promise<CartridgeRecord>;

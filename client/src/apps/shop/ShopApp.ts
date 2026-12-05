@@ -1,5 +1,6 @@
-import { homebrewGames, type HomebrewGame } from "../../library/homebrew";
+import { advanceHomebrewGames, homebrewGames, type HomebrewGame } from "../../library/homebrew";
 import { getLibrary } from "../../library";
+import { ADVANCE_MODEL_MESSAGE } from "../../library/types";
 import { useLibrary } from "../../library/useLibrary";
 import { isDSiModel, ScreenChange, type App, type AppContext, type Button, type TouchEvent } from "../../os/types";
 import { drawBold, focusRing, panel, textCenter, wrapText } from "../../os/ui/draw";
@@ -10,19 +11,22 @@ import { drawShopTop, EDGE, INK, shopBackground } from "./art";
 import { shopControls, type ShopControl } from "./controls";
 import { SHOP_COLOR } from "./icon";
 
-const CATEGORIES = ["All", "Arcade", "Action", "Your file"] as const;
+const CATEGORIES = [
+  ["All", 30], ["Arcade", 44], ["Action", 44], ["Advance", 50], ["Your file", 52],
+] as const;
 const ROWS = 4;
 const OWN_TITLE = "Add your own file";
-const OWN_DESCRIPTION = "Choose an .nds game file you have permission to use.";
+const OWN_DESCRIPTION = "Choose an .nds or .gba file you have permission to use.";
 type Entry = HomebrewGame | null;
 type Phase = "browse" | "details" | "waiting" | "working" | "complete";
 type Action = ShopControl & { rect: Rect; short?: string; primary?: boolean };
 
-const ALL: readonly Entry[] = [...homebrewGames, null];
+const ALL: readonly Entry[] = [...homebrewGames, ...advanceHomebrewGames, null];
 const ENTRIES: readonly (readonly Entry[])[] = [
   ALL,
   homebrewGames.filter((game) => game.category === "Arcade & puzzle"),
   homebrewGames.filter((game) => game.category === "Adventure & action"),
+  advanceHomebrewGames,
   [null],
 ];
 
@@ -60,12 +64,16 @@ export class ShopApp implements App {
 
   setModel(model: ConsoleModel) {
     this.model = model;
+    if (this.#advanceModelNeeded && this.#phase === "waiting" && this.#focus === "choose") this.#focus = "source";
     this.#changed();
   }
 
   get #entries() { return ENTRIES[this.#category]; }
   get #entry() { return this.#entries[this.#selected]; }
   get #destination() { return isDSiModel(this.model) ? "the console menu" : "your game card shelf"; }
+  get #advance() { return this.#entry?.category === "Advance"; }
+  get #advanceModelNeeded() { return this.#advance && isDSiModel(this.model); }
+  get #extension() { return this.#advance ? ".gba" : ".nds"; }
 
   #changed() {
     this.#dirty = true;
@@ -80,13 +88,19 @@ export class ShopApp implements App {
       case "complete": return this.#notice;
       case "waiting": return [
         this.#notice,
-        `Download the ${game?.release} release. Unpack it if needed, then choose its .nds file.`,
+        this.#advanceModelNeeded ? ADVANCE_MODEL_MESSAGE : this.#advance
+          ? `Download ${game?.release}. Unpack it if needed, then choose the .gba file.`
+          : `Download the ${game?.release} release. Unpack it if needed, then choose its .nds file.`,
       ].filter(Boolean).join("\n");
       case "details":
         if (this.#notice) return this.#notice;
-        if (!game) return `This file stays in your browser and goes to ${this.#destination}.`;
+        if (!game) return [
+          `This file stays in your browser and goes to ${this.#destination}.`,
+          isDSiModel(this.model) ? ADVANCE_MODEL_MESSAGE : "",
+        ].filter(Boolean).join("\n");
         return [
-          "Get opens the official page. Then choose the downloaded .nds file.",
+          this.#advanceModelNeeded ? ADVANCE_MODEL_MESSAGE
+            : `Get opens the official page. Then choose the downloaded ${this.#extension} file.`,
           game.note,
         ].filter(Boolean).join("\n");
     }
@@ -156,7 +170,7 @@ export class ShopApp implements App {
 
   #wait(notice: string) {
     this.#phase = "waiting";
-    this.#focus = "choose";
+    this.#focus = this.#advanceModelNeeded ? "source" : "choose";
     this.#notice = notice;
     this.#changed();
   }
@@ -180,7 +194,11 @@ export class ShopApp implements App {
 
   async #installFile(file: Blob, game: Entry, downloaded: boolean) {
     this.#working(downloaded ? "Installing title…" : "Adding game card…");
-    const options = game ? { label: game.title, expected: game.expected, catalogId: game.id } : undefined;
+    const options = game ? {
+      label: game.title,
+      expected: game.category === "Advance" ? { ...game.expected, platform: "gba" as const } : game.expected,
+      catalogId: game.id,
+    } : undefined;
     let failure = "";
     try {
       const lib = getLibrary();
@@ -216,10 +234,12 @@ export class ShopApp implements App {
     ): Action => ({ id, label, rect: { x, y, w, h }, run });
     const menu = action("menu", "Menu", 12, 158, 56, 24, () => this.#leave());
     if (this.#phase === "browse") {
-      const tabs = CATEGORIES.map((label, i): Action => ({
-        ...action(`category-${i}`, label, 12 + i * 59, 21, 55, 22, () => this.#setCategory(i)),
-        group: "Categories", current: i === this.#category,
-      }));
+      let x = 12;
+      const tabs = CATEGORIES.map(([label, width], i): Action => {
+        const tab = action(`category-${i}`, label, x, 21, width, 22, () => this.#setCategory(i));
+        x += width + 3;
+        return { ...tab, group: "Categories", current: i === this.#category };
+      });
       const start = Math.floor(this.#selected / ROWS) * ROWS;
       const rows = this.#entries.slice(start, start + ROWS).map((entry, i): Action => ({
         ...action(`row-${start + i}`, entry?.title ?? OWN_TITLE, 12, 49 + i * 26, 232, 23, () => this.#details(start + i)),
@@ -233,7 +253,7 @@ export class ShopApp implements App {
     if (this.#phase === "working") return [];
     const back = action("back", "Back", 12, 158, 56, 24, () => this.#back());
     if (this.#phase === "complete") return [back, { ...menu, rect: { ...menu.rect, x: 188 }, primary: true }];
-    const choose = { ...action("choose", "Choose .nds file", 141, 158, 103, 24, () => this.#choose()), primary: true };
+    const choose = { ...action("choose", game ? `Choose ${this.#extension} file` : "Choose game file", 141, 158, 103, 24, () => this.#choose()), primary: true };
     if (!game) return [back, choose];
     const companion = game.companion;
     const links = companion ? [
@@ -241,7 +261,7 @@ export class ShopApp implements App {
     ] : [];
     if (this.#phase === "waiting") {
       const source = action("source", "Official page", 132, 124, 112, 24, () => external(game.url));
-      return [...links, source, back, choose];
+      return this.#advanceModelNeeded ? [source, back] : [...links, source, back, choose];
     }
     const get = action("get", "Get (free)", 141, 158, 103, 24, () => this.#get(game));
     return [...links, back, { ...get, primary: true }];

@@ -16,6 +16,12 @@ const ART: Record<string, [string, string, string]> = {
   anguna: ["#dcecb9", "#556d38", "#fff1bd"],
   wolveslayer: ["#d9e3fd", "#41518a", "#faf2d1"],
   openliero: ["#f7dcd9", "#874c68", "#fff3d9"],
+  healz: ["#e9e4f5", "#684d91", "#fff1bd"],
+  "hyperspace-roll": ["#d9e3f7", "#40598c", "#ffe5b0"],
+  "nonogram-advance": ["#eee5c7", "#786040", "#fff7d9"],
+  mordoboy: ["#f6dbd3", "#984853", "#ffe7a0"],
+  notenogram: ["#dbeee0", "#356a5a", "#fff0af"],
+  "noonlight-paradox": ["#d8e8ef", "#356480", "#fff3d1"],
 };
 
 export function shopBackground(c: CanvasRenderingContext2D) {

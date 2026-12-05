@@ -1,5 +1,5 @@
 /**
- * Contract between the virtual console and a Nintendo DS emulation core.
+ * Contract between the virtual console and a cartridge emulation core.
  * Core-specific code (WASM glue, worker protocol) stays behind this interface;
  * the 3D console, input bridges and system menu never import a core directly.
  */
@@ -78,7 +78,7 @@ export interface EmulatorCore {
   flushSave?(): Promise<Uint8Array | null>;
   /** Output volume 0..1 when the core drives its own audio output. */
   setVolume?(volume: number): void;
-  /** Closed lid: the DS sleeps (games may pause themselves). */
+  /** Notify the core that the console's lid has opened or closed. */
   setLid?(closed: boolean): void;
   /** The core crashed (e.g. a wasm trap in its worker). Returns an unsubscribe. */
   onError?(fn: (e: Error) => void): () => void;

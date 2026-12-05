@@ -7,13 +7,77 @@ export interface HomebrewGame {
   description: string;
   license: string;
   url: `https://${string}`;
-  category: "Arcade & puzzle" | "Adventure & action";
+  category: "Arcade & puzzle" | "Adventure & action" | "Advance";
   /** Release to select on the official page when installing by hand. */
   release: string;
   expected?: ImportDetails["expected"];
   note?: string;
   companion?: { title: string; url: `https://${string}` };
 }
+
+/** Verified official releases for Advance cartridges. See docs/HOMEBREW.md. */
+export const advanceHomebrewGames: readonly HomebrewGame[] = [
+  {
+    id: "healz",
+    title: "Healz",
+    author: "GalacticInsight (jaswged)",
+    description: "Keep your party alive as the dungeon healer.",
+    license: "Apache-2.0 code (itch.io lists MIT) · CC BY 4.0 assets, mostly CC0",
+    url: "https://galacticinsight.itch.io/healz-gba-jam",
+    category: "Advance",
+    release: "Healz_jam.gba",
+  },
+  {
+    id: "hyperspace-roll",
+    title: "Hyperspace Roll",
+    author: "LostImmortal & setsquare",
+    description: "Build dice combos in a space roguelike.",
+    license: "MPL-2.0 code · CC BY-SA 4.0 assets · Pixelated by Greenma201 (CC BY-SA 3.0)",
+    url: "https://lostimmortal.itch.io/hyperspace-roll",
+    category: "Advance",
+    release: "Hyperspace Roll.gba",
+  },
+  {
+    id: "nonogram-advance",
+    title: "Nonogram Advance",
+    author: "EmmaToTheMax (emmabritton)",
+    description: "Solve picture logic puzzles across six grid sizes.",
+    license: "MIT code · Original assets · agb engine (MPL-2.0)",
+    url: "https://emmatothemax.itch.io/nonogram-advance",
+    category: "Advance",
+    release: "a v0.9.5 cartridge file",
+  },
+  {
+    id: "mordoboy",
+    title: "MORDOBOY",
+    author: "lipucka",
+    description: "Fight off waves of attackers in an arcade brawler.",
+    license: "MIT code · CC BY 4.0 assets · Cyrillic Pixel-7 font for non-commercial use",
+    url: "https://lipucka.itch.io/mordoboy-gba",
+    category: "Advance",
+    release: "MORDOBOY.gba (v1.05)",
+  },
+  {
+    id: "notenogram",
+    title: "notenogram",
+    author: "kva64",
+    description: "Solve picture puzzles to shape the story, or make your own.",
+    license: "zlib code · CC BY 4.0 art and sounds · CC0 music by congusbongus",
+    url: "https://kva64.itch.io/notenogram",
+    category: "Advance",
+    release: "notenogram.gba",
+  },
+  {
+    id: "noonlight-paradox",
+    title: "Noonlight Paradox",
+    author: "Pavlo Savchuk (zegalur)",
+    description: "Explore a short metroidvania platformer.",
+    license: "MIT code · CC BY assets · Cairopixel (OFL-1.1) · Nosutaru-dot (M+ licence)",
+    url: "https://github.com/zegalur/noonlight-paradox-gba/releases/tag/v1.0.0",
+    category: "Advance",
+    release: "noonlight_paradox_gba.zip (v1.0.0)",
+  },
+];
 
 // Display titles omit platform branding. See docs/HOMEBREW.md for upstream names and terms.
 export const homebrewGames: readonly HomebrewGame[] = [

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createLibrary, getLibrary, LibraryError } from "../../../client/src/library";
 import type { ImportResult } from "../../../client/src/library";
 import { MemoryBackend } from "./memoryBackend";
+import { advanceTestRom } from "../../fixtures/advance";
 
 function setHeaderCrc(bytes: Uint8Array<ArrayBuffer>) {
   const table = Array.from({ length: 256 }, (_, i) => {
@@ -38,6 +39,51 @@ const saveBytes = (byte: number, size = 512) => new Uint8Array(size).fill(byte);
 const png = () => new Blob([Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)]);
 
 describe("local game library", () => {
+  it("imports small Advance cartridges by their header and preserves platform across rereads", async () => {
+    const library = createLibrary(new MemoryBackend());
+    const rom = advanceTestRom();
+    const { cartridge } = imported(await library.importFile(new File([rom], "homebrew.GBA")));
+    expect(cartridge).toMatchObject({ platform: "gba", label: "Advance Test", gameCode: "ADVT" });
+    expect(await library.readRom(cartridge.gameId)).toEqual(rom);
+    expect(await library.list()).toEqual([cartridge]);
+    expect(await library.importFile(new Blob([rom]))).toMatchObject({ duplicate: true, cartridge: { platform: "gba" } });
+
+    rom[0xbd] ^= 1;
+    expect(await library.importFile(new File([rom], "invalid.gba"))).toMatchObject({ reason: "corrupt" });
+    const oversized = new File([], "oversized.gba");
+    Object.defineProperty(oversized, "size", { value: 32 * 1024 * 1024 + 1 });
+    expect(await library.importFile(oversized)).toMatchObject({ reason: "too_large" });
+  });
+
+  it("verifies an Advance release before shelving it and never publishes a Camera icon", async () => {
+    const backend = new MemoryBackend();
+    backend.useOpfs = true;
+    const library = createLibrary(backend);
+    const rom = advanceTestRom();
+    const file = new File([rom], "advance.gba");
+    const gameId = createHash("sha256").update(rom).digest("hex");
+    const details = { label: "Shop Advance", expected: { size: file.size, sha256: gameId } };
+
+    expect(await library.importFile(file, { expected: { size: file.size + 1 } }))
+      .toMatchObject({ reason: "corrupt", message: expect.stringContaining("size") });
+    expect(await library.importFile(file, { expected: { sha256: "0".repeat(64) } }))
+      .toMatchObject({ reason: "corrupt", message: expect.stringContaining("checksum") });
+    expect(await library.importFile(new File([romBytes()], "other.nds"), { expected: { platform: "gba" } }))
+      .toMatchObject({ reason: "not_gba" });
+    // A recognized header is authoritative even for a generic file picker.
+    expect(await library.importDownloaded(new Blob([rom]), details)).toMatchObject({
+      reason: "unsupported_platform", message: "Advance cartridges need a DualScreen or DualScreen Lite.",
+    });
+    expect(await library.listDownloaded()).toEqual([]);
+    expect(await library.list()).toEqual([]);
+    expect(backend.store("games").size).toBe(0);
+    expect(backend.opfs.size).toBe(0);
+
+    expect(await library.importFile(file, details)).toMatchObject({
+      ok: true, cartridge: { gameId, kind: "gba", platform: "gba", label: details.label },
+    });
+  });
+
   it("uses SHA-256 identity across filenames while keeping separate cartridge records", async () => {
     const backend = new MemoryBackend();
     const library = createLibrary(backend);

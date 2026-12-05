@@ -4,16 +4,16 @@ import { artworkBlob } from "./artwork";
 import { hasErrorName } from "./backend";
 import type { LibraryBackend, LibraryStore, LibraryTransaction, SaveHead, StoredRom, StoredSave } from "./backend";
 import { createBrowserBackend } from "./browser";
-import { readNdsHeader } from "./nds";
-import { LibraryError } from "./types";
-import type { CartridgeRecord, DownloadedTitle, GameId, GameLibrary, ImportDetails, ImportFailure, SaveRecord } from "./types";
+import { readCartridgeHeader } from "./rom";
+import { ADVANCE_MODEL_MESSAGE, LibraryError } from "./types";
+import type { CartridgePlatform, CartridgeRecord, DownloadedTitle, GameId, GameLibrary, ImportDetails, ImportFailure, SaveRecord } from "./types";
 
 export { LibraryError } from "./types";
 export type { LibraryBackend, LibraryStore, LibraryStores, LibraryTransaction } from "./backend";
 export type * from "./types";
 
 const LABEL_COLORS = ["#e4ded1", "#d2dad8", "#d9d7e1", "#e2d6cb"];
-type ImportedRom = { gameId: GameId; title: string; gameCode: string; size: number };
+type ImportedRom = { gameId: GameId; platform: CartridgePlatform; title: string; gameCode: string; size: number };
 type Publication<T> = (tx: LibraryTransaction, game: ImportedRom) => Promise<T>;
 type Published<T> = { ok: true; record: T; duplicate: boolean } | ImportFailure;
 
@@ -86,7 +86,7 @@ export function createLibrary(backend: LibraryBackend): GameLibrary {
   }
 
   async function importRom<T>(
-    file: Blob, details: ImportDetails | undefined, store: LibraryStore,
+    file: Blob & { name?: string }, details: ImportDetails | undefined, store: LibraryStore,
     publish: Publication<T>,
   ): Promise<Published<T>> {
     try {
@@ -100,20 +100,23 @@ export function createLibrary(backend: LibraryBackend): GameLibrary {
   }
 
   async function storeRom<T>(
-    file: Blob, details: ImportDetails | undefined, store: LibraryStore,
+    file: Blob & { name?: string }, details: ImportDetails | undefined, store: LibraryStore,
     publish: Publication<T>,
   ): Promise<Published<T>> {
     const expected = details?.expected;
     if (expected?.size !== undefined && file.size !== expected.size) {
       return { ok: false, reason: "corrupt", message: "The file size differs from the listed release." };
     }
-    const header = await readNdsHeader(file);
+    const header = await readCartridgeHeader(file, expected?.platform);
     if (!header.ok) return header;
     const blob = file.slice(0, file.size);
     const romBuffer = await blob.arrayBuffer();
     const gameId = await checksum(romBuffer);
     if (expected?.sha256 && gameId !== expected.sha256) {
       return { ok: false, reason: "corrupt", message: "The file checksum differs from the listed release." };
+    }
+    if (store === "downloadedTitles" && header.platform === "gba") {
+      return { ok: false, reason: "unsupported_platform", message: ADVANCE_MODEL_MESSAGE };
     }
 
     let staged: StoredRom | undefined;
@@ -137,7 +140,7 @@ export function createLibrary(backend: LibraryBackend): GameLibrary {
               await tx.put("opfsGarbage", current.key, { id: current.key, key: current.key });
             }
           }
-          return { record: await publish(tx, { gameId, title: header.title, gameCode: header.gameCode, size: blob.size }) };
+          return { record: await publish(tx, { ...header, gameId, size: blob.size }) };
         });
         if (committed) {
           if (replacement) staged = undefined;
@@ -221,7 +224,8 @@ export function createLibrary(backend: LibraryBackend): GameLibrary {
       const result = await importRom(file, details, "cartridges", async (tx, game) => {
         const id = uuid();
         const cartridge: CartridgeRecord = {
-          id, gameId: game.gameId, kind: "nds", label: details?.label || game.title || "Untitled",
+          id, gameId: game.gameId, kind: game.platform, label: details?.label || game.title || "Untitled",
+          ...(game.platform === "gba" ? { platform: game.platform } : {}),
           labelColor: LABEL_COLORS[Number.parseInt(id.slice(0, 2), 16) % LABEL_COLORS.length],
           headerTitle: game.title, gameCode: game.gameCode, romSize: game.size, createdAt: Date.now(),
         };

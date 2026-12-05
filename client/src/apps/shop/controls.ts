@@ -24,9 +24,9 @@ export function shopControls(onFile: (file: File) => void, onToggle: () => void)
 
   const input = document.createElement("input");
   input.type = "file";
-  input.accept = ".nds";
+  input.accept = ".nds,.gba";
   input.hidden = true;
-  input.setAttribute("aria-label", "Choose a .nds game file");
+  input.setAttribute("aria-label", "Choose a game file");
   input.addEventListener("change", () => {
     const file = input.files?.[0];
     input.value = "";

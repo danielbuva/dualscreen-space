@@ -27,6 +27,8 @@ export interface WasmCoreConfig {
   /** Core options (libretro-style key/value), applied before the ROM loads. */
   options?: Record<string, string>;
   sampleRate?: number;
+  frameRate?: number;
+  pauseOnLid?: boolean;
 }
 
 const HALF = DS_W * DS_H * 4;
@@ -109,7 +111,7 @@ export class WasmCore implements EmulatorCore {
       const audio = (this.audioOut ? await this.audioOut.feedPort() : null) ?? undefined;
       const ready = this.wait("ready");
       this.send(
-        { t: "init", url: this.cfg.url, wasmUrl: this.cfg.wasmUrl, sampleRate: this.cfg.sampleRate!, bios: opts.bios, options: this.cfg.options, audio },
+        { t: "init", url: this.cfg.url, wasmUrl: this.cfg.wasmUrl, sampleRate: this.cfg.sampleRate!, frameRate: this.cfg.frameRate, bios: opts.bios, options: this.cfg.options, audio },
         audio ? [audio] : [],
       );
       const m = (await ready) as Extract<FromWorker, { t: "ready" }>;
@@ -128,7 +130,7 @@ export class WasmCore implements EmulatorCore {
           this.pool.push(buf);
         },
         audio: (samples, rate) => this.deliverAudio(samples, rate),
-      });
+      }, this.cfg.frameRate);
     }
     // Total including worker startup (initMs from the core covers fetch+compile only).
     this.initMs = Math.max(this.initMs, performance.now() - t0);
@@ -160,21 +162,25 @@ export class WasmCore implements EmulatorCore {
     // The standalone emulator lab can supply and manage its own context.
     if (this.cfg.audioContext?.state === "suspended") void this.cfg.audioContext.resume().catch(() => {});
     this.refreshAudio();
-    if (this.worker) this.send({ t: "start" });
-    else this.runner!.start();
+    if (!this.cfg.pauseOnLid || !this.lid) this.setPacing(true);
     this.startSavePoll();
   }
 
   pause() {
     this.running = false;
-    if (this.worker) this.send({ t: "pause" });
-    else this.runner?.stop();
+    this.setPacing(false);
     this.stopSavePoll();
     this.refreshAudio();
   }
 
   resume() {
     if (!this.running) this.start();
+  }
+
+  private setPacing(active: boolean) {
+    if (this.worker) this.send({ t: active ? "start" : "pause" });
+    else if (active) this.runner?.start();
+    else this.runner?.stop();
   }
 
   setInput(input: InputState) {
@@ -184,8 +190,10 @@ export class WasmCore implements EmulatorCore {
   }
 
   setLid(closed: boolean) {
+    const changed = closed !== this.lid;
     this.lid = closed;
     this.pushInput();
+    if (changed && this.cfg.pauseOnLid && this.running) this.setPacing(!closed);
   }
 
   private pushInput() {
@@ -330,6 +338,7 @@ export class WasmCore implements EmulatorCore {
   }
 
   private deliverAudio(samples: Float32Array, rate: number) {
+    this.rate = rate;
     for (const fn of this.audioFns) fn(samples);
     if (this.audioOut) this.audioOut.push(samples, rate);
   }

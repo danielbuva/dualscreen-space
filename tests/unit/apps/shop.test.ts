@@ -90,3 +90,44 @@ it.each(["dsi", "dsixl"] as const)("installs an own file to the %s menu and igno
   app.stop();
   expect(mocks.remove).toHaveBeenCalledOnce();
 });
+
+it("opens the official Advance page and passes the cartridge format to the shelf importer", async () => {
+  const open = vi.fn();
+  vi.stubGlobal("window", { open });
+  const { app, a, ctx } = boot("lite");
+
+  for (let i = 0; i < 3; i++) app.button("RIGHT", true);
+  a();
+  expect(mocks.render.mock.lastCall?.[0]).toContain("GalacticInsight (jaswged)");
+  a();
+  expect(open).toHaveBeenCalledWith("https://galacticinsight.itch.io/healz-gba-jam", "_blank", "noopener,noreferrer");
+  expect(mocks.importFile).not.toHaveBeenCalled();
+  expect(mocks.render.mock.lastCall?.[1]).toContain("Healz_jam.gba");
+
+  a();
+  expect(mocks.choose).toHaveBeenCalledOnce();
+  const file = new File(["data"], "Healz_jam.gba");
+  mocks.importFile.mockResolvedValue({ ok: true });
+  mocks.file!(file);
+  await vi.waitFor(() => expect(ctx.sound).toHaveBeenLastCalledWith("send"));
+  expect(mocks.importFile).toHaveBeenCalledWith(file, {
+    label: "Healz", catalogId: "healz", expected: { platform: "gba" },
+  });
+  expect(mocks.importDownloaded).not.toHaveBeenCalled();
+});
+
+it.each(["dsi", "dsixl"] as const)("explains Advance compatibility in the %s Shop and leaves the official page available", (model) => {
+  vi.stubGlobal("window", { open: vi.fn() });
+  const { app, a } = boot(model);
+
+  for (let i = 0; i < 3; i++) app.button("RIGHT", true);
+  a();
+  expect(mocks.render.mock.lastCall?.[1]).toBe("Advance cartridges need a DualScreen or DualScreen Lite.");
+  a();
+  expect(mocks.render.mock.lastCall?.[2]).toMatchObject([{ label: "Official page" }, { label: "Back" }]);
+  expect(mocks.choose).not.toHaveBeenCalled();
+  expect(mocks.importDownloaded).not.toHaveBeenCalled();
+
+  app.setModel("lite");
+  expect(mocks.render.mock.lastCall?.[2]).toContainEqual(expect.objectContaining({ label: "Choose .gba file" }));
+});

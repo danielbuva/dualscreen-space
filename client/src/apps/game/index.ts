@@ -6,14 +6,21 @@ import { getLibrary } from "../../library";
 import { useLibrary } from "../../library/useLibrary";
 
 /**
- * The production wiring for GameApp. The emulator (GameHost, melonDS glue and
+ * The production wiring for GameApp. The emulator (GameHost, core glue and
  * its WASM) is a dynamic import: it is only fetched when a game is launched.
  */
 export function createGameApp() {
   return new GameApp({
-    cartridge: () => system.cartridge,
+    cartridge: () => {
+      const card = system.cartridge;
+      if (!card) return null;
+      const record = useLibrary.getState().cartridges.find(({ id }) => id === card.cartridgeId);
+      return { ...card, platform: record?.platform };
+    },
     library: async () => getLibrary(),
-    createCore: () => import("../../emu/melonds").then((m) => m.createMelonDS()),
+    createCore: (platform) => platform === "gba"
+      ? import("../../emu/mgba").then((m) => m.createMgba())
+      : import("../../emu/melonds").then((m) => m.createMelonDS()),
     createHost: (core, ctx) => import("../../emu/GameHost").then((m) => new m.GameHost(core, ctx.screens)),
     watchConsole: (fn) => {
       let lid = system.lidOpen;

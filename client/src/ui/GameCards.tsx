@@ -177,12 +177,12 @@ export default function GameCards({ physical, open, children }: {
             <button onClick={() => fileRef.current?.click()} disabled={busy} data-testid="games-import">
               {busy ? "Importing…" : "Import game…"}
             </button>
-            <input ref={fileRef} type="file" accept=".nds,application/octet-stream" multiple hidden data-testid="games-file"
+            <input ref={fileRef} type="file" accept=".nds,.gba,application/octet-stream" multiple hidden data-testid="games-file"
               onChange={(e) => { void importFiles(e.target.files); e.target.value = ""; }} />
             <input ref={saveRef} type="file" accept=".sav,.dsv,application/octet-stream" hidden data-testid="games-save-file"
               onChange={(e) => { void importSave(e.target.files?.[0]); e.target.value = ""; }} />
           </div>
-          <p className="games-note">Import only game files (.nds) you have permission to use. Games and saves stay in this browser.</p>
+          <p className="games-note">Import only game files (.nds or .gba) you have permission to use. Games and saves stay in this browser.</p>
           <button type="button" ref={controlsTrigger} onClick={openControls} aria-haspopup="dialog">Keybinds</button>{" "}
           <button type="button" onClick={(event) => openData(event.currentTarget)} aria-haspopup="dialog" disabled={dataOpen && !DataPanel}>Device data</button>
           {showControls && !ControlsPanel && <p role="status">Loading keybinds…</p>}
