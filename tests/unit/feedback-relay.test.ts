@@ -38,7 +38,7 @@ it.each([undefined, "false", "1"])("keeps GitHub submission closed with configur
   await startRelay(flag);
   const outbound = vi.fn();
   vi.stubGlobal("fetch", outbound);
-  for (const [path, body] of [["/api/feedback/prepare", { available: false }], ["/api/feedback", { status: "unavailable" }]] as const) {
+  for (const [path, body] of [["/api/feedback/prepare", { available: false, reason: "disabled" }], ["/api/feedback", { status: "unavailable" }]] as const) {
     const response = await request(base + path, { method: "POST", headers: { Origin: base } });
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual(body);

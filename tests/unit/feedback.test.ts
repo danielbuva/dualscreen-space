@@ -57,15 +57,31 @@ describe("feedback submission", () => {
     github.mockReset();
   });
 
+  it("says why it refuses without revealing the configured secret", async () => {
+    const t = setup();
+    const reason = async () => (await (await http(t, "availability")).json()).reason;
+    const configured = process.env.FEEDBACK_SECRET!;
+    vi.stubEnv("FEEDBACK_SECRET", `${configured}\n`);
+    expect(await reason()).toBe("secret_malformed");
+    vi.stubEnv("FEEDBACK_SECRET", configured);
+    vi.stubEnv("RELAY_SECRET", configured);
+    expect(await reason()).toBe("secret_reused");
+    vi.stubEnv("RELAY_SECRET", "e".repeat(64));
+    vi.stubEnv("FEEDBACK_SECRET", "");
+    expect(await reason()).toBe("secret_missing");
+  });
+
   it("requires its own bearer and a configured server token", async () => {
     const t = setup();
-    expect((await http(t, "availability", undefined, "b".repeat(64))).status).toBe(401);
+    const wrong = await http(t, "availability", undefined, "b".repeat(64));
+    expect(wrong.status).toBe(401);
+    expect(await wrong.json()).toEqual({ available: false, reason: "secret_mismatch" });
     vi.stubEnv("DUALSCREEN_RESTORE_MODE", "true");
-    expect(await (await http(t, "availability")).json()).toEqual({ available: false });
+    expect(await (await http(t, "availability")).json()).toEqual({ available: false, reason: "restore_mode" });
     expect((await submit(t, 1)).status).toBe(503);
     vi.stubEnv("DUALSCREEN_RESTORE_MODE", "false");
     vi.stubEnv("GITHUB_ISSUES_TOKEN", "");
-    expect(await (await http(t, "availability")).json()).toEqual({ available: false });
+    expect(await (await http(t, "availability")).json()).toEqual({ available: false, reason: "github_token_missing" });
     expect((await submit(t, 1)).status).toBe(503);
     vi.stubEnv("FEEDBACK_SECRET", "b".repeat(64));
     expect((await http(t, "availability", undefined, "b".repeat(64))).status).toBe(401);
@@ -123,7 +139,7 @@ describe("feedback submission", () => {
     expect(await (await probe(5, PREVIEW_FEEDBACK_REPORT, rotatedPreviewSecret)).json()).toEqual({ status: "duplicate", previewIssue });
     expect(github).toHaveBeenCalledTimes(1);
     vi.setSystemTime(now.getTime() + 60_001);
-    expect(await (await http(t, "preview/availability", undefined, rotatedPreviewSecret)).json()).toEqual({ available: false });
+    expect(await (await http(t, "preview/availability", undefined, rotatedPreviewSecret)).json()).toEqual({ available: false, reason: "preview_closed" });
     expect((await probe(6, PREVIEW_FEEDBACK_REPORT, rotatedPreviewSecret)).status).toBe(503);
   });
 

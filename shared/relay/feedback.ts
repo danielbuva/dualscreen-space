@@ -66,6 +66,15 @@ interface RelayConfiguration {
   allowLoopback?: boolean;
 }
 
+/** Why the relay is closed, without revealing any configured value. */
+function configurationProblem({ enabled, siteUrl, secret, otherSecrets }: RelayConfiguration) {
+  if (!enabled) return "disabled";
+  if (!secret) return "secret_missing";
+  if (!SECRET.test(secret)) return "secret_malformed";
+  if (otherSecrets.includes(secret)) return "secret_reused";
+  return siteUrl ? "site_url_invalid" : "site_url_missing";
+}
+
 function configure({ enabled, siteUrl, secret, otherSecrets, allowLoopback }: RelayConfiguration) {
   if (!enabled || !secret || !SECRET.test(secret) || otherSecrets.includes(secret)) return null;
   try {
@@ -83,10 +92,12 @@ const digest = (secret: string, label: string, ...parts: string[]) => createHmac
 
 export function createFeedbackRelay(options: RelayConfiguration) {
   const configured = configure(options);
+  const problem = configured ? undefined : configurationProblem(options);
   const { preview, previewTrigger, otherSecrets } = options;
   const hasPreviewTrigger = !!previewTrigger && !otherSecrets.includes(previewTrigger) && configured?.secret !== previewTrigger;
   let availabilityExpires = 0;
   let availabilityCheck: Promise<boolean> | undefined;
+  let unavailableReason = "upstream_unreachable";
 
   async function call(path: "availability" | "submit", payload?: unknown) {
     const { site, secret } = configured!;
@@ -98,14 +109,22 @@ export function createFeedbackRelay(options: RelayConfiguration) {
       signal: AbortSignal.timeout(path === "availability" ? 2_500 : 12_000),
     });
     const value = await response.json();
-    return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+    const body = value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+    if (path === "availability") {
+      const detail = typeof body.reason === "string" && /^[a-z_]{1,40}$/.test(body.reason) ? `:${body.reason}` : "";
+      unavailableReason = `upstream_${response.status}${detail}`;
+    }
+    return body;
   }
 
   function available() {
     const now = Date.now();
     if (!availabilityCheck || availabilityExpires <= now) {
       availabilityExpires = now + 15_000;
-      availabilityCheck = call("availability").then((value) => value.available === true, () => false);
+      availabilityCheck = call("availability").then((value) => value.available === true, () => {
+        unavailableReason = "upstream_unreachable";
+        return false;
+      });
     }
     return availabilityCheck;
   }
@@ -114,10 +133,10 @@ export function createFeedbackRelay(options: RelayConfiguration) {
     if (preview && (!configured || !hasPreviewTrigger || !feedbackBearer(request, previewTrigger))) {
       return feedbackResponse({ error: "not found" }, 404);
     }
-    if (!configured) return feedbackResponse(prepare ? { available: false } : { status: "unavailable" }, 503);
+    if (!configured) return feedbackResponse(prepare ? { available: false, reason: problem } : { status: "unavailable" }, 503);
     const { secret } = configured;
     if (prepare) {
-      if (!await available()) return feedbackResponse({ available: false }, 503);
+      if (!await available()) return feedbackResponse({ available: false, reason: unavailableReason }, 503);
       const issued = String(Date.now());
       const nonce = randomBytes(16).toString("hex");
       const signature = digest(secret, "feedback-challenge", issued, nonce, network);

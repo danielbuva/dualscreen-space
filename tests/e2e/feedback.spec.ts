@@ -171,7 +171,7 @@ test("GitHub feedback opt-in keeps local export when the relay is disabled", asy
   await page.getByRole("button", { name: "Feedback", exact: true }).click();
   const prepared = await pending;
   expect(prepared.status()).toBe(503);
-  expect(await prepared.json()).toEqual({ available: false });
+  expect(await prepared.json()).toEqual({ available: false, reason: "disabled" });
   const dialog = page.getByRole("dialog", { name: "Feedback" });
   await expect(dialog.getByText("Feedback is unavailable here.")).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Send feedback" })).toBeDisabled();
