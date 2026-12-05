@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { DIAGNOSTIC_REPORT_PATH } from "../../shared/src/diagnosticReport";
 
 const origin = "https://dualscreen.space";

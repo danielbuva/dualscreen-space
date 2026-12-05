@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page } from "./test";
 import { fileURLToPath } from "node:url";
 import { test } from "./peers";
 import { INK_AREA, SIDE_BTNS, TOOLS } from "../../client/src/apps/picturechat/layout";
@@ -210,4 +210,22 @@ test("PictureChat draws silently and plays distinct action and message sounds", 
   const send = btn("send");
   await tap(ami, send.x, send.y);
   await expect.poll(() => sounds(ami)).toContain("send");
+});
+
+test("browser tests stay silent on the developer's speakers", async ({ browser, page }) => {
+  const silent = () => {
+    const ctx = new AudioContext();
+    const out = ctx.destination as unknown as GainNode;
+    return out instanceof GainNode && out.gain.value === 0 && ctx.destination === out;
+  };
+  await page.goto("/?s=SILENT");
+  expect(await page.evaluate(silent)).toBe(true);
+  const phone = await browser.newContext();
+  try {
+    const other = await phone.newPage();
+    await other.goto(page.url());
+    expect(await other.evaluate(silent)).toBe(true);
+  } finally {
+    await phone.close();
+  }
 });

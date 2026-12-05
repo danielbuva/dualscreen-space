@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { openConsoleMenu, RawClient, bootIntoPictureChat, netState, privateProtocolFrame, tap } from "./helpers";
 
 // Test the current document's warmed module independently of the PWA cache.

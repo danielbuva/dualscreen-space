@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import type { Page } from "@playwright/test";
-import { expect } from "@playwright/test";
+import type { Page } from "./test";
+import { expect } from "./test";
 
 const exec = promisify(execFile);
 

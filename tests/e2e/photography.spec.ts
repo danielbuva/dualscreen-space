@@ -1,5 +1,5 @@
 import { openConsoleMenu } from "./helpers";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 const fixture = fileURLToPath(new URL("../fixtures/roms/dist/dual-screen-input.nds", import.meta.url));

@@ -1,5 +1,5 @@
 import { openConsoleMenu } from "./helpers";
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "./test";
 import { stubTurnstile, waitForPosting } from "./public-room-fixture";
 import { onlyLocal, test } from "./peers";
 

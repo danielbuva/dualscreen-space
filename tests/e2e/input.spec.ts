@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { CHAT_EXIT } from "../../client/src/apps/picturechat/layout";
 import { openConsoleMenu, closeConsoleMenu, bootIntoPictureChat, center, inkPoint, netState } from "./helpers";
 

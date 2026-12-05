@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { revealSessionCode } from "./helpers";
-import { expect, test, type BrowserContext } from "@playwright/test";
+import { expect, test, type BrowserContext } from "./test";
 import { ANALYTICS_ASSET, ANALYTICS_COLLECTOR, ANALYTICS_ORIGIN, ANALYTICS_PATH, ANALYTICS_SCRIPT } from "../../shared/src/webAnalytics";
 import { webAnalyticsDocument } from "../../worker/src/webAnalytics";
 

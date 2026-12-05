@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { INK_AREA, SEND, TOOLS, roomRect } from "../../client/src/apps/picturechat/layout";
 import { closeConsoleMenu, openConsoleMenu, bootIntoPictureChat, center, collectMessages, messages, privateProtocolFrame, stroke, tap } from "./helpers";
 
