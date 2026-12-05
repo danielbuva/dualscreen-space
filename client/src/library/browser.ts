@@ -4,7 +4,7 @@ import type { LibraryBackend, LibraryStore, LibraryStores, LibraryTransaction } 
 
 export const DATABASE_NAME = "dualscreen-library";
 export const ROM_DIRECTORY = "dualscreen-roms";
-const STORES = ["cartridges", "games", "roms", "artwork", "saves", "saveHeads", "opfsGarbage"] as const;
+const STORES = ["cartridges", "games", "roms", "artwork", "saves", "saveHeads", "opfsGarbage", "downloadedTitles"] as const;
 
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -52,7 +52,7 @@ export function createBrowserBackend(): LibraryBackend {
     connection ??= new Promise<IDBDatabase>((resolve, reject) => {
       const factory = globalThis.indexedDB;
       if (typeof factory?.open !== "function") throw new Error("IndexedDB is unavailable.");
-      const request = factory.open(DATABASE_NAME, 1);
+      const request = factory.open(DATABASE_NAME, 2);
       let blocked = false;
       request.onblocked = () => {
         blocked = true;
@@ -60,6 +60,7 @@ export function createBrowserBackend(): LibraryBackend {
       };
       request.onupgradeneeded = () => {
         for (const store of STORES) {
+          if (request.result.objectStoreNames.contains(store)) continue;
           const objectStore = request.result.createObjectStore(store);
           if (store === "cartridges" || store === "artwork") objectStore.createIndex("gameId", "gameId");
         }

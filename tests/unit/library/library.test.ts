@@ -86,6 +86,63 @@ describe("local game library", () => {
     expect(await library.importFile(new Blob([invalidSections]))).toMatchObject({ reason: "corrupt" });
   });
 
+  it("accepts the old PassMe title layout with its signature and normal integrity checks", async () => {
+    const library = createLibrary(new MemoryBackend());
+    const bytes = romBytes("");
+    new DataView(bytes.buffer).setUint32(0, 0xea00002e, true);
+    bytes.set(new TextEncoder().encode("####"), 0x0c);
+    bytes.set(new TextEncoder().encode("PASS"), 0xac);
+    setHeaderCrc(bytes);
+    expect(imported(await library.importFile(new Blob([bytes]), { label: "Pong" })).cartridge)
+      .toMatchObject({ label: "Pong", headerTitle: "", gameCode: "####" });
+    bytes[0x15e] ^= 1;
+    expect(await library.importFile(new Blob([bytes]))).toMatchObject({ reason: "corrupt" });
+    bytes[0xac] = 0;
+    setHeaderCrc(bytes);
+    expect(await library.importFile(new Blob([bytes]))).toMatchObject({ reason: "not_nds" });
+  });
+
+  it.each([false, true])("shares files and saves across the shelf and downloaded titles (OPFS %s)", async (useOpfs) => {
+    const backend = new MemoryBackend();
+    backend.useOpfs = useOpfs;
+    const library = createLibrary(backend);
+    const bytes = romBytes();
+    const file = new Blob([bytes]);
+    const gameId = createHash("sha256").update(bytes).digest("hex");
+    const options = { label: "Shop Title", catalogId: "test", expected: { size: file.size, sha256: gameId } };
+    const [first, second, card] = await Promise.all([
+      library.importDownloaded(file, options), library.importDownloaded(file, options), library.importFile(file, options),
+    ]);
+    expect(first).toEqual(second);
+    expect(first).toMatchObject({ ok: true, title: { label: options.label, catalogId: options.catalogId, gameId } });
+    expect(await createLibrary(backend).listDownloaded()).toHaveLength(1);
+    expect(backend.store("games").size).toBe(1);
+    expect(useOpfs ? backend.opfs.size : backend.store("roms").size).toBe(1);
+
+    const save = await library.writeSave(gameId, saveBytes(7));
+    await library.remove(imported(card).cartridge.id, { purge: true });
+    expect(await library.list()).toEqual([]);
+    expect(await library.readRom(gameId)).toEqual(bytes);
+    expect(await library.readSave(gameId)).toEqual(save);
+  });
+
+  it("rejects a different catalog release and rolls back an incomplete downloaded install", async () => {
+    const backend = new MemoryBackend();
+    backend.useOpfs = true;
+    const library = createLibrary(backend);
+    const file = new Blob([romBytes()]);
+    expect(await library.importDownloaded(file, { expected: { size: file.size + 1 } }))
+      .toMatchObject({ reason: "corrupt", message: expect.stringContaining("size") });
+    expect(await library.importFile(file, { expected: { sha256: "0".repeat(64) } }))
+      .toMatchObject({ reason: "corrupt", message: expect.stringContaining("checksum") });
+    backend.quotaOnStore = "downloadedTitles";
+    expect(await library.importDownloaded(file)).toMatchObject({ reason: "quota" });
+    expect(await library.listDownloaded()).toEqual([]);
+    expect(await library.list()).toEqual([]);
+    expect(backend.store("games").size).toBe(0);
+    expect(backend.opfs.size).toBe(0);
+  });
+
   it.each([false, true])("repairs a corrupt or missing ROM and keeps its saves (OPFS %s)", async (useOpfs) => {
     const backend = new MemoryBackend();
     backend.useOpfs = useOpfs;

@@ -2,17 +2,20 @@ import { sha256Hex } from "../util/sha256";
 import { uuid } from "../util/uuid";
 import { artworkBlob } from "./artwork";
 import { hasErrorName } from "./backend";
-import type { LibraryBackend, LibraryTransaction, SaveHead, StoredRom, StoredSave } from "./backend";
+import type { LibraryBackend, LibraryStore, LibraryTransaction, SaveHead, StoredRom, StoredSave } from "./backend";
 import { createBrowserBackend } from "./browser";
 import { readNdsHeader } from "./nds";
 import { LibraryError } from "./types";
-import type { CartridgeRecord, GameId, GameLibrary, ImportResult, SaveRecord } from "./types";
+import type { CartridgeRecord, DownloadedTitle, GameId, GameLibrary, ImportDetails, ImportFailure, SaveRecord } from "./types";
 
 export { LibraryError } from "./types";
 export type { LibraryBackend, LibraryStore, LibraryStores, LibraryTransaction } from "./backend";
 export type * from "./types";
 
 const LABEL_COLORS = ["#e4ded1", "#d2dad8", "#d9d7e1", "#e2d6cb"];
+type ImportedRom = { gameId: GameId; title: string; gameCode: string; size: number };
+type Publication<T> = (tx: LibraryTransaction, game: ImportedRom) => Promise<T>;
+type Published<T> = { ok: true; record: T; duplicate: boolean } | ImportFailure;
 
 // Falls back to a JS digest where crypto.subtle is missing (plain-HTTP LAN devices).
 const checksum = sha256Hex;
@@ -82,18 +85,36 @@ export function createLibrary(backend: LibraryBackend): GameLibrary {
     await Promise.allSettled(files.map(({ id, key }) => collectOpfsFile(id, key)));
   }
 
-  async function importRom(file: Blob): Promise<ImportResult> {
+  async function importRom<T>(
+    file: Blob, details: ImportDetails | undefined, store: LibraryStore,
+    publish: Publication<T>,
+  ): Promise<Published<T>> {
+    try {
+      return await withStorage(() => storeRom(file, details, store, publish));
+    } catch (error) {
+      if (error instanceof LibraryError && (error.code === "quota" || error.code === "storage_unavailable")) {
+        return { ok: false, reason: error.code, message: error.message };
+      }
+      throw error;
+    }
+  }
+
+  async function storeRom<T>(
+    file: Blob, details: ImportDetails | undefined, store: LibraryStore,
+    publish: Publication<T>,
+  ): Promise<Published<T>> {
+    const expected = details?.expected;
+    if (expected?.size !== undefined && file.size !== expected.size) {
+      return { ok: false, reason: "corrupt", message: "The file size differs from the listed release." };
+    }
     const header = await readNdsHeader(file);
     if (!header.ok) return header;
     const blob = file.slice(0, file.size);
     const romBuffer = await blob.arrayBuffer();
     const gameId = await checksum(romBuffer);
-    const id = uuid();
-    const cartridge: CartridgeRecord = {
-      id, gameId, kind: "nds", label: header.title || "Untitled",
-      labelColor: LABEL_COLORS[Number.parseInt(id.slice(0, 2), 16) % LABEL_COLORS.length],
-      headerTitle: header.title, gameCode: header.gameCode, romSize: blob.size, createdAt: Date.now(),
-    };
+    if (expected?.sha256 && gameId !== expected.sha256) {
+      return { ok: false, reason: "corrupt", message: "The file checksum differs from the listed release." };
+    }
 
     let staged: StoredRom | undefined;
     try {
@@ -106,8 +127,8 @@ export function createLibrary(backend: LibraryBackend): GameLibrary {
           staged = { key, location, checksum: gameId, size: blob.size };
         }
         const replacement = needsRom ? staged : undefined;
-        const committed = await transact(["games", "roms", "cartridges", "opfsGarbage"], "readwrite", async (tx) => {
-          if ((await tx.get("games", gameId))?.key !== current?.key) return false;
+        const committed = await transact(["games", "roms", store, "opfsGarbage"], "readwrite", async (tx) => {
+          if ((await tx.get("games", gameId))?.key !== current?.key) return null;
           if (replacement) {
             if (replacement.location === "indexeddb") await tx.put("roms", replacement.key, romBuffer);
             await tx.put("games", gameId, replacement);
@@ -116,13 +137,12 @@ export function createLibrary(backend: LibraryBackend): GameLibrary {
               await tx.put("opfsGarbage", current.key, { id: current.key, key: current.key });
             }
           }
-          await tx.put("cartridges", id, cartridge);
-          return true;
+          return { record: await publish(tx, { gameId, title: header.title, gameCode: header.gameCode, size: blob.size }) };
         });
         if (committed) {
           if (replacement) staged = undefined;
           await collectOpfsGarbage().catch(() => {});
-          return { ok: true, cartridge, duplicate: current !== undefined };
+          return { ok: true, record: committed.record, duplicate: current !== undefined };
         }
       }
     } finally {
@@ -197,15 +217,37 @@ export function createLibrary(backend: LibraryBackend): GameLibrary {
       return cartridges.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
     })),
 
-    async importFile(file) {
-      try {
-        return await withStorage(() => importRom(file));
-      } catch (error) {
-        if (error instanceof LibraryError && (error.code === "quota" || error.code === "storage_unavailable")) {
-          return { ok: false, reason: error.code, message: error.message };
-        }
-        throw error;
-      }
+    async importFile(file, details) {
+      const result = await importRom(file, details, "cartridges", async (tx, game) => {
+        const id = uuid();
+        const cartridge: CartridgeRecord = {
+          id, gameId: game.gameId, kind: "nds", label: details?.label || game.title || "Untitled",
+          labelColor: LABEL_COLORS[Number.parseInt(id.slice(0, 2), 16) % LABEL_COLORS.length],
+          headerTitle: game.title, gameCode: game.gameCode, romSize: game.size, createdAt: Date.now(),
+        };
+        await tx.put("cartridges", id, cartridge);
+        return cartridge;
+      });
+      return result.ok ? { ok: true, cartridge: result.record, duplicate: result.duplicate } : result;
+    },
+
+    listDownloaded: () => withStorage(() => transact(["downloadedTitles"], "readonly", async (tx) => {
+      const titles = await tx.all("downloadedTitles");
+      return titles.sort((a, b) => a.createdAt - b.createdAt || a.gameId.localeCompare(b.gameId));
+    })),
+
+    async importDownloaded(file, details) {
+      const result = await importRom(file, details, "downloadedTitles", async (tx, game) => {
+        const installed = await tx.get("downloadedTitles", game.gameId);
+        if (installed && (installed.catalogId || !details?.catalogId)) return installed;
+        const title: DownloadedTitle = {
+          gameId: game.gameId, label: details?.label || game.title || "Untitled",
+          catalogId: details?.catalogId, createdAt: installed?.createdAt ?? Date.now(),
+        };
+        await tx.put("downloadedTitles", game.gameId, title);
+        return title;
+      });
+      return result.ok ? { ok: true, title: result.record } : result;
     },
 
     readRom: (gameId) => withStorage(async () => {
@@ -266,12 +308,13 @@ export function createLibrary(backend: LibraryBackend): GameLibrary {
         return;
       }
       const garbage = await transact(
-        ["cartridges", "games", "roms", "artwork", "saves", "saveHeads", "opfsGarbage"], "readwrite", async (tx) => {
+        ["cartridges", "downloadedTitles", "games", "roms", "artwork", "saves", "saveHeads", "opfsGarbage"], "readwrite", async (tx) => {
           const cartridge = await tx.get("cartridges", id);
           if (!cartridge) return tx.get("opfsGarbage", id);
           await tx.delete("cartridges", id);
           const { gameId } = cartridge;
           if ((await tx.forGame("cartridges", gameId)).length > 0) return;
+          if (await tx.get("downloadedTitles", gameId)) return;
           const rom = await tx.get("games", gameId);
           const head = await tx.get("saveHeads", gameId);
           if (head?.current) await tx.delete("saves", head.current);

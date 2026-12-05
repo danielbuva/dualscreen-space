@@ -5,6 +5,7 @@ import { ScreenChange, type AppContext, type TouchEvent } from "../../../client/
 import { duration } from "../../../client/src/motion/tokens";
 import { SLOT_STEP } from "../../../client/src/os/ui/dsiCarousel";
 import { useStore } from "../../../client/src/store/profile";
+import { useLibrary } from "../../../client/src/library/useLibrary";
 
 vi.mock("../../../client/src/os/System", () => ({
   system: { now: () => clock, awake: true, cartridge: null, hasApp: () => false, subscribe: () => () => {} },
@@ -15,6 +16,7 @@ let clock = new Date(2026, 0, 1, 12, 0);
 afterEach(() => {
   vi.restoreAllMocks();
   useStore.setState(original);
+  useLibrary.setState({ downloadedTitles: [] });
   clock = new Date(2026, 0, 1, 12, 0);
 });
 
@@ -102,6 +104,27 @@ it("skips settled DSi redraws and wakes for input, the displayed minute, and the
   app.button("B", true);
   expect(app.frame(0.016)).toBe(ScreenChange.Bottom);
   expect(app.frame(0.016)).toBe(false);
+});
+
+it("updates the carousel when a title installs and reaches software beyond the initial slots", () => {
+  const ctx = context();
+  const app = new DSiMenuApp();
+  app.start(ctx as unknown as AppContext);
+  app.restoreMenuSelection("shop");
+  app.frame(0);
+
+  useLibrary.setState({
+    downloadedTitles: Array.from({ length: 20 }, (_, i) => ({
+      gameId: `game-${i}`, label: `Downloaded title ${i}`, createdAt: i,
+    })),
+  });
+  expect(app.frame(0)).toBe(ScreenChange.Both);
+  expect(app.menuSelection()).toBe("shop");
+  for (let i = 0; i < 20; i++) app.button("RIGHT", true);
+  expect(app.menuSelection()).toBe("downloaded:game-19");
+  app.button("A", true);
+  expect(ctx.transition).toHaveBeenCalledWith("game");
+  app.transitionCancelled();
 });
 
 it.each([30, 60, 120])("retargets the icon row in flight at %i Hz", (hz) => {

@@ -37,9 +37,27 @@ export interface SaveRecord {
   generation: number;
 }
 
+/** An icon on the Camera menu, keyed by the same game hash as its saves. */
+export interface DownloadedTitle {
+  gameId: GameId;
+  label: string;
+  catalogId?: string;
+  createdAt: number;
+}
+
+export interface ImportDetails {
+  label?: string;
+  expected?: { size?: number; sha256?: string };
+}
+
+export type ImportFailure =
+  { ok: false; reason: "not_nds" | "too_large" | "corrupt" | "quota" | "storage_unavailable"; message: string };
+
 export type ImportResult =
   | { ok: true; cartridge: CartridgeRecord; duplicate: boolean }
-  | { ok: false; reason: "not_nds" | "too_large" | "corrupt" | "quota" | "storage_unavailable"; message: string };
+  | ImportFailure;
+
+export type DownloadResult = { ok: true; title: DownloadedTitle } | ImportFailure;
 
 export interface StorageUsage {
   usedBytes: number;
@@ -60,7 +78,9 @@ export class LibraryError extends Error {
 
 export interface GameLibrary {
   list(): Promise<CartridgeRecord[]>;
-  importFile(file: Blob & { name?: string }): Promise<ImportResult>;
+  importFile(file: Blob & { name?: string }, details?: ImportDetails): Promise<ImportResult>;
+  listDownloaded(): Promise<DownloadedTitle[]>;
+  importDownloaded(file: Blob, details?: ImportDetails & { catalogId?: string }): Promise<DownloadResult>;
   /** ROM bytes, or null if the stored file is missing/corrupt (UI offers re-import). */
   readRom(gameId: GameId): Promise<Uint8Array | null>;
   update(cartridgeId: string, patch: Partial<Pick<CartridgeRecord, "label" | "labelColor" | "artworkId" | "lastPlayedAt">>): Promise<CartridgeRecord>;
