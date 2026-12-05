@@ -11,6 +11,8 @@ concurrency:
 
 jobs:
   # Decides what this run needs to test.
+  # - Pull requests that only touch Markdown docs or the deploy/release workflows (which no test reads)
+  #   skip every job.
   # - Pull requests that only touch the database, docs or non-browser tests skip the browser suites.
   # - A push to main or preview whose code is identical (same git tree) to a pull request head that
   #   already passed CI (on the pull request, or as a push to preview for the release PR) skips
@@ -54,7 +56,11 @@ jobs:
           if [ "$EVENT" = "pull_request" ]; then
             changed=$(git diff --name-only "$BASE_SHA"...HEAD)
             echo "$changed"
-            if [ -n "$changed" ] && ! grep -qvE '^(convex/|docs/|tests/unit/|tests/worker/|[^/]+\.md$)' <<< "$changed"; then
+            untested='^(\.github/workflows/(release-pr|deploy-workers)\.yml|docs/.*\.md|[^/]+\.md)$'
+            if [ -n "$changed" ] && ! grep -qvE "$untested" <<< "$changed"; then
+              decide false false "only Markdown docs or deploy/release workflows changed; no test reads them"; exit 0
+            fi
+            if [ -n "$changed" ] && ! grep -qvE '^(convex/|docs/|tests/unit/|tests/worker/|\.github/workflows/(release-pr|deploy-workers)\.yml|[^/]+\.md$)' <<< "$changed"; then
               decide true false "only database, docs or non-browser test files changed"; exit 0
             fi
           fi

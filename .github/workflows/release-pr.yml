@@ -34,7 +34,7 @@ jobs:
           if [ "$ahead" = 0 ]; then echo "preview has nothing main lacks."; exit 0; fi
           open=$(gh pr list --repo "$REPO" --base main --head preview --state open --json number --jq '.[0].number // empty')
           if [ -n "$open" ]; then echo "Release PR #$open is already open ($ahead commits ahead)."; exit 0; fi
-          if [ "$(git rev-list --count origin/preview..origin/main)" != 0 ]; then
+          if [ "$(git rev-list --no-merges --count origin/preview..origin/main)" != 0 ]; then
             echo "::warning::main has commits preview lacks (was the last release squash-merged?). Merge main into preview so the release PR stays clean."
           fi
           body=$(cat <<'EOF'
