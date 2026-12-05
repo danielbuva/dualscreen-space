@@ -2,7 +2,7 @@
 
 Open a virtual 3D handheld, play your own games, and draw with friends in private PictureChat rooms. The production address is [dualscreen.space](https://dualscreen.space/).
 
-![Two stacked squares on warm paper with a tiny pixel face peeking across them](client/public/social/dualscreen-space-card.png)
+![Two stacked rectangles forming a square on warm paper, with a small pixel face in the top one](client/public/social/dualscreen-space-card.png)
 
 > **DualScreen Space is independently developed and unaffiliated with Nintendo.** The project uses original models, glyphs and sound effects.
 

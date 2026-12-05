@@ -1,21 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="Two stacked squares outlined in charcoal on warm paper, with a tiny pixel face peeking across them">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="Two stacked rectangles forming a square on warm paper, with a small pixel face in the top one">
   <!-- Original DualScreen Space link-preview card. Regenerate the PNG with: node scripts/render-social.mjs -->
   <rect width="1200" height="630" fill="#ece9e3"/>
 
-  <!-- Two screens: sharp, geometric, the only drawn structure. -->
-  <g fill="none" stroke="#2f2f2f" stroke-width="6" stroke-linejoin="miter">
-    <rect x="490" y="78" width="220" height="220"/>
-    <rect x="490" y="332" width="220" height="220"/>
+  <!-- Two screens: 450x210 each with a 30 gap, so the pair (on stroke centres) is a 450x450 square. -->
+  <g fill="none" stroke="#2f2f2f" stroke-width="7">
+    <rect x="375" y="90" width="450" height="210"/>
+    <rect x="375" y="330" width="450" height="210"/>
   </g>
 
-  <!-- The face: hand-placed pixel marks, slightly uneven on purpose. -->
-  <g fill="#2f2f2f">
-    <!-- eyes low in the top screen, set a little right, as if glancing past you -->
-    <path d="M580 230 L597.5 229 L598 263.5 L580.5 264.5 Z"/>
-    <path d="M638.5 228.5 L656 229.5 L655.5 263 L638 262.5 Z"/>
-    <!-- mouth just inside the bottom screen, a short uneven line -->
-    <path d="M606 366.5 L623 367 L640.5 368.5 L640 383 L623 382 L606.5 383 Z"/>
+  <!-- The face, drawn with a 22px pixel brush: tall eyes and a lopsided stepped smile. -->
+  <g fill="#2f2f2f" shape-rendering="crispEdges">
+    <rect x="512" y="129" width="44" height="66"/>
+    <rect x="644" y="129" width="44" height="66"/>
+    <rect x="556" y="239" width="66" height="22"/>
+    <rect x="600" y="217" width="22" height="22"/>
   </g>
-  <!-- one muted accent: a faint warm cheek pixel -->
-  <path d="M664 276 L679 276.5 L678.5 290 L664.5 289.5 Z" fill="#c9a091" opacity="0.65"/>
 </svg>
