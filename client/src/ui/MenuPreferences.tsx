@@ -122,9 +122,9 @@ export function ControlsMenu() {
   }
 
   useEffect(load, []);
-  return <section id="menu-controls" aria-label="Controls settings">
+  return <section id="menu-controls" aria-label="Keybinds">
     {Controls ? <Controls /> : failed
-      ? <p role="alert">Couldn’t open controls settings. <button onClick={load}>Retry</button></p>
-      : <p role="status">Loading controls…</p>}
+      ? <p role="alert">Couldn’t open keybinds. <button onClick={load}>Retry</button></p>
+      : <p role="status">Loading keybinds…</p>}
   </section>;
 }

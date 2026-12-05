@@ -501,9 +501,9 @@
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. Generated import references in the moderated public package measured 20,347 B Brotli."
     },
     "feature/offline-shell": {
-      "br": 155053,
-      "gzip": 179893,
-      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
+      "br": 156648,
+      "gzip": 182171,
+      "reason": "The offline shell includes the spring menu, cross-fade snapshots and shared dialog styles. The combined public and feedback/analytics build measured 155,868 B Brotli and 181,264 B gzip on Node 22, plus 0.5% headroom."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1752,
@@ -511,9 +511,14 @@
       "reason": "The Accessories dialog keeps the keyboard stylus entry. The branded builds change shared import references. The private and opt-in public builds set the gzip cap."
     },
     "first-view/flat": {
-      "br": 128024,
-      "gzip": 149328,
-      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
+      "br": 129051,
+      "gzip": 150996,
+      "reason": "The menu spring and shared-key transition are ready on the first tap. The combined public and feedback/analytics build measured 128,408 B Brotli and 150,244 B gzip on Node 22, plus 0.5% headroom."
+    },
+    "lazy/src/ui/AboutPanel.tsx": {
+      "br": 775,
+      "gzip": 970,
+      "reason": "About loads from the menu footer on demand. Its markup and styles measured at most 763 B Brotli and 952 B gzip across the private and opt-in builds."
     },
     "lazy/src/diagnostics/report.ts": {
       "br": 1160,

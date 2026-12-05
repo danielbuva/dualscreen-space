@@ -1,0 +1,20 @@
+dialog.about-panel {
+  width: min(420px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 20px;
+  border: 1px solid var(--chip-border);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.about-panel::backdrop { background: rgb(0 0 0 / 40%); }
+.about-panel header, .about-panel footer { display: flex; align-items: baseline; gap: 12px; }
+.about-panel header { justify-content: space-between; }
+.about-panel footer { flex-wrap: wrap; margin-top: 18px; }
+.about-panel h2, .about-panel p { margin: 0; }
+.about-panel h2 { font-size: 22px; }
+.about-panel header + p { margin-top: 8px; }
+.about-panel hr { margin: 12px 0; border: 0; border-top: 1px solid var(--chip-border); }
+.about-panel a { color: inherit; }

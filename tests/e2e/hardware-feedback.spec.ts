@@ -72,7 +72,7 @@ test("buttons have distinct press and release cues, with optional vibration", as
 
   await openConsoleMenu(page);
   await page.getByTestId("games-chip").click();
-  await page.getByRole("button", { name: "Controls", exact: true }).click();
+  await page.getByRole("button", { name: "Keybinds", exact: true }).click();
   await page.getByRole("checkbox", { name: "Hardware vibration" }).uncheck();
   await page.reload();
   await expect(page.locator(".startup-scene.live .stage canvas")).toBeVisible({ timeout: 60_000 });

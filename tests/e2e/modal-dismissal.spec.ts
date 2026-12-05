@@ -69,8 +69,8 @@ test("clicking behind Game controls dismisses only the top dialog", async ({ pag
   await page.getByRole("button", { name: "Games", exact: true }).click();
   const games = page.getByRole("dialog", { name: "Your game cards" });
   await expect(games.getByTestId("games-import")).toBeVisible();
-  await games.getByRole("button", { name: "Controls", exact: true }).click();
-  const controls = page.getByRole("dialog", { name: "Controls", exact: true });
+  await games.getByRole("button", { name: "Keybinds", exact: true }).click();
+  const controls = page.getByRole("dialog", { name: "Keybinds", exact: true });
   await expect(controls).toBeVisible();
   await page.mouse.click(...await backdropPoint(page, controls));
   await expect(controls).toBeHidden();

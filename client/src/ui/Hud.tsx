@@ -61,6 +61,23 @@ export function Hud({
   );
   const [GraphicsSettings, setGraphicsSettings] = useState<typeof import("./GraphicsSettings").default>();
   const [graphicsError, setGraphicsError] = useState(false);
+  const [AboutPanel, setAboutPanel] = useState<typeof import("./AboutPanel").default>();
+  const [aboutLoading, setAboutLoading] = useState(false);
+  const [aboutError, setAboutError] = useState(false);
+  const aboutButton = useRef<HTMLButtonElement>(null);
+
+  async function openAbout() {
+    setAboutLoading(true);
+    setAboutError(false);
+    try {
+      const { default: About } = await import("./AboutPanel");
+      setAboutPanel(() => About);
+    } catch {
+      setAboutError(true);
+    } finally {
+      setAboutLoading(false);
+    }
+  }
   async function openGraphics() {
     if (GraphicsSettings) return;
     setGraphicsError(false);
@@ -126,8 +143,8 @@ export function Hud({
           <MenuBranch route="theme" button={{ children: "Theme" }}>
             {(open) => open && <Suspense fallback={<p role="status">Loading theme…</p>}><ThemeMenu /></Suspense>}
           </MenuBranch>
-          <MenuBranch route="controls" button={{ children: "Controls settings" }}>
-            {(open) => open && <Suspense fallback={<p role="status">Loading controls…</p>}><ControlsMenu /></Suspense>}
+          <MenuBranch route="controls" button={{ children: "Keybinds" }}>
+            {(open) => open && <Suspense fallback={<p role="status">Loading keybinds…</p>}><ControlsMenu /></Suspense>}
           </MenuBranch>
           {view === "3d" && webgl && <MenuBranch route="graphics" button={{ children: "Graphics" }}
             onEnter={() => void openGraphics()}>
@@ -147,13 +164,21 @@ export function Hud({
             }} />
           </div>
           <footer className="menu-root disclaimer">
-            <div><a href="/licenses/index.html" title="Licences and attribution" aria-label={`${PRODUCT_NAME} licences and attribution`}>
-              {PRODUCT_NAME}
-            </a></div>
+            <div>
+              <button ref={aboutButton} type="button" className="menu-about-link" aria-haspopup="dialog"
+                aria-label={`About ${PRODUCT_NAME}`} aria-disabled={aboutLoading} onClick={() => {
+                  if (!aboutLoading) void openAbout();
+                }}>{PRODUCT_NAME}</button>
+              {aboutError && <p role="alert">Couldn’t open About. Try again.</p>}
+            </div>
             <Feedback />
           </footer>
         </>}
       </MenuSurface>
+      {AboutPanel && <AboutPanel close={() => {
+        setAboutPanel(undefined);
+        (menuButton.current?.getAttribute("aria-expanded") === "true" ? aboutButton : menuButton).current?.focus();
+      }} />}
     </div>
   );
 }

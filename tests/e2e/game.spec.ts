@@ -188,9 +188,9 @@ test.describe("native games", () => {
     await openConsoleMenu(page);
     const games = page.getByTestId("games-chip");
     await games.press("Enter");
-    const trigger = page.getByRole("button", { name: "Controls", exact: true });
+    const trigger = page.getByRole("button", { name: "Keybinds", exact: true });
     await trigger.press("Enter");
-    const controls = page.getByRole("dialog", { name: "Controls", exact: true });
+    const controls = page.getByRole("dialog", { name: "Keybinds", exact: true });
     await expect(controls.getByRole("heading")).toBeFocused();
     await expect(controls.getByRole("button", { name: "Reset to defaults" })).toBeAttached();
     for (let i = 0; i < 5; i++) {
@@ -216,8 +216,8 @@ test.describe("native games", () => {
 
     await openConsoleMenu(page);
     const chip = page.getByTestId("games-chip");
-    const openControls = page.getByRole("button", { name: "Controls", exact: true });
-    const controls = page.getByRole("dialog", { name: "Controls" });
+    const openControls = page.getByRole("button", { name: "Keybinds", exact: true });
+    const controls = page.getByRole("dialog", { name: "Keybinds" });
     const keyA = (key: string) => controls.getByRole("button", { name: `Keyboard A, ${key}`, exact: true });
     const heldA = async () => (await cells(page)).aHeld;
 
