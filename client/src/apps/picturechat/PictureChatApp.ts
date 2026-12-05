@@ -391,22 +391,22 @@ export class PictureChatApp implements App {
     this.dirty |= ScreenChange.Bottom;
   }
 
-  private startStrokeSound(x: number, y: number) {
+  private startStrokeSound(x: number, y: number, timeStamp?: number) {
     this.endStrokeSound();
     const tool = this.composer.tool;
     this.ctx.sound(tool === "eraser" ? "erase" : "pen");
-    const sound = this.ctx.stroke?.(tool);
+    const sound = this.ctx.stroke?.(tool, timeStamp);
     if (sound) this.stroke = { sound, x, y };
   }
 
-  private followStrokeSound(x: number, y: number) {
+  private followStrokeSound(x: number, y: number, timeStamp?: number) {
     const s = this.stroke;
     if (!s) return;
     const distance = Math.hypot(x - s.x, y - s.y);
     if (distance === 0) return;
     s.x = x;
     s.y = y;
-    s.sound.move(distance);
+    s.sound.move(distance, timeStamp);
   }
 
   private endStrokeSound() {
@@ -484,13 +484,13 @@ export class PictureChatApp implements App {
     if (e.phase === "down" && inside(x, y, BOX)) {
       this.drawing = true;
       this.composer.strokeStart(bx, by);
-      this.startStrokeSound(x, y);
+      this.startStrokeSound(x, y, e.timeStamp);
       this.dirty |= ScreenChange.Bottom;
       return;
     }
     if (this.drawing) {
       this.composer.strokeMove(bx, by);
-      this.followStrokeSound(x, y);
+      this.followStrokeSound(x, y, e.timeStamp);
       if (e.phase === "up") {
         this.composer.strokeEnd();
         this.endStrokeSound();

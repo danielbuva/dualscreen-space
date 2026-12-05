@@ -219,6 +219,41 @@ const STROKE = {
 } as const;
 /** Stylus speed (screen px per ms) treated as a full, brisk stroke. */
 const BRISK_SPEED = 0.45;
+/**
+ * Coalesced pointer samples can arrive in one synchronous burst; distance is
+ * gathered until at least this much real input time has passed.
+ */
+const SPEED_SPAN_MS = 4;
+/** Time constant (ms) for smoothing stylus speed across samples. */
+const SPEED_SMOOTH_MS = 40;
+
+/**
+ * Stylus speed in screen px per ms, measured against each sample's own input
+ * time rather than when it is handled, and smoothed over elapsed time so a
+ * burst of samples counts no more than the time it really spans.
+ */
+export class StrokeSpeed {
+  speed = 0;
+  private pending = 0;
+  constructor(private last: number) {}
+
+  sample(distance: number, time: number) {
+    this.pending += distance;
+    const dt = time - this.last;
+    if (dt < SPEED_SPAN_MS) return this.speed;
+    const raw = this.pending / dt;
+    this.pending = 0;
+    this.last = time;
+    this.speed += (raw - this.speed) * (1 - Math.exp(-dt / SPEED_SMOOTH_MS));
+    return this.speed;
+  }
+}
+
+/** How loud and bright the stroke is for a speed: 0 at rest, 1 for a brisk stroke. */
+export function strokeAmount(speed: number) {
+  return Math.min(1, Math.sqrt(Math.max(0, speed) / BRISK_SPEED));
+}
+
 /** Smoothing (s) for gain and filter changes: fast enough to track, slow enough not to click. */
 const FOLLOW = 0.025;
 /** How long the voice keeps sounding after the last movement before it settles to silence. */
@@ -247,7 +282,7 @@ function strokeNoise(ctx: AudioContext) {
  * stylus lets it settle to silence, and `end` fades it out before stopping,
  * so a stroke never clicks or retriggers.
  */
-export function startStroke(tool: StrokeTool): StrokeSound {
+export function startStroke(tool: StrokeTool, timeStamp = performance.now()): StrokeSound {
   if (!ac || !master || volume === 0 || !audioRunning()) return silentStroke;
   const ctx = ac;
   const shape = STROKE[tool];
@@ -266,19 +301,13 @@ export function startStroke(tool: StrokeTool): StrokeSound {
   src.connect(low).connect(band).connect(gain).connect(master);
   src.start(ctx.currentTime, Math.random() * 1.5);
 
-  let last = performance.now();
-  let speed = 0;
+  const speed = new StrokeSpeed(timeStamp);
   let ended = false;
   src.onended = () => gain.disconnect();
   return {
-    move(distance) {
+    move(distance, time = performance.now()) {
       if (ended) return;
-      const now = performance.now();
-      const dt = Math.max(1, now - last);
-      last = now;
-      // Smooth the raw pointer rate so uneven event timing doesn't flutter.
-      speed += (distance / dt - speed) * 0.5;
-      const amount = Math.min(1, Math.sqrt(speed / BRISK_SPEED));
+      const amount = strokeAmount(speed.sample(distance, time));
       const t = ctx.currentTime;
       gain.gain.cancelScheduledValues(t);
       gain.gain.setTargetAtTime(shape.level * amount, t, FOLLOW);

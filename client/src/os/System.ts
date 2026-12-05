@@ -148,15 +148,15 @@ export class System {
   }
 
   /** One stroke voice at a time, owned by the active app while the console is awake. */
-  #startStroke(owner: App, tool: StrokeTool): StrokeSound {
+  #startStroke(owner: App, tool: StrokeTool, timeStamp?: number): StrokeSound {
     this.#endStroke();
     if (this.app !== owner || !this.awake || this.#shuttingDown) return { move() {}, end() {} };
-    const voice = startStroke(tool);
+    const voice = startStroke(tool, timeStamp);
     const live = { tool, voice };
     this.#stroke = live;
     this.#emit();
     return {
-      move: (distance) => voice.move(distance),
+      move: (distance, time) => voice.move(distance, time),
       end: () => {
         voice.end();
         if (this.#stroke === live) {
@@ -182,7 +182,7 @@ export class System {
       screens: this.screens,
       launch: (id) => route(() => id === "menu" ? this.transition(id, true) : this.launch(id)),
       sound: (n) => this.#sound(n),
-      stroke: (tool) => this.#startStroke(owner, tool),
+      stroke: (tool, timeStamp) => this.#startStroke(owner, tool, timeStamp),
       transition: (id) => route(() => this.transition(id, true)),
     };
   }

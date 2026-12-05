@@ -87,10 +87,10 @@ export interface AppContext {
   launch(appId: string): void;
   sound(name: SoundName): void;
   /**
-   * Start the continuous drawing sound for one stroke. It follows `move` until
-   * `end`. Hosts without UI audio may leave it out.
+   * Start the continuous drawing sound for one stroke at the pen-down sample's
+   * time. It follows `move` until `end`. Hosts without UI audio may leave it out.
    */
-  stroke?(tool: StrokeTool): StrokeSound;
+  stroke?(tool: StrokeTool, timeStamp?: number): StrokeSound;
   /**
    * Cover both screens in white, switch apps, and reveal the new frame.
    * `launch` switches directly except when returning home.
@@ -100,8 +100,12 @@ export interface AppContext {
 
 /** A live drawing sound that follows the stylus until `end`. */
 export interface StrokeSound {
-  /** Report stylus travel in screen pixels since the previous call. */
-  move(distance: number): void;
+  /**
+   * Report stylus travel in screen pixels since the previous call, with the
+   * input sample's own time (TouchEvent.timeStamp) so coalesced samples
+   * handled in one burst still measure real speed.
+   */
+  move(distance: number, timeStamp?: number): void;
   /** Fade out and release the voice. Safe to call more than once. */
   end(): void;
 }
