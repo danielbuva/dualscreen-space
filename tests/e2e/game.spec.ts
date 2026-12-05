@@ -57,10 +57,13 @@ async function launchFromMenu(page: Page) {
   await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.transitioning)).toBe(false);
 }
 
-test("Advance cartridges use the lower-slot models and fetch their core at launch", async ({ page }) => {
+test("Advance cartridges fetch their core at launch and reopen offline", async ({ context, page }) => {
   const requests: string[] = [];
   page.on("request", (request) => requests.push(new URL(request.url()).pathname));
   await boot(page);
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await boot(page);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   await openConsoleMenu(page);
   await page.getByTestId("console-model-dsi").click();
   await page.getByTestId("games-chip").click();
@@ -89,6 +92,16 @@ test("Advance cartridges use the lower-slot models and fetch their core at launc
     return r === 255 && g === 0 && b === 0;
   })).toBe(true);
   await page.evaluate(() => (window as any).__dualscreen.system.button("L", false));
+
+  await expect.poll(() => page.evaluate(async () => {
+    const assets = await Promise.all(["/cores/mgba/mgba.mjs", "/cores/mgba/mgba.wasm"].map((path) => caches.match(path)));
+    return assets.every(Boolean);
+  })).toBe(true);
+  await context.setOffline(true);
+  await boot(page);
+  await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.cartridge?.label)).toBe("Advance Test");
+  await closeConsoleMenu(page);
+  await launchFromMenu(page);
 });
 
 /** Read fixture cells straight from the console's own screen canvases. */

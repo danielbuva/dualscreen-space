@@ -505,9 +505,9 @@
   },
   "exceptions": {
     "lazy/src/apps/shop/ShopApp.ts": {
-      "br": 4280,
-      "gzip": 4880,
-      "reason": "The lazy Shop adds Advance category navigation, original cover palettes, cartridge compatibility guidance and platform-specific import instructions. The measured Shop chunk and stylesheet total up to 4,235 B Brotli and 4,828 B gzip."
+      "br": 5075,
+      "gzip": 5750,
+      "reason": "The lazy Shop includes Advance browsing and imports, browser download streaming with progress and cancellation, and manual import after verification or network failures."
     },
     "model/lite/code": {
       "br": 20360,
@@ -589,9 +589,9 @@
       "reason": "The loader cancels speculative High geometry on software Auto. The Worker client build changes generated import references, adding 17 B Brotli in the default package."
     },
     "lazy/src/ui/GameCards.tsx": {
-      "br": 2651,
-      "gzip": 2991,
-      "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest size measured on CI (Node 22) plus 0.5% headroom across the private, feedback/analytics and public packages."
+      "br": 2750,
+      "gzip": 3100,
+      "reason": "The merged Advance shelf accepts a second cartridge format and shows its model compatibility. Before direct downloads, the integrated build already measured 2,719 B Brotli and 3,066 B gzip."
     },
     "lazy/src/publicRooms/PublicRoomDiscovery.tsx": {
       "br": 891,

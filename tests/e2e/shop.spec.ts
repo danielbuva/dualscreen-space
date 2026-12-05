@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { closeConsoleMenu, openConsoleMenu, tap } from "./helpers";
 import { advanceTestRom } from "../fixtures/advance";
 import { syntheticNds } from "./fixtures";
+import { advanceHomebrewGames } from "../../client/src/library/homebrew";
 
 const ROM = fileURLToPath(new URL("../fixtures/roms/dist/dual-screen-input.nds", import.meta.url));
 
@@ -88,7 +89,17 @@ test("Shop validates a catalog file, then adds an own file to the Lite shelf", a
   await expect(page.getByTestId("games-card")).toContainText("PCTDUALSCRN");
 });
 
-test("Advance titles show credits and import to the Lite shelf", async ({ page }) => {
+test("Healz downloads from the developer and offers manual import if the file fails verification", async ({ page }) => {
+  const healz = advanceHomebrewGames.find((game) => game.id === "healz")!;
+  let downloadRequests = 0;
+  await page.route(healz.direct!.url, async (route) => {
+    downloadRequests++;
+    await route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
+      contentType: "application/octet-stream",
+      body: Buffer.from(advanceTestRom()),
+    });
+  });
   await page.addInitScript(() => {
     window.open = (url) => {
       if (url) document.documentElement.dataset.shopSource = String(url);
@@ -108,8 +119,14 @@ test("Advance titles show credits and import to the Lite shelf", async ({ page }
   await shop.getByRole("button", { name: "Healz", exact: true }).click();
   await expect(shop).toContainText("GalacticInsight (jaswged)");
   await expect(shop).toContainText("Apache-2.0");
+  await expect(shop.getByRole("status")).toContainText("Downloads from the developer’s GitHub repository");
+  expect(downloadRequests).toBe(0);
   await shop.getByRole("button", { name: "Get (free)" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-shop-source", "https://galacticinsight.itch.io/healz-gba-jam");
+  await expect(shop.getByRole("status")).toContainText("file size differs");
+  expect(downloadRequests).toBe(1);
+  await expect(page.locator("html")).not.toHaveAttribute("data-shop-source", /.+/);
+  await shop.getByRole("button", { name: "Official page" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-shop-source", healz.url);
   const picking = page.waitForEvent("filechooser");
   await shop.getByRole("button", { name: "Choose .gba file" }).click();
   await (await picking).setFiles({
@@ -131,7 +148,9 @@ test("a Camera menu title survives reload and launches without a card", async ({
   const shop = await controls(page);
   await shop.getByRole("button", { name: "Advance", exact: true }).click();
   await shop.getByRole("button", { name: "Healz", exact: true }).click();
-  await expect(shop.getByRole("status")).toHaveText("Advance cartridges need a DualScreen or DualScreen Lite.");
+  await expect(shop.getByRole("status")).toContainText("Advance cartridges need a DualScreen or DualScreen Lite.");
+  await expect(shop.getByRole("button", { name: "Official page" })).toBeVisible();
+  await expect(shop.getByRole("button", { name: "Get (free)" })).toHaveCount(0);
   await shop.getByRole("button", { name: "Back", exact: true }).click();
   await shop.getByRole("button", { name: "Your file" }).click();
   await shop.getByRole("button", { name: "Add your own file" }).click();

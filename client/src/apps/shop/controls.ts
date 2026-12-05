@@ -19,6 +19,9 @@ export function shopControls(onFile: (file: File) => void, onToggle: () => void)
   const info = document.createElement("p");
   const status = document.createElement("p");
   status.setAttribute("role", "status");
+  const setStatus = (message: string) => {
+    if (details.open && status.textContent !== message) status.textContent = message;
+  };
   const actions = document.createElement("div");
   content.append(info, status, actions);
 
@@ -41,13 +44,14 @@ export function shopControls(onFile: (file: File) => void, onToggle: () => void)
   syncVisibility();
 
   return {
+    setStatus,
     choose() { input.click(); },
     remove() { unsubscribe(); details.remove(); },
     render(description: string, message: string, controls: readonly ShopControl[], focus: string) {
       if (!details.open) return;
       const focused = actions.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.action : undefined;
       info.textContent = description;
-      if (status.textContent !== message) status.textContent = message;
+      setStatus(message);
       const buttons = new Map<string, HTMLButtonElement>();
       const groups = new Map<string, HTMLElement>();
       actions.replaceChildren();

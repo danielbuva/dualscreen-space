@@ -1,8 +1,8 @@
 # Free homebrew
 
-Source and license review dated 2026-12-04, with release checks for the [Shop](SHOP.md) dated 2026-12-05. The catalog links to author and project pages. DualScreen Space distributes the catalog text and original illustrations. Game files and support files come from the linked authors and projects. Imported files and saves stay in your browser.
+Source and license review dated 2026-12-04, with release checks for the [Shop](SHOP.md) dated 2026-12-05. The catalog distributes no game files. For supported titles such as Healz, **Get (free)** downloads straight from the developer’s host into your browser. Other titles link to the author or project page for manual download. Imported files and saves stay in your browser and work offline with the compatible emulator.
 
-For standalone games, download the listed handheld build from the linked page, unpack it if needed, and choose its `.nds` file in **Shop** or **Games → Import game…**. This importer takes cartridge images only. Titles that read loose files from a storage card or require a special launcher may need a separate handheld setup.
+To import manually, download the listed handheld build from the linked page, unpack it if needed, and choose its `.nds` or `.gba` file in **Shop** or **Games → Import game…**. This importer takes cartridge images only. Titles that read loose files from a storage card or require a special launcher may need a separate handheld setup.
 
 ## Catalog sources and redistribution
 
@@ -20,7 +20,7 @@ For standalone games, download the listed handheld build from the linked page, u
 
 Select a standalone `.gba` file through **Games → Import game…** or **Shop → Your file**. Advance cartridges play on DualScreen and DualScreen Lite.
 
-The **Advance** section of the Shop opens each author’s official page. Download the file there, unpack archives as needed, and select the `.gba` file in the Shop. The Advance source and licence review is dated 2026-12-05.
+In the Shop’s **Advance** section, Healz downloads from the developer’s GitHub repository at the commit containing the v1.0 cartridge file. For a manual import, download from the official page, unpack archives as needed, and select the `.gba` file in the Shop. The Advance source and licence review is dated 2026-12-05.
 
 | Catalog title | Author and official download | License and redistribution terms |
 | --- | --- | --- |

@@ -55,6 +55,8 @@ export function buildOfflineWorker(root: string, bundle: OutputBundle, stage: st
   const publicAssets = [
     ...manifest,
     ...Object.values(cores).flat(),
+    // Cache the Advance core on its normal launch request without warming it in the background.
+    "cores/mgba/mgba.mjs", "cores/mgba/mgba.wasm",
     ...readdirSync(join(root, "public/console-posters")).filter((name) => name.endsWith(".webp"))
       .map((name) => `console-posters/${name}`),
   ];

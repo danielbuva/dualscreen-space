@@ -1,5 +1,11 @@
 import type { ImportDetails } from "./types";
 
+export interface DirectSource {
+  url: `https://${string}`;
+  sha256: string;
+  size: number;
+}
+
 export interface HomebrewGame {
   id: string;
   title: string;
@@ -11,6 +17,7 @@ export interface HomebrewGame {
   /** Release to select on the official page when installing by hand. */
   release: string;
   expected?: ImportDetails["expected"];
+  direct?: DirectSource;
   note?: string;
   companion?: { title: string; url: `https://${string}` };
 }
@@ -26,6 +33,11 @@ export const advanceHomebrewGames: readonly HomebrewGame[] = [
     url: "https://galacticinsight.itch.io/healz-gba-jam",
     category: "Advance",
     release: "Healz_jam.gba",
+    direct: {
+      url: "https://raw.githubusercontent.com/jaswged/Healz_gba_jam/2eb08c9c19cc7c6d310363f3acd2495088eb00d3/Healz_jam.gba",
+      sha256: "3c129997d50c2ece30f15303fa995944cadde23717c311bcb2e19e6d46eb83c4",
+      size: 10800880,
+    },
   },
   {
     id: "hyperspace-roll",
