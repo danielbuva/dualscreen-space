@@ -200,6 +200,13 @@ test("PictureChat draws with one continuous sound and plays distinct action and 
   const box = (await ami.getByTestId("flat-bottom").boundingBox())!;
   const at = (x: number, y: number) => [box.x + ((INK_AREA.x + x) / 256) * box.width, box.y + ((INK_AREA.y + y) / 192) * box.height] as const;
   const strokeSound = () => ami.evaluate(() => (window as any).__dualscreen.system.strokeSound);
+  // Fade-outs land on exact silence on the audio clock, which can run behind
+  // the test's wall clock on a busy machine: wait for a fresh, fully silent window.
+  const expectSilence = () => expect.poll(async () => {
+    const peak = await sampleUiPeak(ami);
+    await ami.waitForTimeout(60);
+    return peak();
+  }, { timeout: 3000 }).toBe(0);
   // The trusted key presses above unlocked audio, so the stroke voice is live.
   await expect.poll(() => audioStates(ami)).toEqual(["running"]);
   const continuousStroke = async (tool: "pen" | "eraser", contact: string) => {
@@ -220,10 +227,7 @@ test("PictureChat draws with one continuous sound and plays distinct action and 
     // Only the touch-down contact is a one-shot cue.
     expect(await sounds(ami)).toEqual([contact]);
     // The release fades the voice to silence.
-    await ami.waitForTimeout(400);
-    const after = await sampleUiPeak(ami);
-    await ami.waitForTimeout(150);
-    expect(await after()).toBe(0);
+    await expectSilence();
   };
   await continuousStroke("pen", "pen");
 
@@ -231,10 +235,7 @@ test("PictureChat draws with one continuous sound and plays distinct action and 
   await ami.mouse.move(...at(60, 20));
   await ami.mouse.down();
   await ami.mouse.move(...at(70, 22), { steps: 4 });
-  await ami.waitForTimeout(400);
-  const still = await sampleUiPeak(ami);
-  await ami.waitForTimeout(150);
-  expect(await still()).toBe(0);
+  await expectSilence();
   expect(await strokeSound()).toBe("pen");
   await ami.mouse.up();
 
