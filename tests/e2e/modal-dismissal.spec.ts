@@ -1,4 +1,4 @@
-import { devices, expect, test, type Locator, type Page } from "@playwright/test";
+import { devices, expect, test, type Locator, type Page } from "./test";
 import { openConsoleMenu, useLowGraphics } from "./helpers";
 
 const panels = [
@@ -81,4 +81,20 @@ test("clicking behind Game controls dismisses only the top dialog", async ({ pag
   await expect(games).toBeVisible();
   await page.mouse.click(...await backdropPoint(page, games));
   await expect(games).toBeHidden();
+});
+
+test("a dialog still finishes closing when its exit animation is interrupted", async ({ page }) => {
+  await page.goto("/?s=BACKDROP");
+  await openConsoleMenu(page);
+  await page.getByRole("button", { name: "Invite a friend", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "Private room invitations", exact: true });
+  await expect(panel).toBeVisible();
+  const [x, y] = await backdropPoint(page, panel);
+  await page.mouse.click(x, y);
+  // Something else (a re-render, another fold, the browser) can cancel the exit mid-flight.
+  await page.evaluate(() => {
+    for (const animation of document.querySelector("dialog[data-state='closing']")?.getAnimations() ?? []) animation.cancel();
+  });
+  await expect(panel).toBeHidden();
+  await expect(page.locator("dialog[data-state='closing']")).toHaveCount(0);
 });

@@ -1,5 +1,5 @@
 import { openConsoleMenu } from "./helpers";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { openConsoleMenu, useLowGraphics } from "./helpers";
 
 const centerScreens = (page: Page) => page.evaluate(() => {

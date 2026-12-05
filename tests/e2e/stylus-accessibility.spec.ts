@@ -1,5 +1,5 @@
 import { openConsoleMenu } from "./helpers";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 test("the DS Lite stylus can be removed and returned from the keyboard", async ({ browserName, page }) => {
   test.setTimeout(60_000);

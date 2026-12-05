@@ -6,6 +6,8 @@ export interface AudioStats {
   starvedFrames: number;
   /** Buffered audio, ms. */
   fill: number;
+  /** Cushion playback currently waits for and steers toward, ms. */
+  cushion: number;
 }
 
 export interface AudioControl {
@@ -27,7 +29,12 @@ export class EmuAudioProcessor {
   private n = 0;
   private pos = 0;
   private srcRate: number;
-  private readonly target: number;
+  /** Cushion to build before playing and to steer toward. Grows after starving, eases back when steady. */
+  private target: number;
+  private readonly baseTarget: number;
+  private readonly maxTarget: number;
+  /** Output frames played since the last starve. */
+  private steadyFrames = 0;
   private primed = false;
   private underruns = 0;
   private quanta = 0;
@@ -42,7 +49,9 @@ export class EmuAudioProcessor {
 
   constructor(private readonly sampleRate: number) {
     this.srcRate = sampleRate;
-    this.target = 0.06 * sampleRate;
+    this.target = this.baseTarget = 0.06 * sampleRate;
+    // A device that keeps starving trades a little latency for steady sound instead of a stutter.
+    this.maxTarget = 0.25 * sampleRate;
     // ~4 ms ramps: inaudible as a fade, but no step for the speaker to click on.
     this.fade = 1 / (0.004 * sampleRate);
   }
@@ -59,6 +68,8 @@ export class EmuAudioProcessor {
       this.r = this.w = this.n = this.pos = 0;
       this.primed = false;
       this.gain = this.lastL = this.lastR = 0;
+      this.target = this.baseTarget;
+      this.steadyFrames = 0;
     }
   }
 
@@ -69,6 +80,7 @@ export class EmuAudioProcessor {
       overflows: this.overflows,
       starvedFrames: this.starvedFrames,
       fill: this.n / this.sampleRate * 1000,
+      cushion: this.target / this.sampleRate * 1000,
     };
   }
 
@@ -131,6 +143,14 @@ export class EmuAudioProcessor {
     if (starved) {
       this.underruns++;
       this.primed = false;
+      // Wait for a bigger cushion before resuming, so a slow device plays steadily after a short
+      // gap instead of starving again every few frames (heard as a buzz or stutter).
+      this.target = Math.min(this.maxTarget, this.target * 1.5);
+      this.steadyFrames = 0;
+    } else if ((this.steadyFrames += left.length) >= 10 * this.sampleRate) {
+      // Ten steady seconds: ease the latency back toward the base cushion.
+      this.target = Math.max(this.baseTarget, this.target * 0.8);
+      this.steadyFrames = 0;
     }
     return true;
   }

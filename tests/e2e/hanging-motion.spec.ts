@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { BASE_BOTTOM } from "../../client/src/hardware/dims";
 import { openConsoleMenu, useLowGraphics } from "./helpers";
 

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { INK_AREA, SEND, roomRect } from "../../client/src/apps/picturechat/layout";
 import { openConsoleMenu, center, collectMessages, messages, stroke, tap } from "./helpers";
 

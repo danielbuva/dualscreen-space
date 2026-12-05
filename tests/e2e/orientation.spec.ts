@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import type { System } from "../../client/src/os/System";
 import type { TouchEvent } from "../../client/src/os/types";
 import { useLowGraphics } from "./helpers";

@@ -1,4 +1,4 @@
-import { devices, expect, test } from "@playwright/test";
+import { devices, expect, test } from "./test";
 import { openConsoleMenu, settleConsoleMenu, useLowGraphics } from "./helpers";
 
 test("phone view keeps the camera and lid controls outside the console deck", async ({ browser, browserName, baseURL }) => {

@@ -1,5 +1,5 @@
 import { closeConsoleMenu, openConsoleMenu, settleConsoleMenu } from "./helpers";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import type { SaveHead, StoredSave } from "../../client/src/library/backend";

@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page } from "./test";
 import { COMPOSE_H, COMPOSE_LINE_H, COMPOSE_W, FAVORITE_COLORS, INK_BLACK, INK_RAINBOW_FIRST, createBitmap, decodeBitmap } from "@dualscreen/shared";
 import { KEYBOARDS, K_ENTER } from "../../client/src/apps/picturechat/keyboard";
 import { INK_AREA, KB, SIDE_BTNS, TOOLS, CHAT_EXIT, HISTORY_RAIL, ROOM_PAGE, roomRect } from "../../client/src/apps/picturechat/layout";
