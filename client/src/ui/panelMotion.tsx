@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ComponentProps, type CSSProperties, type RefObject } from "react";
-import { duration, motionMs, prefersReducedMotion } from "../motion/tokens";
+import { duration, menuMotion, motionMs, prefersReducedMotion } from "../motion/tokens";
 import { revealInsets } from "./menuGeometry";
 import { playMenuSpring, type MotionSample } from "./menuSpring";
 import { menuDialogLauncher } from "./MenuSurface";
@@ -9,6 +9,8 @@ export const panelMotionReady = import("./panel-motion.css").catch(() => {});
 
 const openers = new WeakMap<HTMLDialogElement, HTMLButtonElement>();
 const folds = new WeakMap<HTMLDialogElement, ReturnType<typeof playMenuSpring>>();
+// The exit currently in flight for each dialog, so a stale exit can never close a reopened one.
+const exits = new WeakMap<HTMLDialogElement, object>();
 const openMask = [0, 0, 0, 0, 0];
 
 function foldDialog(dialog: HTMLDialogElement, opener: HTMLButtonElement | undefined, closing = false, from?: MotionSample) {
@@ -76,6 +78,8 @@ export function dismissDialog(dialog: HTMLDialogElement | null, afterClose: () =
   dialog.popover = "manual";
   dialog.showPopover();
   const fold = foldDialog(dialog, opener, true, from);
+  const exit = {};
+  exits.set(dialog, exit);
   const clearExit = () => {
     dialog.hidePopover();
     dialog.removeAttribute("popover");
@@ -86,6 +90,7 @@ export function dismissDialog(dialog: HTMLDialogElement | null, afterClose: () =
     if (!dialog.isConnected) return;
     event.preventDefault();
     event.stopPropagation();
+    exits.delete(dialog);
     window.clearTimeout(timeout);
     const mask = folds.get(dialog)?.read();
     rememberDialogFrame(dialog);
@@ -94,13 +99,18 @@ export function dismissDialog(dialog: HTMLDialogElement | null, afterClose: () =
     foldDialog(dialog, opener, false, mask);
   };
   function finish() {
+    window.clearTimeout(timeout);
     opener?.removeEventListener("click", reopen);
+    if (exits.get(dialog!) !== exit) return;
+    exits.delete(dialog!);
     if (!dialog?.isConnected || !dialog.matches(":popover-open")) return;
     clearExit();
     afterClose();
   }
-  const timeout = fold ? undefined : window.setTimeout(finish, motionMs(duration.quick, duration.instant));
-  if (fold) void fold.finished.then(finish, () => {});
+  // Finish when the fold ends, or if anything interrupts it. The timer is a backstop in case
+  // neither happens (e.g. the animation is cancelled without settling its promise).
+  const timeout = window.setTimeout(finish, fold ? menuMotion.settle + 250 : motionMs(duration.quick, duration.instant));
+  if (fold) void fold.finished.then(finish, finish);
   opener?.addEventListener("click", reopen, { once: true });
 }
 
