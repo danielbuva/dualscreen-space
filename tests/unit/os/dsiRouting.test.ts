@@ -3,7 +3,9 @@ import { DSiMenuApp } from "../../../client/src/os/apps/DSiMenuApp";
 import { createSystemMenu, MenuApp } from "../../../client/src/os/apps/MenuApp";
 import { useStore } from "../../../client/src/store/profile";
 
-vi.mock("../../../client/src/os/System", () => ({ system: {} }));
+vi.mock("../../../client/src/os/System", () => ({
+  system: { hasApp: () => false, register: vi.fn(), subscribe: vi.fn() },
+}));
 
 const originalHardware = useStore.getState().hardware;
 afterEach(() => useStore.setState({ hardware: originalHardware }));

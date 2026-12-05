@@ -496,6 +496,11 @@
     }
   },
   "exceptions": {
+    "lazy/src/apps/shop/ShopApp.ts": {
+      "br": 4100,
+      "gzip": 4700,
+      "reason": "The Shop loads its two-screen catalog, original illustrations, native controls and file-picker flow when opened. This cap includes the Shop stylesheet and headroom for compressed output."
+    },
     "model/lite/code": {
       "br": 20360,
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. Generated import references in the moderated public package measured 20,347 B Brotli."

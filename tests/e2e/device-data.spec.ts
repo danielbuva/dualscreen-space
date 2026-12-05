@@ -347,7 +347,7 @@ test("device erase reports blocked storage and retries after that connection clo
   await old.goto(url);
   await expect(old.getByText("Old release fixture")).toBeVisible();
   await old.evaluate(() => new Promise<void>((resolve, reject) => {
-    const open = indexedDB.open("dualscreen-library", 1);
+    const open = indexedDB.open("dualscreen-library");
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       (window as any).__holdDatabase = open.result;

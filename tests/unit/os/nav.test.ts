@@ -9,7 +9,8 @@ const gba = { x: 20, y: 124, w: 216, h: 38 };
 const bright = { x: 8, y: 167, w: 22, h: 22 };
 const settings = { x: 117, y: 167, w: 22, h: 22 };
 const alarm = { x: 226, y: 167, w: 22, h: 22 };
-const R = [card, chat, dl, gba, bright, settings, alarm];
+const shop = { x: 154, y: 167, w: 58, h: 22 };
+const R = [card, chat, dl, gba, bright, settings, alarm, shop];
 
 describe("spatialNext (menu D-pad)", () => {
   it("moves between the two middle buttons", () => {
@@ -25,7 +26,8 @@ describe("spatialNext (menu D-pad)", () => {
   it("reaches the small bottom buttons and walks along them", () => {
     expect(spatialNext(R, 3, "DOWN")).toBe(5);
     expect(spatialNext(R, 5, "LEFT")).toBe(4);
-    expect(spatialNext(R, 5, "RIGHT")).toBe(6);
+    expect(spatialNext(R, 5, "RIGHT")).toBe(7);
+    expect(spatialNext(R, 7, "RIGHT")).toBe(6);
   });
   it("stays put at an edge", () => {
     expect(spatialNext(R, 0, "UP")).toBe(0);
