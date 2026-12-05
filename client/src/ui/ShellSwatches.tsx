@@ -37,14 +37,11 @@ export function ConsoleChoices({
       <div className="console-models" role="group" aria-label="Console model">
         {MODELS.map((id) => {
           const selected = id === hw.model;
-          const finish = selected ? resolveShell(id, hw.shell) : Object.values(MODEL_SHELLS[id])[0];
           return <button key={id} type="button" ref={selected ? modelPicker : undefined}
             aria-pressed={selected} data-testid={`console-model-${id}`}
             onPointerEnter={() => warmPicker(id)} onFocus={() => warmPicker(id)}
             onClick={() => setHardware({ model: id })}>
-            <span className={`model-miniature model-${id}`} aria-hidden="true"
-              style={{ "--model-finish": finish.shell } as CSSProperties} />
-            <span>{MODEL_NAMES[id]}</span>
+            {MODEL_NAMES[id]}
           </button>;
         })}
       </div>

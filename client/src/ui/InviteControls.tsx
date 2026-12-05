@@ -58,24 +58,22 @@ export function InviteControls({ openLid, menuButton }: { openLid(): void; menuB
   return (
     <>
       <div className="session" data-solo={soloRoom !== null || undefined}>
-        <span className="session-code" title="Private session — only people with the link or code can join">
-          <span aria-hidden="true">🔒</span> <span className="session-label">Private session </span>
-        </span>
-        <div className="session-actions">
-        <button type="button" onClick={() => void copyCode()}>Copy session code</button>
-        <button type="button" aria-label="Show private session code" aria-pressed={revealCode}
-          onClick={() => setRevealCode(visible => !visible)}>
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor">
-            <path d="M1 8s2.5-4 7-4 7 4 7 4-2.5 4-7 4-7-4-7-4Z" />
-            <circle cx="8" cy="8" r="1.5" />
-            {revealCode && <path d="M2 2l12 12" />}
-          </svg>
-        </button>
-        </div>
-        <span className="session-readout">
+        <p className="session-code" title="Private session — only people with the link or code can join">
+          <span aria-hidden="true">🔒</span><span className="session-label">Private session</span>
           {revealCode && <b data-testid="session-code">{code}</b>}
-          <span className="session-copy-status" role="status">{!revealCode && copyStatus}</span>
-        </span>
+          <span className="session-copy-status" role="status">{copyStatus}</span>
+        </p>
+        <div className="session-actions">
+          <button type="button" onClick={() => void copyCode()}>Copy session code</button>
+          <button type="button" aria-label="Show private session code" aria-pressed={revealCode}
+            onClick={() => setRevealCode(visible => !visible)}>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor">
+              <path d="M1 8s2.5-4 7-4 7 4 7 4-2.5 4-7 4-7-4-7-4Z" />
+              <circle cx="8" cy="8" r="1.5" />
+              {revealCode && <path d="M2 2l12 12" />}
+            </svg>
+          </button>
+        </div>
         <button ref={trigger} type="button" aria-haspopup="dialog" aria-disabled={loading} onClick={(event) => {
           if (loading) return;
           event.currentTarget.focus({ preventScroll: true });

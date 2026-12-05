@@ -12,14 +12,16 @@ test("an interrupted workspace returns from its painted geometry and restores it
   await openConsoleMenu(page);
   const key = page.getByRole("button", { name: "Theme", exact: true });
   const plate = page.locator(".menu-plate");
-  const before = await plate.evaluate(async (element) => {
+  const result = await plate.evaluate(async (element) => {
     const theme = [...document.querySelectorAll<HTMLButtonElement>(".menu-key")]
       .find(button => button.textContent === "Theme")!;
     theme.click();
     await Promise.resolve();
     const fold = element.getAnimations()[0];
     fold.pause();
-    fold.currentTime = 60;
+    fold.currentTime = 91;
+    const advancing = element.getBoundingClientRect();
+    fold.currentTime = 90;
     const visible = element.getBoundingClientRect();
     theme.click();
     await Promise.resolve();
@@ -27,10 +29,20 @@ test("an interrupted workspace returns from its painted geometry and restores it
     reverse.pause();
     reverse.currentTime = 0;
     const returned = element.getBoundingClientRect();
+    reverse.currentTime = 1;
+    const continuing = element.getBoundingClientRect();
     reverse.play();
-    return [visible.x - returned.x, visible.y - returned.y, visible.width - returned.width, visible.height - returned.height];
+    return {
+      delta: [visible.x - returned.x, visible.y - returned.y, visible.width - returned.width, visible.height - returned.height],
+      initialDirection: Math.sign(advancing.height - visible.height),
+      reverseDirection: Math.sign(continuing.height - returned.height),
+      duration: reverse.effect?.getTiming().duration,
+    };
   });
-  for (const delta of before) expect(delta).toBeCloseTo(0, 1);
+  for (const delta of result.delta) expect(delta).toBeCloseTo(0, 1);
+  expect(result.initialDirection).not.toBe(0);
+  expect(result.reverseDirection).toBe(result.initialDirection);
+  expect(result.duration).toBe(540);
   await expect(key).toBeFocused();
   await expect(page.getByRole("radiogroup", { name: "Appearance" })).toBeHidden();
   await key.press("Escape");

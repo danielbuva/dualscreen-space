@@ -1,5 +1,5 @@
 import { devices, expect, test } from "@playwright/test";
-import { useLowGraphics } from "./helpers";
+import { openConsoleMenu, settleConsoleMenu, useLowGraphics } from "./helpers";
 
 test("phone view keeps the camera and lid controls outside the console deck", async ({ browser, browserName, baseURL }) => {
   const context = await browser.newContext({
@@ -25,6 +25,8 @@ test("phone view keeps the camera and lid controls outside the console deck", as
     await expect(drawer.getByRole("group", { name: "Console model" })).toBeVisible();
     const models = drawer.getByRole("group", { name: "Console model" }).getByRole("button");
     await expect(models).toHaveCount(4);
+    await expect(models.locator("*")).toHaveCount(0);
+    await settleConsoleMenu(page);
     const boxes = await models.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().toJSON()));
     expect(boxes.every((box, index) => box.top === boxes[0].top && (index === 0 || box.left > boxes[index - 1].left))).toBe(true);
     await expect(models.last()).toBeInViewport();
@@ -83,7 +85,12 @@ test("private code reveal and feedback fit in a single mobile menu", async ({ br
     await session.getByRole("button", { name: "Show private session code" }).tap();
     await expect(privateCode).toHaveText(code);
     expect((await session.boundingBox())!.height).toBe(before);
-    const disclaimer = page.locator(".disclaimer");
+    const label = (await session.getByText("Private session", { exact: true }).boundingBox())!;
+    const readout = (await privateCode.boundingBox())!;
+    expect(readout.x).toBeGreaterThan(label.x + label.width);
+    expect(readout.y + readout.height / 2).toBeGreaterThan(label.y);
+    expect(readout.y + readout.height / 2).toBeLessThan(label.y + label.height);
+    const disclaimer = page.locator("#side-menu .disclaimer");
     const feedback = disclaimer.getByRole("button", { name: "Feedback", exact: true });
     await feedback.scrollIntoViewIfNeeded();
     const copy = (await disclaimer.locator(":scope > div").boundingBox())!;
@@ -93,6 +100,22 @@ test("private code reveal and feedback fit in a single mobile menu", async ({ br
   } finally {
     await context.close();
   }
+});
+
+test("the product link opens About with source, author and attribution links", async ({ page }) => {
+  await page.goto("/");
+  await openConsoleMenu(page);
+  const about = page.getByRole("button", { name: "About DualScreen Space" });
+  await about.press("Enter");
+  const panel = page.getByRole("dialog", { name: "about." });
+  await expect(panel.getByRole("heading", { name: "about." })).toBeFocused();
+  await expect(panel.getByText("enjoy ☺", { exact: true })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "code", exact: true })).toHaveAttribute("href", "https://github.com/danielbuva/dualscreen-space");
+  await expect(panel.getByRole("link", { name: "github", exact: true })).toHaveAttribute("href", "https://github.com/danielbuva");
+  await expect(panel.getByRole("link", { name: "licences and attribution" })).toHaveAttribute("href", "/licenses/index.html");
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(about).toBeFocused();
 });
 
 test("flat layouts independently reorder screens and switch the visible single screen", async ({ page }) => {
