@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="Two stacked rectangles forming a square on warm paper, with a small pixel face in the top one">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="Two stacked rectangles forming a square on warm paper, with pixel eyes on the top one and a pixel smile on the bottom one">
   <!-- Original DualScreen Space link-preview card. Regenerate the PNG with: node scripts/render-social.mjs -->
   <rect width="1200" height="630" fill="#ece9e3"/>
 
@@ -8,11 +8,13 @@
     <rect x="375" y="330" width="450" height="210"/>
   </g>
 
-  <!-- The face, drawn with a 22px pixel brush: tall eyes and a lopsided stepped smile. -->
+  <!-- The face, drawn with a 22px pixel brush: eyes low on the top screen, a stepped smile high on the
+       bottom one, so the gap between the screens sits where the bridge of a face would be. -->
   <g fill="#2f2f2f" shape-rendering="crispEdges">
-    <rect x="512" y="129" width="44" height="66"/>
-    <rect x="644" y="129" width="44" height="66"/>
-    <rect x="556" y="239" width="66" height="22"/>
-    <rect x="600" y="217" width="22" height="22"/>
+    <rect x="512" y="212" width="44" height="66"/>
+    <rect x="644" y="212" width="44" height="66"/>
+    <rect x="534" y="352" width="22" height="22"/>
+    <rect x="556" y="374" width="88" height="22"/>
+    <rect x="644" y="352" width="22" height="22"/>
   </g>
 </svg>
