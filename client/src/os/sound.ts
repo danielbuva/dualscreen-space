@@ -1,5 +1,5 @@
 import { duration } from "../motion/tokens";
-import type { SoundName } from "./types";
+import type { SoundName, StrokeSound, StrokeTool } from "./types";
 
 let ac: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -140,9 +140,18 @@ const SOUNDS: Record<SoundName, readonly Note[]> = {
   // PictureChat textures and room notifications.
   enter: phrase(75, 510, 751, 1020, 1510),
   birthday: [[980, 70, 300], [1220, 70, 365], [1520, 70, 430], [2060, 220, 495, "sine"]],
-  pen: [],
-  scribble: [],
-  erase: [],
+  // Touch-down contact: a dry graphite tick, or a duller rubber press.
+  pen: [[3400, 16, 0, "noise", 0.07]],
+  erase: [[1150, 26, 0, "noise", 0.09]],
+  // Each tool answers with its own short figure instead of a generic tap.
+  toolPen: phrase(22, 1380, 1840),
+  toolRainbow: [...phrase(22, 1380, 1840), [2760, 70, 40, "sine", 0.05], [3680, 90, 70, "sine", 0.035]],
+  toolEraser: phrase(24, 1040, 820),
+  toolThick: [[660, 34], [990, 30, 6, "sine", 0.05]],
+  toolThin: [[1570, 26]],
+  toolKeyboard: phrase(20, 1180, 1480),
+  // A letter lifts off its key: a light upward flick, answered later by `drop`.
+  pickup: [[1730, 22, 0, "noise", 0.05], [1690, 26, 6], [2260, 32, 22, "sine", 0.06]],
   clear: [[1740, 120, 0, "noise"], [670, 112, 44, "noise"]],
   copy: phrase(43, 1120, 1120, 1600),
   scroll: [[1840, 18]],
@@ -198,4 +207,94 @@ export function playNotes(notes: readonly Note[]) {
     src.onended = () => gn.disconnect();
     src.stop(t0 + s + d);
   }
+}
+
+const silentStroke: StrokeSound = { move() {}, end() {} };
+
+// Bands and levels for the two textures: graphite is a bright, narrow hiss;
+// the eraser is a lower, wider rub with more body.
+const STROKE = {
+  pen: { band: 2300, sweep: 1500, q: 1.1, floor: 900, level: 0.11 },
+  eraser: { band: 760, sweep: 520, q: 0.75, floor: 260, level: 0.14 },
+} as const;
+/** Stylus speed (screen px per ms) treated as a full, brisk stroke. */
+const BRISK_SPEED = 0.45;
+/** Smoothing (s) for gain and filter changes: fast enough to track, slow enough not to click. */
+const FOLLOW = 0.025;
+/** How long the voice keeps sounding after the last movement before it settles to silence. */
+const HOLD = 0.07;
+const SETTLE = 0.05;
+const RELEASE = 0.03;
+
+let strokeNoiseBuf: AudioBuffer | null = null;
+/** Two seconds of noise, long enough that looping it never reads as a repeat. */
+function strokeNoise(ctx: AudioContext) {
+  if (!strokeNoiseBuf || strokeNoiseBuf.sampleRate !== ctx.sampleRate) {
+    strokeNoiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = strokeNoiseBuf.getChannelData(0);
+    // Slightly grainy noise: occasional louder grains read as paper tooth.
+    for (let i = 0; i < d.length; i++) {
+      const grain = Math.random() < 0.02 ? 2.2 : 1;
+      d[i] = (Math.random() * 2 - 1) * grain * 0.6;
+    }
+  }
+  return strokeNoiseBuf;
+}
+
+/**
+ * Start one continuous drawing voice: looped noise through a band-pass whose
+ * loudness and brightness follow stylus speed. Movement swells it, a still
+ * stylus lets it settle to silence, and `end` fades it out before stopping,
+ * so a stroke never clicks or retriggers.
+ */
+export function startStroke(tool: StrokeTool): StrokeSound {
+  if (!ac || !master || volume === 0 || !audioRunning()) return silentStroke;
+  const ctx = ac;
+  const shape = STROKE[tool];
+  const src = ctx.createBufferSource();
+  src.buffer = strokeNoise(ctx);
+  src.loop = true;
+  const low = ctx.createBiquadFilter();
+  low.type = "highpass";
+  low.frequency.value = shape.floor;
+  const band = ctx.createBiquadFilter();
+  band.type = "bandpass";
+  band.frequency.value = shape.band;
+  band.Q.value = shape.q;
+  const gain = ctx.createGain();
+  gain.gain.value = 0;
+  src.connect(low).connect(band).connect(gain).connect(master);
+  src.start(ctx.currentTime, Math.random() * 1.5);
+
+  let last = performance.now();
+  let speed = 0;
+  let ended = false;
+  src.onended = () => gain.disconnect();
+  return {
+    move(distance) {
+      if (ended) return;
+      const now = performance.now();
+      const dt = Math.max(1, now - last);
+      last = now;
+      // Smooth the raw pointer rate so uneven event timing doesn't flutter.
+      speed += (distance / dt - speed) * 0.5;
+      const amount = Math.min(1, Math.sqrt(speed / BRISK_SPEED));
+      const t = ctx.currentTime;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setTargetAtTime(shape.level * amount, t, FOLLOW);
+      gain.gain.setTargetAtTime(0, t + HOLD, SETTLE);
+      // The settle curve is far below hearing by now; land on true silence.
+      gain.gain.setValueAtTime(0, t + HOLD + SETTLE * 6);
+      band.frequency.cancelScheduledValues(t);
+      band.frequency.setTargetAtTime(shape.band + shape.sweep * amount, t, FOLLOW);
+    },
+    end() {
+      if (ended) return;
+      ended = true;
+      const t = ctx.currentTime;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setTargetAtTime(0, t, RELEASE);
+      src.stop(t + RELEASE * 6);
+    },
+  };
 }

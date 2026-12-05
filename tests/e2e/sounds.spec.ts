@@ -1,7 +1,8 @@
 import { expect, type Page } from "./test";
 import { fileURLToPath } from "node:url";
 import { test } from "./peers";
-import { INK_AREA, SIDE_BTNS, TOOLS } from "../../client/src/apps/picturechat/layout";
+import { INK_AREA, KB, SIDE_BTNS, TOOLS } from "../../client/src/apps/picturechat/layout";
+import { KEYBOARDS, SPECIAL_KEYS } from "../../client/src/apps/picturechat/keyboard";
 import { bootIntoPictureChat, center, closeConsoleMenu, openConsoleMenu, tap } from "./helpers";
 
 const btn = (id: string) => center(SIDE_BTNS.find((b) => b.id === id)!.r);
@@ -18,12 +19,8 @@ const clearSounds = (page: Page) => page.evaluate(() => ((window as any).__sound
 
 const homebrewTone = fileURLToPath(new URL("../fixtures/roms/dist/dual-screen-input.nds", import.meta.url));
 
-async function observeAudio(page: Page) {
+async function probeAudio(page: Page) {
   await page.addInitScript(() => {
-    localStorage.setItem("dualscreen:v1", JSON.stringify({
-      state: { profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true }, view: "flat" },
-      version: 4,
-    }));
     const contexts: AudioContext[] = [];
     const outputs: AnalyserNode[] = [];
     Object.assign(window, { audioProbe: { contexts, outputs } });
@@ -46,7 +43,39 @@ async function observeAudio(page: Page) {
       },
     });
   });
+}
+
+async function observeAudio(page: Page) {
+  await page.addInitScript(() => {
+    localStorage.setItem("dualscreen:v1", JSON.stringify({
+      state: { profile: { nickname: "Tester", color: 4, message: "", birthMonth: 1, birthDay: 1, configured: true }, view: "flat" },
+      version: 4,
+    }));
+  });
+  await probeAudio(page);
   await page.goto("/?s=AUDIO");
+}
+
+/** Start sampling the UI bus (the first output) and resolve its loudest sample when `stop` is called. */
+async function sampleUiPeak(page: Page) {
+  await page.evaluate(() => {
+    const w = window as any;
+    w.__uiPeak = 0;
+    const take = () => {
+      const output: AnalyserNode | undefined = w.audioProbe.outputs[0];
+      if (output) {
+        const samples = new Float32Array(output.fftSize);
+        output.getFloatTimeDomainData(samples);
+        for (const sample of samples) w.__uiPeak = Math.max(w.__uiPeak, Math.abs(sample));
+      }
+    };
+    w.__uiSampler = setInterval(take, 10);
+  });
+  return () => page.evaluate(() => {
+    const w = window as any;
+    clearInterval(w.__uiSampler);
+    return w.__uiPeak as number;
+  });
 }
 
 const audioStates = (page: Page): Promise<AudioContextState[]> => page.evaluate(() =>
@@ -149,9 +178,10 @@ function payload(ink: number) {
   return Buffer.from(runs).toString("base64");
 }
 
-test("PictureChat draws silently and plays distinct action and message sounds", async ({ page: ami, newPeer }) => {
+test("PictureChat draws with one continuous sound and plays distinct action and message sounds", async ({ page: ami, newPeer }) => {
   const session = "SND" + Math.random().toString(36).slice(2, 8).toUpperCase();
   const bob = await newPeer();
+  await probeAudio(ami);
   await bootIntoPictureChat(ami, session, "Ami", 3);
   await bootIntoPictureChat(bob, session, "Bob", 11);
   await recordSounds(ami);
@@ -169,19 +199,79 @@ test("PictureChat draws silently and plays distinct action and message sounds", 
 
   const box = (await ami.getByTestId("flat-bottom").boundingBox())!;
   const at = (x: number, y: number) => [box.x + ((INK_AREA.x + x) / 256) * box.width, box.y + ((INK_AREA.y + y) / 192) * box.height] as const;
-  const silentStroke = async () => {
+  const strokeSound = () => ami.evaluate(() => (window as any).__dualscreen.system.strokeSound);
+  // The trusted key presses above unlocked audio, so the stroke voice is live.
+  await expect.poll(() => audioStates(ami)).toEqual(["running"]);
+  const continuousStroke = async (tool: "pen" | "eraser", contact: string) => {
     await clearSounds(ami);
     await ami.mouse.move(...at(20, 20));
     await ami.mouse.down();
-    await ami.waitForTimeout(60);
-    await ami.mouse.move(...at(40, 30), { steps: 6 });
+    expect(await strokeSound()).toBe(tool);
+    const peak = await sampleUiPeak(ami);
+    for (let i = 1; i <= 12; i++) {
+      await ami.mouse.move(...at(20 + i * 3, 20 + i));
+      await ami.waitForTimeout(16);
+      // One voice follows the whole stroke instead of retriggering clips.
+      expect(await strokeSound()).toBe(tool);
+    }
+    expect(await peak()).toBeGreaterThan(0.002);
     await ami.mouse.up();
-    expect(await sounds(ami)).toEqual([]);
+    expect(await strokeSound()).toBeNull();
+    // Only the touch-down contact is a one-shot cue.
+    expect(await sounds(ami)).toEqual([contact]);
+    // The release fades the voice to silence.
+    await ami.waitForTimeout(400);
+    const after = await sampleUiPeak(ami);
+    await ami.waitForTimeout(150);
+    expect(await after()).toBe(0);
   };
-  await silentStroke();
+  await continuousStroke("pen", "pen");
+
+  // A stylus held still lets the voice settle to silence without ending the stroke.
+  await ami.mouse.move(...at(60, 20));
+  await ami.mouse.down();
+  await ami.mouse.move(...at(70, 22), { steps: 4 });
+  await ami.waitForTimeout(400);
+  const still = await sampleUiPeak(ami);
+  await ami.waitForTimeout(150);
+  expect(await still()).toBe(0);
+  expect(await strokeSound()).toBe("pen");
+  await ami.mouse.up();
+
+  await clearSounds(ami);
   const eraser = center(TOOLS.find((t) => t.id === "eraser")!.r);
   await tap(ami, eraser.x, eraser.y);
-  await silentStroke();
+  await expect.poll(() => sounds(ami)).toEqual(["toolEraser"]);
+  await continuousStroke("eraser", "erase");
+
+  // Sizes, pen and rainbow ink each answer with their own cue.
+  await clearSounds(ami);
+  for (const id of ["thick", "thin", "pen", "pen"]) {
+    const tool = center(TOOLS.find((t) => t.id === id)!.r);
+    await tap(ami, tool.x, tool.y);
+  }
+  await expect.poll(() => sounds(ami)).toEqual(["toolThick", "toolThin", "toolRainbow", "toolPen"]);
+
+  // Closing the lid mid-stroke silences the voice.
+  await ami.mouse.move(...at(20, 40));
+  await ami.mouse.down();
+  await ami.mouse.move(...at(40, 44), { steps: 3 });
+  expect(await strokeSound()).toBe("pen");
+  await ami.evaluate(() => (window as any).__dualscreen.system.setLid(false));
+  expect(await strokeSound()).toBeNull();
+  await ami.mouse.up();
+  await ami.evaluate(() => (window as any).__dualscreen.system.setLid(true));
+
+  // Dragging a letter off its key picks it up; dropping it on the board places it.
+  const letter = KEYBOARDS.roman.keys(false).find((k) => !SPECIAL_KEYS.has(k.key) && /[a-z]/.test(k.key))!;
+  const key = (x: number, y: number) => [box.x + ((KB.x + x) / 256) * box.width, box.y + ((KB.y + y) / 192) * box.height] as const;
+  await clearSounds(ami);
+  await ami.mouse.move(...key(letter.x + letter.w / 2, letter.y + letter.h / 2));
+  await ami.mouse.down();
+  await ami.mouse.move(...at(90, 30), { steps: 8 });
+  await expect.poll(() => sounds(ami)).toEqual(["pickup"]);
+  await ami.mouse.up();
+  await expect.poll(() => sounds(ami)).toEqual(["pickup", "drop"]);
 
   await clearSounds(ami);
   const clear = btn("clear");

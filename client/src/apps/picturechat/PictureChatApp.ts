@@ -18,7 +18,7 @@ import {
 } from "@dualscreen/shared";
 import { CHAT_NAME } from "../../brand";
 import { Tween, duration, prefersReducedMotion, stagger } from "../../motion/tokens";
-import { ScreenChange, type App, type AppContext, type Button, type TextModifiers, type TouchEvent } from "../../os/types";
+import { ScreenChange, type App, type AppContext, type Button, type StrokeSound, type TextModifiers, type TouchEvent } from "../../os/types";
 import { FONT_HEIGHT, drawText, measure } from "../../screens/font";
 import { useStore } from "../../store/profile";
 import { Composer } from "./composer";
@@ -154,6 +154,8 @@ export class PictureChatApp implements App {
   private toolPress: { id: string; until: number } | null = null;
   private rainbowHue: number | null = null;
   private drawing = false;
+  /** The continuous drawing sound for the stroke in progress, and where the stylus last was. */
+  private stroke: { sound: StrokeSound; x: number; y: number } | null = null;
   private pressed: string | null = null;
   /** Key being held / dragged out of the keyboard for drag-and-drop typing. */
   private drag: DraggedKey | null = null;
@@ -192,6 +194,7 @@ export class PictureChatApp implements App {
   }
 
   stop() {
+    this.endStrokeSound();
     this.off?.();
     this.off = null;
     this.offColor?.();
@@ -379,12 +382,36 @@ export class PictureChatApp implements App {
 
   cancelTouch() {
     this.composer.strokeEnd();
+    this.endStrokeSound();
     this.drawing = false;
     this.releaseKey();
     this.finishRailGrab();
     this.scrollHold = null;
     this.pressed = null;
     this.dirty |= ScreenChange.Bottom;
+  }
+
+  private startStrokeSound(x: number, y: number) {
+    this.endStrokeSound();
+    const tool = this.composer.tool;
+    this.ctx.sound(tool === "eraser" ? "erase" : "pen");
+    const sound = this.ctx.stroke?.(tool);
+    if (sound) this.stroke = { sound, x, y };
+  }
+
+  private followStrokeSound(x: number, y: number) {
+    const s = this.stroke;
+    if (!s) return;
+    const distance = Math.hypot(x - s.x, y - s.y);
+    if (distance === 0) return;
+    s.x = x;
+    s.y = y;
+    s.sound.move(distance);
+  }
+
+  private endStrokeSound() {
+    this.stroke?.sound.end();
+    this.stroke = null;
   }
 
   private releaseKey(returnGlyph = true) {
@@ -431,7 +458,8 @@ export class PictureChatApp implements App {
       const ky = y - KB.y;
       if (!d.out && !(kx >= d.key.x && ky >= d.key.y && kx < d.key.x + d.key.w && ky < d.key.y + d.key.h)) {
         d.out = !SPECIAL_KEYS.has(d.key.key);
-        if (!d.out) {
+        if (d.out) this.ctx.sound("pickup");
+        else {
           // special keys can't be dragged: cancel the press
           this.drag = null;
           this.pressed = null;
@@ -456,13 +484,16 @@ export class PictureChatApp implements App {
     if (e.phase === "down" && inside(x, y, BOX)) {
       this.drawing = true;
       this.composer.strokeStart(bx, by);
+      this.startStrokeSound(x, y);
       this.dirty |= ScreenChange.Bottom;
       return;
     }
     if (this.drawing) {
       this.composer.strokeMove(bx, by);
+      this.followStrokeSound(x, y);
       if (e.phase === "up") {
         this.composer.strokeEnd();
+        this.endStrokeSound();
         this.drawing = false;
       }
       this.dirty |= ScreenChange.Bottom;
@@ -560,18 +591,18 @@ export class PictureChatApp implements App {
         c.rainbow = !c.rainbow;
         c.tool = "pen";
         this.settleTool(id);
-        this.ctx.sound("tap");
+        this.ctx.sound(c.rainbow ? "toolRainbow" : "toolPen");
         return;
       case "eraser":
         c.tool = "eraser";
         this.settleTool(id);
-        this.ctx.sound("tap");
+        this.ctx.sound("toolEraser");
         return;
       case "thick":
       case "thin":
         c.size = id;
         this.settleTool(id);
-        this.ctx.sound("tap");
+        this.ctx.sound(id === "thick" ? "toolThick" : "toolThin");
         return;
     }
     if (id.startsWith("member:")) {
@@ -594,7 +625,7 @@ export class PictureChatApp implements App {
         this.returningKey = null;
       }
       this.settleTool(id);
-      this.ctx.sound("tap");
+      this.ctx.sound("toolKeyboard");
     }
   }
 
