@@ -13,7 +13,8 @@ jobs:
   # Decides what this run needs to test.
   # - Pull requests that only touch the database, docs or non-browser tests skip the browser suites.
   # - A push to main or preview whose code is identical (same git tree) to a pull request head that
-  #   already passed CI skips everything: the merge would only re-test the exact same files.
+  #   already passed CI (on the pull request, or as a push to preview for the release PR) skips
+  #   everything: the merge would only re-test the exact same files.
   # Otherwise everything runs. Production deploys require a successful CI run on the exact commit,
   # and a run whose jobs were skipped this way still concludes as success.
   changes:
@@ -45,7 +46,7 @@ jobs:
             if [ -n "$head" ] && { git cat-file -e "$head^{commit}" 2>/dev/null || git fetch -q origin "$head"; } \
               && [ "$(git rev-parse "$GITHUB_SHA^{tree}")" = "$(git rev-parse "$head^{tree}")" ] \
               && [ "$(gh run list --repo "$REPO" --workflow ci.yml --commit "$head" --json event,conclusion \
-                     --jq 'any(.[]; .event == "pull_request" and .conclusion == "success")')" = "true" ]; then
+                     --jq 'any(.[]; .conclusion == "success")')" = "true" ]; then
               decide false false "identical code already passed CI on pull request head $head"; exit 0
             fi
             decide true true "push without an identical, already-tested pull request head"; exit 0

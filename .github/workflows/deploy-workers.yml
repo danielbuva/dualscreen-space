@@ -2,8 +2,10 @@ name: Deploy Workers
 
 on:
   # The long-lived preview branch deploys the private preview on every push.
+  # A push to main (merging the release PR) starts the production deploy, which waits for owner
+  # approval on the protected production environment.
   push:
-    branches: [preview]
+    branches: [preview, main]
   # The isolated public-room preview deploys from a labelled preview -> main PR.
   pull_request:
     types: [labeled]
@@ -31,7 +33,7 @@ permissions:
 jobs:
   deploy:
     if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/preview') ||
+      (github.event_name == 'push' && (github.ref == 'refs/heads/preview' || github.ref == 'refs/heads/main')) ||
       (github.event_name == 'pull_request' &&
        github.event.label.name == 'cloudflare-public-preview' &&
        github.event.pull_request.head.repo.full_name == github.repository &&
@@ -40,14 +42,14 @@ jobs:
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.rollback_version)
     runs-on: ubuntu-latest
     concurrency:
-      group: workers-${{ github.event_name == 'workflow_dispatch' && 'production' || 'preview' }}
+      group: workers-${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
       cancel-in-progress: false
-    environment: ${{ github.event_name == 'workflow_dispatch' && 'production' || 'preview' }}
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
     env:
       RELEASE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-      WORKERS_ENV: ${{ github.event.label.name == 'cloudflare-public-preview' && 'public-preview' || github.event_name == 'workflow_dispatch' && 'production' || 'preview' }}
-      VITE_PUBLIC_ROOMS: ${{ (github.event_name == 'workflow_dispatch' || github.event.label.name == 'cloudflare-public-preview') && 'true' || 'false' }}
-      VITE_GITHUB_FEEDBACK: ${{ github.event_name == 'workflow_dispatch' && 'true' || 'false' }}
+      WORKERS_ENV: ${{ github.event.label.name == 'cloudflare-public-preview' && 'public-preview' || github.ref == 'refs/heads/main' && 'production' || 'preview' }}
+      VITE_PUBLIC_ROOMS: ${{ (github.ref == 'refs/heads/main' || github.event.label.name == 'cloudflare-public-preview') && 'true' || 'false' }}
+      VITE_GITHUB_FEEDBACK: ${{ github.ref == 'refs/heads/main' && 'true' || 'false' }}
       PREVIEW_ORIGIN: ${{ vars.CLOUDFLARE_PREVIEW_ORIGIN }}
     steps:
       - name: Bind production dispatch to the approved revision
@@ -60,7 +62,7 @@ jobs:
             exit 1
           fi
       - name: Verify the preview origin is configured
-        if: github.event_name != 'workflow_dispatch'
+        if: github.ref != 'refs/heads/main'
         run: |
           if [[ ! "$PREVIEW_ORIGIN" =~ ^https://dualscreen-space-preview\.[a-z0-9-]+\.workers\.dev$ ]]; then
             echo "Set CLOUDFLARE_PREVIEW_ORIGIN in the protected preview environment."
@@ -104,7 +106,7 @@ jobs:
           npm run build -w client -- --manifest
           node scripts/check-downloads.mjs
       - name: Confirm production custom-domain TLS
-        if: github.event_name == 'workflow_dispatch'
+        if: github.ref == 'refs/heads/main'
         run: curl --silent --show-error --max-time 10 --output /dev/null https://dualscreen.space/
       - name: Checkpoint and deploy Convex
         if: env.WORKERS_ENV != 'preview'
