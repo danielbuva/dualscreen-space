@@ -3,8 +3,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isHttpHost } from "./origin";
 import { ANALYTICS_ORIGIN, ANALYTICS_PATH } from "../../shared/src/webAnalytics";
+import { advanceHomebrewGames, homebrewGames } from "../../client/src/library/homebrew";
 
 const turnstileOrigin = "https://challenges.cloudflare.com";
+const downloadOrigins = [...new Set([...homebrewGames, ...advanceHomebrewGames]
+  .flatMap(({ direct }) => direct ? [new URL(direct.url).origin] : []))];
 
 export function staticSecurityHeaders(directory: string, socketUrl?: string, analytics = false, publicRooms = false) {
   const index = join(directory, "index.html");
@@ -30,7 +33,7 @@ export function staticSecurityHeaders(directory: string, socketUrl?: string, ana
         `script-src 'self' 'wasm-unsafe-eval'${hash}${publicRooms ? ` ${turnstileOrigin}` : ""}`,
         "style-src 'self'",
         "img-src 'self' data: blob:",
-        `connect-src 'self'${sockets}${external}`,
+        [`connect-src 'self'${sockets}${external}`, ...downloadOrigins].join(" "),
         "worker-src 'self'",
         "manifest-src 'self'",
         ...(frames.length ? [`frame-src ${frames.join(" ")}`] : []),

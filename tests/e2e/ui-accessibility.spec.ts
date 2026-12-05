@@ -75,8 +75,8 @@ test("compact Controls shows the full controller binding and keyboard focus", as
   await page.goto("/?s=A11Y234");
   await openConsoleMenu(page);
   await page.getByTestId("games-chip").press("Enter");
-  await page.getByRole("button", { name: "Controls", exact: true }).press("Enter");
-  const panel = page.getByRole("dialog", { name: "Controls", exact: true });
+  await page.getByRole("button", { name: "Keybinds", exact: true }).press("Enter");
+  const panel = page.getByRole("dialog", { name: "Keybinds", exact: true });
   const body = panel.locator(".controls-body");
   await body.evaluate((el: HTMLElement) => {
     // Model a classic scrollbar gutter even on systems with overlay scrollbars.
@@ -111,10 +111,10 @@ test("short Controls keeps rebind feedback and every focused binding exposed", a
   await page.goto("/?s=A11Y234");
   await openConsoleMenu(page);
   await page.getByTestId("games-chip").press("Enter");
-  const trigger = page.getByRole("button", { name: "Controls", exact: true });
+  const trigger = page.getByRole("button", { name: "Keybinds", exact: true });
   await trigger.press("Enter");
-  const panel = page.getByRole("dialog", { name: "Controls", exact: true });
-  const heading = panel.getByRole("heading", { name: "Controls" });
+  const panel = page.getByRole("dialog", { name: "Keybinds", exact: true });
+  const heading = panel.getByRole("heading", { name: "Keybinds" });
   const back = panel.getByRole("button", { name: "Back to game cards" });
   const controls = panel.locator("button, input, select");
   const viewport = panel.locator(".controls-body");
@@ -203,10 +203,10 @@ test.describe("short landscape viewport", () => {
     await openConsoleMenu(page);
     await page.getByTestId("games-chip").tap();
     const cards = page.getByRole("dialog", { name: "Your game cards" });
-    const trigger = cards.getByRole("button", { name: "Controls", exact: true });
+    const trigger = cards.getByRole("button", { name: "Keybinds", exact: true });
     await trigger.tap();
-    const controls = page.getByRole("dialog", { name: "Controls", exact: true });
-    await expect(controls.getByRole("heading", { name: "Controls" })).toBeFocused();
+    const controls = page.getByRole("dialog", { name: "Keybinds", exact: true });
+    await expect(controls.getByRole("heading", { name: "Keybinds" })).toBeFocused();
     expect((await controls.boundingBox())!.y).toBeGreaterThanOrEqual(8);
 
     const back = controls.getByRole("button", { name: "Back to game cards" });
@@ -224,16 +224,16 @@ test.describe("short touch viewport", () => {
     await page.goto("/?s=A11Y234");
     await openConsoleMenu(page);
     await page.getByTestId("games-chip").tap();
-    const trigger = page.getByRole("button", { name: "Controls", exact: true });
+    const trigger = page.getByRole("button", { name: "Keybinds", exact: true });
     await trigger.tap();
-    const panel = page.getByRole("dialog", { name: "Controls", exact: true });
+    const panel = page.getByRole("dialog", { name: "Keybinds", exact: true });
     const binding = panel.getByRole("button", { name: /^Keyboard Up,/ });
     const back = panel.getByRole("button", { name: "Back to game cards" });
     const tapCenter = async (control: typeof binding) => {
       const { x, y, width, height } = (await control.boundingBox())!;
       await page.touchscreen.tap(x + width / 2, y + height / 2);
     };
-    await expect(panel.getByRole("heading", { name: "Controls" })).toBeFocused();
+    await expect(panel.getByRole("heading", { name: "Keybinds" })).toBeFocused();
     await binding.scrollIntoViewIfNeeded();
     await tapCenter(binding);
     await expect(binding).toBeFocused();
@@ -248,8 +248,8 @@ test.describe("short touch viewport", () => {
 test("keyboard and controller remapping are available directly from the console menu", async ({ page }) => {
   await page.goto("/");
   await openConsoleMenu(page);
-  await page.getByRole("button", { name: "Controls settings", exact: true }).click();
-  const panel = page.getByRole("region", { name: "Controls settings" });
+  await page.getByRole("button", { name: "Keybinds", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Keybinds" });
   const key = panel.getByRole("button", { name: /^Keyboard A,/ });
   await key.press("Enter");
   await expect(key).toHaveText("Press a key…");
@@ -263,7 +263,7 @@ test("keyboard and controller remapping are available directly from the console 
   await expect(panel.getByRole("status")).toContainText("A now uses");
   await page.reload();
   await openConsoleMenu(page);
-  await page.getByRole("button", { name: "Controls settings", exact: true }).click();
+  await page.getByRole("button", { name: "Keybinds", exact: true }).click();
   await expect(key).toHaveAccessibleName("Keyboard A, J");
   await expect(controller).toHaveValue("3");
 });

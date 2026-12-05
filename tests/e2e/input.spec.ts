@@ -75,8 +75,8 @@ test("game bindings leave PictureChat typing and D-pad arrows intact", async ({ 
   await openConsoleMenu(page);
   const chip = page.getByTestId("games-chip");
   await chip.click();
-  await page.getByRole("button", { name: "Controls", exact: true }).press("Enter");
-  await expect(page.getByRole("heading", { name: "Controls" })).toBeFocused();
+  await page.getByRole("button", { name: "Keybinds", exact: true }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Keybinds" })).toBeFocused();
   await page.keyboard.press("k");
   expect(await state()).toEqual({ ink: false, held: [] });
   await page.getByRole("button", { name: "Back to game cards", exact: true }).press("Enter");

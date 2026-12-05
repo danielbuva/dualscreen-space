@@ -23,14 +23,25 @@ test("3D environments load on demand, retain book framing and remember lighting"
   const lighting = dialog.getByRole("combobox", { name: "Lighting", exact: true });
   await page.goto("/?s=ROOMS");
   await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 45_000 });
+  await page.getByRole("button", { name: "Open lid", exact: true }).click();
+  await page.waitForFunction(() => (window as any).__dualscreen.system.lidOpen);
   await page.getByTestId("orientation-book-right").click();
   const screens = () => page.evaluate(() => {
     const corners = (window as any).__dualscreen.projectScreens?.();
-    if (!corners || corners.top[0].x >= corners.bottom[0].x) return null;
+    if (!corners) return null;
+    // Book R: the screens sit side by side, top screen on the left.
+    const centre = (points: { x: number; y: number }[]) => points.reduce((c, p) => ({ x: c.x + p.x / 4, y: c.y + p.y / 4 }), { x: 0, y: 0 });
+    const top = centre(corners.top), bottom = centre(corners.bottom);
+    if (bottom.x - top.x <= Math.abs(bottom.y - top.y)) return null;
     return [...corners.top, ...corners.bottom].map((p: { x: number; y: number }) => [Math.round(p.x), Math.round(p.y)]);
   });
-  await expect.poll(screens).not.toBeNull();
-  const book = await screens();
+  // The first-visit (closed-lid) framing hands over to the book pose; wait until it holds still.
+  let book: Awaited<ReturnType<typeof screens>> = null;
+  await expect.poll(async () => {
+    const previous = JSON.stringify(book);
+    book = await screens();
+    return book !== null && JSON.stringify(book) === previous;
+  }, { intervals: [100, 200, 250] }).toBe(true);
   await open();
   await expect(dialog).toBeVisible();
 
@@ -99,6 +110,9 @@ test("None exposes the underside and restores the floor orbit limit when you lea
   await page.reload();
   await expect(await openScenes()).toHaveValue("none");
   await page.keyboard.press("Escape");
+  // First visits start with the lid closed; orbit around the open console.
+  await page.getByRole("button", { name: "Open lid", exact: true }).click();
+  await page.waitForFunction(() => (window as any).__dualscreen.system.lidOpen);
   await expect.poll(() => bottomScreenWinding(page)).toBeGreaterThan(0);
 
   // Drag on the empty scene. From below, the LCD corners wind in reverse.

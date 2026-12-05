@@ -1,12 +1,13 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { useGraphics } from "../graphics/store";
 import { PROFILES, type Graphics } from "../graphics/policy";
+import { useRoom } from "../environments/preference";
 import type { AvailableModel, loadModel as requestModel, loadedModel as findModel } from "../hardware/loadModel";
 import type { Stage as StageComponent } from "../hardware/Stage";
 import { saveStartupPoster, startupPosterSpec } from "../hardware/startupPoster";
 import type { Orientation } from "../orientation";
 import { system } from "../os/System";
-import { useStore, type Hardware } from "../store/profile";
+import { hasSavedProfileAtStartup, useStore, type Hardware } from "../store/profile";
 import type { ThemeMode } from "./theme";
 
 type StageProps = ComponentProps<typeof StageComponent>;
@@ -44,6 +45,7 @@ function createConsoleScene({ Canvas, Stage, three, fov, hardware, detail: initi
   type Textures = Pick<StageProps, "topTexture" | "bottomTexture">;
   type SceneProps = Omit<StageProps, keyof Textures | "model" | "hardware" | "preview" | "detail" | "presentWarmFrame">;
   let presentWarmFrame = returning;
+  let mounted = false;
 
   function TexturedStage(props: SceneProps) {
     const requested = useStore((s) => s.hardware);
@@ -91,19 +93,32 @@ function createConsoleScene({ Canvas, Stage, three, fov, hardware, detail: initi
   const initialCamera = { fov, position: [0, 30, 20] as [number, number, number], near: 0.5, far: 400 };
   return function ConsoleScene(props: SceneProps) {
     const graphics = useGraphics((s) => s.effective);
+    const evenLighting = useRoom((s) => s.evenLighting);
+    // Flat View opens the virtual lid. A fresh 3D console starts closed.
+    // Sync the toolbar to the physical pose before the first draw.
+    const [initialLidOpen] = useState(() => system.awake || ((mounted || hasSavedProfileAtStartup) && props.lidOpen));
+    const pendingLid = useRef(true);
+    const lidOpen = pendingLid.current ? initialLidOpen : props.lidOpen;
+    useLayoutEffect(() => {
+      if (!pendingLid.current) return;
+      pendingLid.current = false;
+      mounted = true;
+      system.setLid(initialLidOpen);
+      if (initialLidOpen !== props.lidOpen) props.onLidToggle();
+    }, [initialLidOpen, props.lidOpen, props.onLidToggle]);
     // WebGL context attributes are immutable. Keep the current game and camera alive.
     const [antialias] = useState(graphics.antialias);
     return (
       <Canvas
         className="stage"
         frameloop="never"
-        shadows={graphics.shadows === "dynamic"}
+        shadows={!evenLighting && graphics.shadows === "dynamic"}
         dpr={[1, graphics.dpr]}
         camera={initialCamera}
         gl={{ antialias, powerPreference: "high-performance" }}
       >
         <Suspense fallback={null}>
-          <TexturedStage {...props} />
+          <TexturedStage {...props} lidOpen={lidOpen} />
         </Suspense>
       </Canvas>
     );
@@ -113,7 +128,7 @@ function createConsoleScene({ Canvas, Stage, three, fov, hardware, detail: initi
 function captureConsolePoster(canvas: HTMLCanvasElement, hardware: Hardware, orientation: Orientation,
   theme: ThemeMode, lidOpen: boolean, storedKey: string | null) {
   const graphics = useGraphics.getState().effective;
-  if (graphics.shadows !== PROFILES.high.shadows || graphics.reflections !== PROFILES.high.reflections ||
+  if (useRoom.getState().evenLighting || graphics.shadows !== PROFILES.high.shadows || graphics.reflections !== PROFILES.high.reflections ||
     graphics.anisotropy !== PROFILES.high.anisotropy || !canvas.getContext("webgl2")?.getContextAttributes()?.antialias) return;
   const current = startupPosterSpec(hardware, orientation, theme, lidOpen);
   if (storedKey === current.key) return;

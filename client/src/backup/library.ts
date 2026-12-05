@@ -1,7 +1,9 @@
 import { artworkBlob, MAX_ARTWORK_SIZE } from "../library/artwork";
 import type { LibraryBackend, StoredRom, StoredSave } from "../library/backend";
 import { createBrowserBackend } from "../library/browser";
-import { MAX_ROM_SIZE, MIN_ROM_SIZE, readNdsHeader } from "../library/nds";
+import { MIN_ADVANCE_ROM_SIZE } from "../library/gba";
+import { MAX_ROM_SIZE } from "../library/nds";
+import { readCartridgeHeader } from "../library/rom";
 import type { CartridgeRecord } from "../library/types";
 import { uuid } from "../util/uuid";
 import { integer, list, record, requireBackup, str, verifyPart, type BackupReader, type BackupWriter, type Part } from "./binary";
@@ -30,9 +32,12 @@ interface RestoredGame {
 
 function readCartridge(input: unknown, gameId: string, romSize: number): CartridgeRecord {
   const card = record(input);
-  requireBackup(card.kind === "nds" && card.gameId === gameId && card.romSize === romSize);
+  const { kind, platform } = card;
+  requireBackup((kind === "nds" || kind === "gba") && card.gameId === gameId && card.romSize === romSize);
+  requireBackup(platform === undefined || platform === kind);
   return {
-    id: str(card.id, itemIdPattern), gameId, romSize, kind: "nds",
+    id: str(card.id, itemIdPattern), gameId, romSize, kind,
+    ...(kind === "gba" || platform !== undefined ? { platform: kind } : {}),
     label: str(card.label, /^[^\r\n]{1,40}$/),
     labelColor: str(card.labelColor, /^#[\da-f]{6}$/i),
     headerTitle: str(card.headerTitle, /^[ -~]{0,12}$/),
@@ -41,6 +46,12 @@ function readCartridge(input: unknown, gameId: string, romSize: number): Cartrid
     createdAt: integer(card.createdAt),
     lastPlayedAt: card.lastPlayedAt === undefined ? undefined : integer(card.lastPlayedAt),
   };
+}
+
+async function checkHeader(blob: Blob, cartridges: CartridgeRecord[], message: string) {
+  const header = await readCartridgeHeader(blob, cartridges[0]?.kind);
+  requireBackup(header.ok && cartridges.every((card) =>
+    card.kind === header.platform && card.headerTitle === header.title && card.gameCode === header.gameCode), message);
 }
 
 function unique(ids: string[]): void {
@@ -81,9 +92,8 @@ export async function exportLibrary(writer: BackupWriter, storage: LibraryBacken
     const bytes = game.location === "opfs" ? await storage.readOpfs(game.key) : snapshot.bytes;
     const blob = bytes instanceof ArrayBuffer ? new Blob([bytes]) : bytes;
     requireBackup(blob instanceof Blob && blob.size === game.size, "A local game file is missing or damaged.");
-    const header = await readNdsHeader(blob);
-    requireBackup(header.ok, "A local game file is damaged.");
     const cartridges = snapshot.cartridges.map((card) => readCartridge(card, gameId, blob.size));
+    await checkHeader(blob, cartridges, "A local game file is damaged.");
     const rom = await writer.add(blob, gameId);
     const artwork = [];
     let artworkBytes = 0;
@@ -108,7 +118,7 @@ export async function checkLibrary(reader: BackupReader, input: unknown) {
   const games = list(input, MAX_GAMES).map((entry): RestoredGame => {
     const game = record(entry);
     const gameId = str(game.gameId, gameIdPattern);
-    const rom = reader.take(game.rom, MAX_ROM_SIZE, MIN_ROM_SIZE);
+    const rom = reader.take(game.rom, MAX_ROM_SIZE, MIN_ADVANCE_ROM_SIZE);
     requireBackup(rom.checksum === gameId);
     const cartridges = list(game.cartridges, MAX_ITEMS).map((card) => readCartridge(card, gameId, rom.blob.size));
     const artwork = list(game.artwork, MAX_ITEMS).map((value) => {
@@ -133,9 +143,7 @@ export async function checkLibrary(reader: BackupReader, input: unknown) {
   unique(cards);
   unique(images);
   for (const game of games) {
-    const header = await readNdsHeader(game.rom.blob);
-    requireBackup(header.ok && game.cartridges.every((card) => card.headerTitle === header.title && card.gameCode === header.gameCode),
-      "An .nds game header in the backup is invalid.");
+    await checkHeader(game.rom.blob, game.cartridges, "A game header in the backup is invalid.");
     await verifyPart(game.rom);
     for (const save of game.saves) await verifyPart(save.part);
     for (const image of game.artwork) {

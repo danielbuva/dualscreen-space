@@ -2,8 +2,8 @@ import {
   createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState,
   type ComponentProps, type KeyboardEvent, type ReactNode, type RefObject,
 } from "react";
-import { curve, duration, prefersReducedMotion } from "../motion/tokens";
-import { arrows, flipFrom, revealFrom, spatialTarget, type Bounds } from "./menuGeometry";
+import { arrows, spatialTarget } from "./menuGeometry";
+import { MenuTransition } from "./menuTransition";
 
 type Route = "layout" | "theme" | "controls" | "graphics" | "accessories" | "games" | "people" | "scrapbook";
 type Navigation = { open: boolean; route?: Route };
@@ -58,17 +58,9 @@ function moveFocus(event: KeyboardEvent<HTMLElement>) {
   candidates[index]?.focus();
 }
 
-type Snapshot = {
-  plate: Bounds;
-  mask: string;
-  opacity: string;
-  contentOpacity: string;
-  key?: HTMLButtonElement;
-  keyBounds?: Bounds;
-  focusEntry?: boolean;
-};
-
-const motion = { duration: duration.medium, easing: curve.out };
+function scene(nav: Navigation) {
+  return nav.open ? nav.route ?? "root" : undefined;
+}
 
 export function MenuSurface({ trigger, label, children }: {
   trigger: RefObject<HTMLButtonElement | null>;
@@ -82,25 +74,33 @@ export function MenuSurface({ trigger, label, children }: {
   const plate = useRef<HTMLDivElement>(null);
   const plastic = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLElement>(null);
-  const snapshot = useRef<Snapshot>(null);
-  const lastLayout = useRef<DOMRect>(null);
-  const animations = useRef<Animation[]>([]);
+  const transition = useRef<MenuTransition>(null);
+  const pending = useRef<{
+    snapshot: ReturnType<MenuTransition["capture"]>;
+    key?: HTMLButtonElement;
+    focusEntry?: boolean;
+  }>(null);
   const rootScroll = useRef(0);
   const branchKey = useRef<HTMLButtonElement>(null);
 
+  useLayoutEffect(() => {
+    const motion = new MenuTransition(frame.current!, plate.current!, plastic.current!, content.current!, trigger.current!);
+    transition.current = motion;
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    const stopTravel = () => { if (preference.matches) motion.stop(); };
+    preference.addEventListener("change", stopTravel);
+    return () => {
+      preference.removeEventListener("change", stopTravel);
+      motion.stop();
+    };
+  }, [trigger]);
+
   const navigate: Navigate = (next, key, focusEntry) => {
-    const chrome = plate.current!;
     const opener = trigger.current!;
-    const opacity = getComputedStyle(chrome).opacity;
-    const foldingFromToggle = !nav.open && Number(opacity) === 0;
     const activeKey = key ?? branchKey.current ?? undefined;
-    snapshot.current = {
-      plate: foldingFromToggle ? opener.getBoundingClientRect() : chrome.getBoundingClientRect(),
-      mask: foldingFromToggle ? "inset(0px round 9px)" : getComputedStyle(plastic.current!).clipPath,
-      opacity,
-      contentOpacity: getComputedStyle(content.current!).opacity,
+    pending.current = {
+      snapshot: transition.current!.capture(scene(nav), scene(next), activeKey),
       key: activeKey,
-      keyBounds: activeKey?.getBoundingClientRect(),
       focusEntry,
     };
     if (!nav.route && next.route) rootScroll.current = content.current!.scrollTop;
@@ -111,86 +111,29 @@ export function MenuSurface({ trigger, label, children }: {
   };
 
   useLayoutEffect(() => {
-    const first = snapshot.current;
+    const first = pending.current;
     if (!first) return;
-    snapshot.current = null;
-    animations.current.forEach(animation => animation.cancel());
-    animations.current = [];
-    const chrome = plate.current!;
+    pending.current = null;
     const deck = content.current!;
-    const last = frame.current!.getBoundingClientRect();
-    lastLayout.current = last;
     if (nav.open) {
       deck.scrollTop = nav.route ? 0 : rootScroll.current;
-      if (first.key && first.key.getClientRects().length) first.key.focus({ preventScroll: true });
+      if (first.key?.getClientRects().length) first.key.focus({ preventScroll: true });
       else if (first.focusEntry) deck.querySelector<HTMLButtonElement>("button:not([hidden] *):not(:disabled)")?.focus();
     }
+    transition.current!.play(first.snapshot, scene(nav), first.key);
     if (!nav.route) branchKey.current = null;
-    const reduced = prefersReducedMotion();
-    const fade = { duration: reduced ? duration.instant : duration.short, easing: curve.out };
-    const key = first.key;
-    const keyBounds = first.keyBounds;
-    const body = nav.route && key?.nextElementSibling;
-    if (!reduced && last.width && last.height) {
-      const end = nav.open ? last : trigger.current!.getBoundingClientRect();
-      animations.current.push(
-        chrome.animate([
-          { transform: flipFrom(first.plate, last), opacity: first.opacity },
-          { transform: nav.open ? "none" : flipFrom(end, last), opacity: nav.open ? 1 : 0 },
-        ], motion),
-        plastic.current!.animate([
-          { clipPath: first.mask }, { clipPath: nav.open ? getComputedStyle(plastic.current!).clipPath : "inset(0px round 9px)" },
-        ], motion),
-      );
-      if (nav.open && key && keyBounds?.width && key.getClientRects().length) {
-        animations.current.push(key.animate([
-          { transform: flipFrom(keyBounds, key.getBoundingClientRect()) }, { transform: "none" },
-        ], motion));
-      }
-      if (nav.open && body && keyBounds?.width) {
-        const bounds = body.getBoundingClientRect();
-        if (bounds.width && bounds.height) animations.current.push(body.animate([
-          { clipPath: revealFrom(keyBounds, bounds), opacity: .35 }, { clipPath: "inset(0px round 0px)", opacity: 1 },
-        ], motion));
-      }
-    } else {
-      animations.current.push(chrome.animate([{ opacity: first.opacity }, { opacity: nav.open ? 1 : 0 }], fade));
-    }
-    if (!body || reduced || !nav.open) animations.current.push(deck.animate([
-      { opacity: nav.open ? (Number(first.contentOpacity) < 1 ? first.contentOpacity : .75) : first.contentOpacity },
-      { opacity: nav.open ? 1 : 0 },
-    ], fade));
-  }, [nav, trigger]);
+  }, [nav]);
 
   useLayoutEffect(() => {
     if (!nav.open) return;
-    const element = frame.current!;
-    const chrome = plate.current!;
     const observer = new ResizeObserver(() => {
       if (nav.route && !branchKey.current?.isConnected) {
         navigate({ open: true }, undefined, true);
         return;
       }
-      const previous = lastLayout.current;
-      const next = element.getBoundingClientRect();
-      lastLayout.current = next;
-      if (!previous || !next.height || !next.width || prefersReducedMotion() ||
-          (previous.width === next.width && previous.height === next.height)) return;
-      const style = getComputedStyle(chrome);
-      const matrix = new DOMMatrixReadOnly(style.transform);
-      const from = {
-        left: previous.left + matrix.e, top: previous.top + matrix.f,
-        width: previous.width * matrix.a, height: previous.height * matrix.d,
-      };
-      const opacity = style.opacity;
-      chrome.getAnimations().forEach(animation => animation.cancel());
-      animations.current = animations.current.filter(animation =>
-        animation.playState !== "idle" && animation.playState !== "finished");
-      animations.current.push(chrome.animate([
-        { transform: flipFrom(from, next), opacity }, { transform: "none", opacity: 1 },
-      ], motion));
+      transition.current!.resize(branchKey.current ?? undefined);
     });
-    observer.observe(element);
+    observer.observe(frame.current!);
     return () => observer.disconnect();
   }, [nav]);
 

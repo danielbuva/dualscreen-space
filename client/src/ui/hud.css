@@ -29,10 +29,9 @@
   --menu-corners: 21px 8px 21px 21px;
 }
 .menu-motion[data-state="closed"] {
-  visibility: hidden;
   pointer-events: none;
-  transition: visibility 0s max(var(--motion-travel-medium), var(--motion-opacity));
 }
+.menu-motion[data-state="closed"]:not([data-settling]) { visibility: hidden; }
 .menu-plate {
   position: absolute;
   inset: 0;
@@ -49,7 +48,12 @@
   clip-path: inset(0 round var(--menu-corners));
 }
 .menu-motion[data-state="closed"] :is(.menu-plate, .side-menu) { opacity: 0; }
-.side-menu {
+.menu-ghost {
+  position: absolute;
+  pointer-events: none;
+}
+.menu-ghost * { animation: none !important; transition: none !important; }
+:is(.side-menu, .menu-ghost-content) {
   position: relative;
   max-height: var(--menu-limit);
   padding: 12px;
@@ -59,18 +63,19 @@
   scrollbar-width: thin;
   font-size: 13px;
 }
+.side-menu { z-index: 1; }
 .menu-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 .menu-slot, .menu-branch { min-width: 0; }
-.menu-slot:empty, .menu-motion[data-route] .menu-root { display: none; }
-.hud .side-menu :is(button, select) {
+.menu-slot:empty, :is(.menu-motion[data-route] > .side-menu, .menu-ghost[data-route] > .menu-ghost-content) .menu-root { display: none; }
+.hud :is(.side-menu, .menu-ghost-content) :is(button, select) {
   border-radius: 8px;
   background-color: var(--panel-button);
 }
-.hud .side-menu :is(button, select, summary, a):focus-visible {
+.hud :is(.side-menu, .menu-ghost-content) :is(button, select, summary, a):focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 1px;
 }
@@ -101,45 +106,17 @@
 }
 .model-picker .console-models { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .hud .model-picker .console-models button {
-  display: grid;
-  grid-template-rows: 28px auto;
-  justify-items: center;
-  align-items: center;
-  align-content: center;
-  gap: 4px;
-  min-height: 72px;
+  min-height: 44px;
   padding: 5px 2px;
   font-size: 11px;
   font-weight: 650;
   line-height: 1.12;
 }
-.hud .side-menu .console-models button[aria-pressed="true"] {
+.hud :is(.side-menu, .menu-ghost-content) .console-models button[aria-pressed="true"] {
   background: var(--menu-accent-wash);
   color: var(--menu-accent);
   border-color: var(--menu-accent);
 }
-.model-miniature {
-  display: grid;
-  grid-template-rows: 1fr 1fr;
-  width: 33px;
-  height: 26px;
-  gap: 2px;
-  --miniature-edge: 3px;
-}
-.model-miniature::before, .model-miniature::after {
-  content: "";
-  border: 1px solid rgb(0 0 0 / 30%);
-  border-radius: var(--miniature-edge);
-  background: linear-gradient(145deg, #aebfd0, #668197) center / 46% 68% no-repeat, var(--model-finish);
-  box-shadow: inset 0 1px rgb(255 255 255 / 35%);
-}
-.model-miniature::after {
-  background: linear-gradient(140deg, #819aae, #4f687e) center / 46% 63% no-repeat, var(--model-finish);
-  border-start-start-radius: 2px;
-  border-start-end-radius: 2px;
-}
-.model-phat { width: 37px; --miniature-edge: 5px 5px 2px 2px; }
-.model-dsixl { width: 40px; }
 .model-fan {
   position: relative;
   margin-top: 9px;
@@ -202,12 +179,30 @@
 .hud .menu-theme .appearance button { flex: 1; }
 .menu-session { padding: 8px 0 2px; border-top: 1px solid var(--rule); }
 .menu-session .session { display: grid; grid-template-columns: 1fr auto; align-items: center; }
-.session-code { grid-column: 1; }
+.session-code {
+  display: flex;
+  align-items: baseline;
+  grid-column: 1 / -1;
+  gap: 5px;
+  margin: 0;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.session-code b {
+  font: 600 clamp(8px, 2.25vw, 12px)/1 monospace;
+  letter-spacing: 0;
+}
+.session-code:has(b) .session-copy-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .session-actions { grid-column: 1; display: grid; grid-template-columns: 1fr auto; gap: 5px; }
 .session-actions button:first-child { text-align: start; }
 .session > button[aria-haspopup="dialog"] { grid-column: 2; grid-row: 2; }
-.session-readout { grid-column: 1 / -1; block-size: 1.4em; line-height: 1.4; }
-.session-readout b { font: 600 12px/1.4 monospace; letter-spacing: 0; }
 .hud .disclaimer {
   display: flex;
   justify-content: space-between;
@@ -217,13 +212,25 @@
   line-height: 1.45;
 }
 .hud .disclaimer .feedback-link { margin: 0; text-decoration: none; }
+.hud .side-menu .menu-about-link, .hud .menu-ghost-content .menu-about-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+}
 .feedback-load-error { flex-basis: 100%; }
 
 /* The active key lifts out of its slot as the workspace opens along its edge. */
-.menu-motion[data-route] .side-menu { overflow: visible; }
-.menu-motion[data-route] .menu-grid { display: block; }
-.menu-motion[data-route] .menu-branch:not([hidden]) { display: grid; gap: 7px; }
-.hud .menu-motion[data-route] .menu-key {
+.menu-motion[data-route] > .side-menu,
+.menu-ghost[data-route] > .menu-ghost-content {
+  overflow: visible;
+  .menu-grid { display: block; }
+  .menu-branch:not([hidden]) { display: grid; gap: 7px; }
+}
+.hud :is(.menu-motion[data-route] > .side-menu, .menu-ghost[data-route] > .menu-ghost-content) .menu-key {
   justify-self: start;
   position: relative;
   z-index: 1;
@@ -293,8 +300,8 @@
   .menu-motion[data-state] { top: auto; bottom: calc(100% + 5px); --menu-limit: calc(100dvh - max(8px, env(safe-area-inset-top)) - max(10px, env(safe-area-inset-bottom)) - 46px); }
 }
 @media (max-width: 375px) {
-  .session-readout b { font-size: 10px; }
-  .side-menu { padding: 10px; }
+  :is(.side-menu, .menu-ghost-content) { padding: 10px; }
+  .session-code > [aria-hidden] { display: none; }
 }
 @media (max-height: 360px) {
   .menu-branch-body .people-panel { max-height: calc(var(--menu-limit) - 70px); }
@@ -304,7 +311,7 @@
 }
 
 /* The roster is its own scroller; a second scroller around it would carry focused rows out of view. */
-.menu-motion[data-route="people"] .menu-branch-body { overflow: visible; max-height: none; }
+:is(.menu-motion[data-route="people"], .menu-ghost[data-route="people"]) .menu-branch-body { overflow: visible; max-height: none; }
 
 /* Phones put the toolbar along the bottom edge: keep the Home Screen tip above it, not over Menu. */
 @media (max-width: 700px), (pointer: coarse) and (max-height: 540px) {

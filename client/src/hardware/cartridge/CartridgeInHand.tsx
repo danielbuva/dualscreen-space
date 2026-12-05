@@ -3,6 +3,7 @@ import type { Mesh } from "three";
 import type { CartridgeRecord } from "../../library/types";
 import { cartridgeGeometry, cartridgeMaterial } from "./cardGeometry";
 import { createCardTexture } from "./labelTexture";
+import { CARD_HEIGHT, CARD_THICKNESS, CARD_WIDTH, cartridgeSize } from "./slot";
 
 /** Use the same mesh on the tray, in hand, and in the slot. */
 export default function CartridgeInHand({ record, artwork, meshRef }: {
@@ -31,6 +32,9 @@ export default function CartridgeInHand({ record, artwork, meshRef }: {
     };
   }, [record.label, record.labelColor, artwork]);
 
-  return <mesh name="Game card" ref={attach} geometry={cartridgeGeometry} material={cartridgeMaterial}
+  const { width, height, thickness } = cartridgeSize(record.platform);
+  return <mesh name={record.platform === "gba" ? "Advance cartridge" : "Game card"}
+    ref={attach} geometry={cartridgeGeometry} material={cartridgeMaterial}
+    scale={[width / CARD_WIDTH, height / CARD_HEIGHT, thickness / CARD_THICKNESS]}
     dispose={null} castShadow receiveShadow />;
 }

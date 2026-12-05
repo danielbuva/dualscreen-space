@@ -3,6 +3,8 @@ import { posterLayout } from "../../../client/src/hardware/posterLayout";
 import { startupPosterSpec } from "../../../client/src/hardware/startupPoster";
 import type { Hardware } from "../../../client/src/store/profile";
 
+vi.mock("../../../client/src/store/profile", () => ({ hasSavedProfileAtStartup: true }));
+
 const hardware: Hardware = {
   model: "lite", shell: "polar-white", shellByModel: {}, buttons: "default", stylus: "default",
   charm: null, charms: [], strap: null, stickers: [],

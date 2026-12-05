@@ -59,6 +59,7 @@ for (const { width, height } of [{ width: 320, height: 256 }, { width: 320, heig
         if (await chip.getAttribute("aria-expanded") === "true") await chip.press("Enter");
         await chip.press("Enter");
         await expect(panel).toBeVisible();
+        await settleConsoleMenu(page);
         const covered = await firstCoveredPad(pads);
         // At 256px tall the button row can already be clear of the menu.
         const pad = covered ?? pads.last();

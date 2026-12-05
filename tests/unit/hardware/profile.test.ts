@@ -2,6 +2,15 @@ import { describe, expect, it } from "vitest";
 import { migrateStore, useStore } from "../../../client/src/store/profile";
 
 describe("console hardware migration", () => {
+  it("defaults a new device to the original DualScreen", () => {
+    expect(useStore.getInitialState().hardware).toMatchObject({ model: "phat", shell: "platinum-silver" });
+  });
+
+  it("uses the previous default when the saved profile predates a model choice", () => {
+    const merge = useStore.persist.getOptions().merge!;
+    expect(merge({ view: "flat" }, useStore.getInitialState()).hardware.model).toBe("lite");
+  });
+
   it("defaults a profile without hardware to DS Lite", () => {
     const { hardware } = migrateStore({}, 2);
     expect(hardware).toMatchObject({

@@ -2,14 +2,17 @@ import { FAVORITE_COLORS, SCREEN_H, SCREEN_W } from "@dualscreen/shared";
 import { CHAT_NAME } from "../../brand";
 import { drawText } from "../../screens/font";
 import { useStore, type SystemSettings } from "../../store/profile";
+import { useLibrary } from "../../library/useLibrary";
+import type { DownloadedTitle } from "../../library/types";
+import { downloadedIcon, shopIcon, SHOP_COLOR } from "../../apps/shop/icon";
+import { cancelDownloadedLaunch, prepareDownloadedLaunch } from "../../apps/shop/routes";
 import { system } from "../System";
 import { pad2 } from "../time";
 import { MenuAlarm } from "../ui/menuAlarm";
 import { ScreenChange, type App, type AppContext, type Button, type TouchEvent } from "../types";
 import { duration, ease, prefersReducedMotion, Tween } from "../../motion/tokens";
 import {
-  clampOffset, hitSlot, ICON_SIZE, releaseSlot, ROW,
-  selectedSlot, SLOT_COUNT, SLOT_STEP, slotRect, STRIP, stripOffset,
+  ICON_SIZE, ROW, SLOT_COUNT, SLOT_STEP, slotRect, STRIP,
 } from "../ui/dsiCarousel";
 import { DSI_INK, dsiSilver } from "../ui/dsiDraw";
 import { currentFirmwareDraw, firmwareDraw } from "../ui/loadFirmwareDraw";
@@ -23,18 +26,22 @@ interface Entry {
   title: string;
   icon: (c: CanvasRenderingContext2D, x: number, y: number, color: string) => void;
   color: string;
+  downloaded?: DownloadedTitle;
 }
 
 const BUILT_IN: readonly Entry[] = [
   { id: "picturechat", title: CHAT_NAME, icon: iconChat, color: "#486ab5" },
   { id: "settings", title: "System Settings", icon: iconSettings, color: "#435973" },
+  { id: "shop", title: "Shop", icon: shopIcon, color: SHOP_COLOR },
 ];
 
-/** Like the DSi menu, an inserted DS card appears as the first icon. */
-function appList(): readonly Entry[] {
+function appList(titles: readonly DownloadedTitle[]): readonly Entry[] {
   const card = system.cartridge;
-  if (!card || !system.hasApp("game")) return BUILT_IN;
-  return [{ id: "game", title: card.label, icon: iconCard, color: "#5a6b7a" }, ...BUILT_IN];
+  const entries = [...BUILT_IN, ...titles.map((title): Entry => ({
+    id: `downloaded:${title.gameId}`, title: title.label, icon: downloadedIcon, color: "#685499", downloaded: title,
+  }))];
+  if (card && system.hasApp("game")) entries.unshift({ id: "game", title: card.label, icon: iconCard, color: "#5a6b7a" });
+  return entries;
 }
 
 const START = { x: 96, y: 148, w: 64, h: 22 };
@@ -71,10 +78,29 @@ export class DSiMenuApp implements App {
   #dirty = true;
   #drawnOffset = -1;
   #card = system.cartridge;
-  #entries = appList();
+  #titles = useLibrary.getState().downloadedTitles;
+  #entries = appList(this.#titles);
+
+  get #slotCount() {
+    return Math.max(SLOT_COUNT, this.#entries.length);
+  }
+
+  #clampOffset(offset: number) {
+    return Math.max(0, Math.min((this.#slotCount - 1) * SLOT_STEP, offset));
+  }
+
+  #selectedSlot(offset: number) {
+    return Math.round(this.#clampOffset(offset) / SLOT_STEP);
+  }
+
+  #hitSlot(x: number, y: number) {
+    const index = this.#selectedSlot(this.offset + x - SCREEN_W / 2);
+    return inRect(slotRect(index, this.offset), x, y) ? index : null;
+  }
 
   start(ctx: AppContext) {
     this.#ctx = ctx;
+    if (this.#selection >= this.#slotCount) this.restoreMenuSelection("shop");
     firmwareDraw(() => { this.#dirty = true; });
   }
 
@@ -102,17 +128,28 @@ export class DSiMenuApp implements App {
     this.#dirty = true;
   }
 
+  transitionCancelled() {
+    cancelDownloadedLaunch(this);
+  }
+
   frame(dt: number) {
     this.#time += dt * 1000;
     const cardChanged = this.#card !== system.cartridge;
-    if (cardChanged) {
-      const listChanged = this.#card?.cartridgeId !== system.cartridge?.cartridgeId;
+    const titles = useLibrary.getState().downloadedTitles;
+    const listChanged = cardChanged || titles !== this.#titles;
+    if (listChanged) {
+      const cardSwapped = this.#card?.cartridgeId !== system.cartridge?.cartridgeId;
+      const selected = this.menuSelection();
       this.#card = system.cartridge;
-      this.#entries = appList();
-      if (listChanged) {
+      this.#titles = titles;
+      this.#entries = appList(titles);
+      if (cardSwapped) {
         this.#gesture = null;
         this.#selection = 0;
         this.#scroll.retarget(0, this.#time, 0);
+      } else if (selected && this.#entries[this.#selection]?.id !== selected) {
+        this.#gesture = null;
+        this.restoreMenuSelection(this.#entries.some(({ id }) => id === selected) ? selected : "shop");
       }
     }
     if (!this.#gesture) this.offset = this.#scroll.value(this.#time);
@@ -129,12 +166,12 @@ export class DSiMenuApp implements App {
     const pixel = Math.round(this.offset);
     const moved = pixel !== this.#drawnOffset;
     let changed = ScreenChange.None;
-    if (cardChanged || moved || minuteChanged || this.#drawnNickname !== profile.nickname) {
+    if (listChanged || moved || minuteChanged || this.#drawnNickname !== profile.nickname) {
       this.#drawnNickname = profile.nickname;
       this.#drawTop(now, profile.nickname);
       changed |= ScreenChange.Top;
     }
-    if (cardChanged || moved || this.#dirty || this.#drawnAlarm !== alarm || this.#drawnAccent !== accent) {
+    if (listChanged || moved || this.#dirty || this.#drawnAlarm !== alarm || this.#drawnAccent !== accent) {
       this.#dirty = false;
       this.#drawnAccent = accent;
       this.#drawnAlarm = alarm;
@@ -192,9 +229,10 @@ export class DSiMenuApp implements App {
     const cell = STRIP.w / SLOT_COUNT;
     for (let i = 0; i < SLOT_COUNT; i++) {
       const x = Math.round(STRIP.x + i * cell);
-      panel(c, x + 1, STRIP.y + 7, cell - 2, 10, 2, this.#entries[i] ? "#9faebd" : "#dbe2e9");
+      const slot = Math.round(i * (this.#slotCount - 1) / (SLOT_COUNT - 1));
+      panel(c, x + 1, STRIP.y + 7, cell - 2, 10, 2, this.#entries[slot] ? "#9faebd" : "#dbe2e9");
     }
-    const thumbX = STRIP.x + (this.offset / SLOT_STEP) * cell;
+    const thumbX = STRIP.x + this.offset / SLOT_STEP * cell * (SLOT_COUNT - 1) / (this.#slotCount - 1);
     panel(c, thumbX, STRIP.y + 4, cell, 16, 3, mix(accent, "#ffffff", 0.32), focus);
 
     gridBg(c, SCREEN_W, ROW.y + ROW.h, "#eaf0f4", "#e3ebf1", 8, ROW.y);
@@ -203,8 +241,9 @@ export class DSiMenuApp implements App {
     c.fillRect(0, ROW.y + ROW.h - 1, SCREEN_W, 1);
 
     arrowDown(c, 128, 75, focus, 5);
-    const centered = this.#zoom ? this.#selection : selectedSlot(this.offset);
-    for (let i = 0; i < SLOT_COUNT; i++) {
+    const visible = this.#selectedSlot(this.offset);
+    const centered = this.#zoom ? this.#selection : visible;
+    for (let i = Math.max(0, visible - 3); i <= Math.min(this.#slotCount - 1, visible + 3); i++) {
       if (i !== centered) this.#drawSlot(c, i, accent, focus, false);
     }
     this.#drawSlot(c, centered, accent, focus, true);
@@ -269,8 +308,9 @@ export class DSiMenuApp implements App {
   #open() {
     const entry = this.#entries[this.#selection];
     if (!entry) return;
+    prepareDownloadedLaunch(this, entry.downloaded);
     this.#ctx.sound("open");
-    this.#ctx.transition(entry.id);
+    this.#ctx.transition(entry.downloaded ? "game" : entry.id);
   }
 
   #stopAlarm() {
@@ -283,7 +323,7 @@ export class DSiMenuApp implements App {
   cancelTouch() {
     if (!this.#gesture) return;
     this.#gesture = null;
-    this.#settle(selectedSlot(this.offset));
+    this.#settle(this.#selectedSlot(this.offset));
   }
 
   touch(e: TouchEvent) {
@@ -292,11 +332,11 @@ export class DSiMenuApp implements App {
     if (e.phase === "down") {
       if (this.#stopAlarm()) return;
       const area = inRect(STRIP, e.x, e.y) ? "strip"
-        : this.#entries[selectedSlot(this.offset)] && inRect(START, e.x, e.y) ? "start"
+        : this.#entries[this.#selectedSlot(this.offset)] && inRect(START, e.x, e.y) ? "start"
         : inRect(ROW, e.x, e.y) ? "row" : null;
       if (!area) return;
       this.#gesture = {
-        area, x: e.x, y: e.y, offset: this.offset, hit: hitSlot(this.offset, e.x, e.y),
+        area, x: e.x, y: e.y, offset: this.offset, hit: this.#hitSlot(e.x, e.y),
         moved: false, inside: true, lastX: e.x, lastTime: time, velocity: 0,
       };
     }
@@ -304,15 +344,17 @@ export class DSiMenuApp implements App {
     const g = this.#gesture;
     if (!g) return;
     this.#dirty = true;
-    g.inside = g.area === "start" ? inRect(START, e.x, e.y) : g.hit === hitSlot(this.offset, e.x, e.y);
+    g.inside = g.area === "start" ? inRect(START, e.x, e.y) : g.hit === this.#hitSlot(e.x, e.y);
     if (g.area === "strip") {
-      this.offset = stripOffset(e.x);
-      this.#select(selectedSlot(this.offset));
+      const cell = STRIP.w / SLOT_COUNT;
+      const position = ((e.x - STRIP.x) / cell - 0.5) / (SLOT_COUNT - 1);
+      this.offset = this.#clampOffset(position * (this.#slotCount - 1) * SLOT_STEP);
+      this.#select(this.#selectedSlot(this.offset));
     } else if (g.area === "row") {
       g.moved ||= Math.abs(e.x - g.x) >= 5 || Math.abs(e.y - g.y) >= 5;
       if (g.moved) {
-        this.offset = clampOffset(g.offset + g.x - e.x);
-        this.#select(selectedSlot(this.offset));
+        this.offset = this.#clampOffset(g.offset + g.x - e.x);
+        this.#select(this.#selectedSlot(this.offset));
       }
       if (e.phase === "move" && e.x !== g.lastX) {
         g.velocity = (g.lastX - e.x) * 1000 / Math.max(8, time - g.lastTime);
@@ -323,12 +365,14 @@ export class DSiMenuApp implements App {
 
     if (e.phase !== "up") return;
     this.#gesture = null;
-    let index = selectedSlot(this.offset);
+    let index = this.#selectedSlot(this.offset);
     let ms: number = duration.short;
     const activate = (g.area === "start" && g.inside) ||
       (g.area === "row" && !g.moved && g.hit !== null && g.inside && g.hit === index);
     if (g.area === "row" && g.moved) {
-      index = releaseSlot(this.offset, time - g.lastTime < 90 ? g.velocity : 0);
+      const velocity = time - g.lastTime < 90 ? g.velocity : 0;
+      const projection = Math.max(-2 * SLOT_STEP, Math.min(2 * SLOT_STEP, velocity * 0.11));
+      index = this.#selectedSlot(this.offset + projection);
       if (Math.abs(index * SLOT_STEP - this.offset) > SLOT_STEP) ms = duration.medium;
     } else if (g.area === "row" && g.hit !== null && g.inside) {
       index = g.hit;
@@ -340,7 +384,7 @@ export class DSiMenuApp implements App {
   button(b: Button, down: boolean) {
     if (!down || this.#stopAlarm() || this.#gesture) return;
     if (b === "LEFT" || b === "RIGHT") {
-      const index = selectedSlot((this.#selection + (b === "RIGHT" ? 1 : -1)) * SLOT_STEP);
+      const index = this.#selectedSlot((this.#selection + (b === "RIGHT" ? 1 : -1)) * SLOT_STEP);
       if (index !== this.#selection) this.#settle(index);
     } else if (b === "A" || b === "START") {
       this.#open();

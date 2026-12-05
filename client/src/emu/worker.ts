@@ -44,7 +44,7 @@ scope.onmessage = async (e: MessageEvent<ToWorker>) => {
             if (audioPort) audioPort.postMessage({ samples, rate }, [samples.buffer]);
             else post({ t: "audio", samples, rate }, [samples.buffer]);
           },
-        });
+        }, m.frameRate);
         post({ t: "ready", initMs, sampleRate: core.sampleRate });
         break;
       }
