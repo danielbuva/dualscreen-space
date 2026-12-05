@@ -82,6 +82,10 @@
       "br": 5354,
       "gzip": 5854
     },
+    "lazy/src/emu/mgba/index.ts": {
+      "br": 179,
+      "gzip": 217
+    },
     "lazy/src/environments/Bedroom.tsx": {
       "br": 841,
       "gzip": 919

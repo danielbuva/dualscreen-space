@@ -4,7 +4,7 @@ import { artworkBlob } from "./artwork";
 import { hasErrorName } from "./backend";
 import type { LibraryBackend, LibraryTransaction, SaveHead, StoredRom, StoredSave } from "./backend";
 import { createBrowserBackend } from "./browser";
-import { readNdsHeader } from "./nds";
+import { readCartridgeHeader } from "./rom";
 import { LibraryError } from "./types";
 import type { CartridgeRecord, GameId, GameLibrary, ImportResult, SaveRecord } from "./types";
 
@@ -82,15 +82,16 @@ export function createLibrary(backend: LibraryBackend): GameLibrary {
     await Promise.allSettled(files.map(({ id, key }) => collectOpfsFile(id, key)));
   }
 
-  async function importRom(file: Blob): Promise<ImportResult> {
-    const header = await readNdsHeader(file);
+  async function importRom(file: Blob & { name?: string }): Promise<ImportResult> {
+    const header = await readCartridgeHeader(file);
     if (!header.ok) return header;
     const blob = file.slice(0, file.size);
     const romBuffer = await blob.arrayBuffer();
     const gameId = await checksum(romBuffer);
     const id = uuid();
     const cartridge: CartridgeRecord = {
-      id, gameId, kind: "nds", label: header.title || "Untitled",
+      id, gameId, kind: header.platform, label: header.title || "Untitled",
+      ...(header.platform === "gba" ? { platform: header.platform } : {}),
       labelColor: LABEL_COLORS[Number.parseInt(id.slice(0, 2), 16) % LABEL_COLORS.length],
       headerTitle: header.title, gameCode: header.gameCode, romSize: blob.size, createdAt: Date.now(),
     };

@@ -19,6 +19,7 @@
 | Component | Where | Licence | Notes |
 | --- | --- | --- | --- |
 | melonDS (upstream commit `ff97252`), WebAssembly build with our frontend `scripts/cores/melonds/frontend/dualscreen_melonds.cpp` (GPL-3.0-or-later, no changes to melonDS itself) | `client/public/cores/melonds/` — fetched only when a game starts | GPL-3.0-or-later | `COPYING`, `THIRD-PARTY-NOTICES.txt` (teakra MIT, FreeBIOS BSD-2-Clause, blip_buf LGPL-2.1+, FatFs, xxHash BSD-2-Clause, tiny-AES-c Unlicense, SHA-1 public domain) and `SOURCE.md` (exact source, reproducible Docker build, hashes, written offer) ship next to the binary |
+| mGBA (upstream commit `c034660`), WebAssembly build with the DualScreen Space frontend in `scripts/cores/mgba/` | `client/public/cores/mgba/` — fetched when an Advance game starts | MPL-2.0 upstream, GPL-3.0-or-later frontend | [`COPYING`](../client/public/cores/mgba/COPYING), [`THIRD-PARTY-NOTICES.txt`](../client/public/cores/mgba/THIRD-PARTY-NOTICES.txt), and [`SOURCE.md`](../client/public/cores/mgba/SOURCE.md) ship with the core. |
 
 The [distribution check](../scripts/check-dist.mjs) requires the three notices whenever the build ships melonDS. It compares all shipped modules, binaries and decoded Brotli and gzip variants with the SHA-256 entries in `SOURCE.md`.
 

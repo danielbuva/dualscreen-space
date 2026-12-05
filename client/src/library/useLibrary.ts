@@ -1,5 +1,7 @@
 import { create } from "zustand";
+import { ADVANCE_SLOT_MESSAGE, cartridgeFits } from "../hardware/cartridge/platform";
 import { system } from "../os/System";
+import { useStore } from "../store/profile";
 import { getLibrary } from "./index";
 import type { CartridgeRecord, StorageUsage } from "./types";
 
@@ -82,10 +84,15 @@ export const useLibrary = create<LibraryState>()((set, get) => ({
   seat(cartridgeId) {
     const c = get().cartridges.find((x) => x.id === cartridgeId);
     if (!c) return;
+    if (!cartridgeFits(c.platform, useStore.getState().hardware.model)) {
+      if (savedSlot() === c.id) rememberSlot(null);
+      set({ error: ADVANCE_SLOT_MESSAGE });
+      return;
+    }
     if (system.cartridge && system.cartridge.cartridgeId !== cartridgeId) return; // slot occupied
     system.insertCartridge({ cartridgeId: c.id, gameId: c.gameId, label: c.label });
     rememberSlot(c.id);
-    set({ insertedId: c.id });
+    set(({ error }) => ({ insertedId: c.id, error: error === ADVANCE_SLOT_MESSAGE ? null : error }));
   },
 
   async unseat() {
@@ -107,3 +114,15 @@ export const useLibrary = create<LibraryState>()((set, get) => ({
     await get().refresh();
   },
 }));
+
+useStore.subscribe(({ hardware }, previous) => {
+  if (hardware.model === previous.hardware.model) return;
+  const { cartridges, insertedId, unseat, error } = useLibrary.getState();
+  const platform = cartridges.find(({ id }) => id === insertedId)?.platform;
+  if (!cartridgeFits(platform, hardware.model)) {
+    useLibrary.setState({ error: ADVANCE_SLOT_MESSAGE });
+    void unseat();
+  } else if (error === ADVANCE_SLOT_MESSAGE) {
+    useLibrary.setState({ error: null });
+  }
+});

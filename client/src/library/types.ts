@@ -7,7 +7,8 @@
 /** Stable identity of a game file: lowercase hex SHA-256 of the ROM bytes. */
 export type GameId = string;
 
-export type CartridgeKind = "nds";
+export type CartridgePlatform = "nds" | "gba";
+export type CartridgeKind = CartridgePlatform;
 
 /** A virtual cartridge the user owns. Several cartridges may point at one game. */
 export interface CartridgeRecord {
@@ -15,6 +16,8 @@ export interface CartridgeRecord {
   id: string;
   gameId: GameId;
   kind: CartridgeKind;
+  /** Older records default to the dual-screen cartridge format. */
+  platform?: CartridgePlatform;
   /** User-editable label text (defaults to the header title, local only). */
   label: string;
   /** Label colour (CSS hex) for the neutral default label design. */
@@ -39,7 +42,7 @@ export interface SaveRecord {
 
 export type ImportResult =
   | { ok: true; cartridge: CartridgeRecord; duplicate: boolean }
-  | { ok: false; reason: "not_nds" | "too_large" | "corrupt" | "quota" | "storage_unavailable"; message: string };
+  | { ok: false; reason: "not_nds" | "not_gba" | "too_large" | "corrupt" | "quota" | "storage_unavailable"; message: string };
 
 export interface StorageUsage {
   usedBytes: number;

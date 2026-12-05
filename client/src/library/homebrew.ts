@@ -8,6 +8,9 @@ interface HomebrewGame {
   companion?: { title: string; url: `https://${string}` };
 }
 
+/** Verified official releases for Advance cartridges. See docs/HOMEBREW.md. */
+export const advanceHomebrewGames: readonly HomebrewGame[] = [];
+
 // Display titles omit platform branding. See docs/HOMEBREW.md for upstream names and terms.
 export const homebrewGames: readonly HomebrewGame[] = [
   {
