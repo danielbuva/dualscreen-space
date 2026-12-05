@@ -188,3 +188,21 @@ test("in 3D, a second insert while a card is still moving doesn't take the slot 
   await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.library.getState().insertedId), { timeout: 60_000 }).toBe(cards[1].id);
   await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.cartridge?.cartridgeId)).toBe(cards[1].id);
 });
+
+test("importing a save for the seated card is refused so the running game can't overwrite it", async ({ page }) => {
+  await bootToMenu(page);
+  await openConsoleMenu(page);
+  await page.getByTestId("games-chip").click();
+  await page.getByTestId("games-file").setInputFiles({
+    name: "seated.nds", mimeType: "application/octet-stream", buffer: syntheticNds("SEATEDCARD"),
+  });
+  const card = page.getByTestId("games-card");
+  await card.getByTestId("games-insert").click();
+  await expect(card.getByTestId("games-eject")).toBeVisible();
+  await card.locator("summary").click();
+  const selectingSave = page.waitForEvent("filechooser");
+  await card.getByRole("button", { name: "Import save…", exact: true }).click();
+  await (await selectingSave).setFiles({ name: "seated.sav", mimeType: "application/octet-stream", buffer: Buffer.alloc(512, 7) });
+  await expect(page.locator(".games-notice")).toContainText("Take the card out before importing its save.");
+  await expect(page.locator(".games-notice")).not.toContainText("Save imported.");
+});

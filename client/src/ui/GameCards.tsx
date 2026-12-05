@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { exportGameSave } from "../apps/game";
 import { getLibrary } from "../library";
 import { useLibrary } from "../library/useLibrary";
+import { seatedGameId, whenGameIdle } from "../library/seated";
+import { pendingShutdowns } from "../apps/game/shutdowns";
 
 import type { InsertRequest } from "./Games";
 
@@ -138,11 +140,12 @@ export default function GameCards({ physical, open, children }: {
   const importSave = async (file: File | undefined) => {
     const gameId = saveTarget.current;
     if (!file || !gameId) return;
-    // A seated card's game keeps its save in memory and would write it back over the import.
-    if (useLibrary.getState().insertedId === gameId) return setNotice("Take the card out before importing its save.");
     try {
-      await getLibrary().importSave(gameId, file);
-      setNotice("Save imported.");
+      // A seated card's game keeps its save in memory and would write it back over the import;
+      // a just-ejected one may still be writing its final save.
+      const imported = await whenGameIdle(gameId, () => seatedGameId(useLibrary.getState()),
+        () => pendingShutdowns.get(gameId), () => getLibrary().importSave(gameId, file));
+      setNotice(imported.ok ? "Save imported." : "Take the card out before importing its save.");
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Couldn't import that save.");
     }
