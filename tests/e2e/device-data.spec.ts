@@ -1,7 +1,7 @@
 import { openConsoleMenu } from "./helpers";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { HOME_SCREEN_HINT_KEY } from "../../client/src/device/keys";
 
 test.use({ serviceWorkers: "block" });

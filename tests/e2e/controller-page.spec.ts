@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "./test";
 import { fileURLToPath } from "node:url";
 import { INK_AREA, roomRect } from "../../client/src/apps/picturechat/layout";
 import { center, closeConsoleMenu, collectMessages, messages, netState, openConsoleMenu, stroke, tap } from "./helpers";

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { expect } from "@playwright/test";
-import type { Locator, Page } from "@playwright/test";
+import { expect } from "./test";
+import type { Locator, Page } from "./test";
 import { roomRect } from "../../client/src/apps/picturechat/layout";
 import { onlyLocal, test } from "./peers";
 import { publicOwner, stubTurnstile, waitForPosting } from "./public-room-fixture";

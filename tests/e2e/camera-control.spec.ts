@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { openConsoleMenu, useLowGraphics } from "./helpers";
 
 const corner = (page: Page): Promise<{ x: number; y: number }> => page.evaluate(() =>

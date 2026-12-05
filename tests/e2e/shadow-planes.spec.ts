@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { openConsoleMenu } from "./helpers";
 
 test("the floor and both shadow surfaces clear all four resting models", async ({ page }) => {

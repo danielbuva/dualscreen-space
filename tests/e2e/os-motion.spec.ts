@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import type { System } from "../../client/src/os/System";
 
 test("Settings keeps both LCDs aligned when Back reverses a page push", async ({ page }) => {

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 const manifest = JSON.parse(readFileSync(new URL("../../client/src/hardware/consolePosters.json", import.meta.url), "utf8")) as {
   suffix: string;

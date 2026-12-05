@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page } from "./test";
 import { test } from "./peers";
 import { ROOM_EXIT } from "../../client/src/apps/picturechat/layout";
 import {

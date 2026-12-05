@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { openConsoleMenu, RawClient, privateProtocolFrame, useShortTextSpacing, revealSessionCode } from "./helpers";
 
 const newSession = () => "INV" + Math.random().toString(36).slice(2, 8).toUpperCase();

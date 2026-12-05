@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page } from "./test";
 import type { ClientMsg, ServerMsg } from "../../shared/src";
 import { INK_AREA, type Rect } from "../../client/src/apps/picturechat/layout";
 import type { ConsoleModel } from "../../client/src/store/profile";

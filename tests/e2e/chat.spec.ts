@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect } from "./test";
 import { test } from "./peers";
 import { INK_AREA, MEMBER_CHIPS, PROFILE_CLOSE, SEND, TOOLS, roomRect } from "../../client/src/apps/picturechat/layout";
 import { openConsoleMenu, bootIntoPictureChat, center, collectMessages, messages, netState, stroke, tap, useShortTextSpacing } from "./helpers";

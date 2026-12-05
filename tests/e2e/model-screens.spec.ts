@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import type { ConsoleModel } from "../../client/src/store/profile";
 import type { System } from "../../client/src/os/System";
 import { FAVORITE_COLORS } from "@dualscreen/shared";
