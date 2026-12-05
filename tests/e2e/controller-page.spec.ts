@@ -128,7 +128,9 @@ test("opening page controls cancels a held PictureChat Select without clearing t
   expect(before).toBeGreaterThan(sent);
 
   await setPressed(page, 8, true);
-  await expect.poll(() => held(page)).toContain("SELECT");
+  // Holding Select for 500 ms clears the draft by design; the default poll backoff (100, 250,
+  // 500 ms) can outlast that on a slow machine, so check quickly before opening page controls.
+  await expect.poll(() => held(page), { intervals: [10] }).toContain("SELECT");
   await press(page, 10);
   await expect.poll(() => held(page)).not.toContain("SELECT");
   expect(await inkCount()).toBe(before);
