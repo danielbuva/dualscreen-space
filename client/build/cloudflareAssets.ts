@@ -1,9 +1,9 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
-import { staticSecurityHeaders } from "../../server/src/securityHeaders";
-import { ANALYTICS_ASSET } from "../../shared/src/webAnalytics";
-import { ANALYTICS_BOOTSTRAP } from "../../shared/src/webAnalyticsMarkup";
+import { staticSecurityHeaders } from "../../server/src/securityHeaders.ts";
+import { ANALYTICS_ASSET } from "../../shared/src/webAnalytics.ts";
+import { ANALYTICS_BOOTSTRAP } from "../../shared/src/webAnalyticsMarkup.ts";
 
 export function cloudflareAssets(): Plugin {
   let socketUrl: string | undefined;

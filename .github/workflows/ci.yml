@@ -30,7 +30,7 @@ jobs:
       checks: ${{ steps.scope.outputs.checks }}
       browser: ${{ steps.scope.outputs.browser }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -72,8 +72,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "22.23.5"
           cache: npm
@@ -105,8 +105,8 @@ jobs:
         shard: [1, 2, 3, 4]
     name: e2e (${{ matrix.browser }} ${{ matrix.shard }}/4)
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "22.23.5"
           cache: npm
@@ -128,7 +128,7 @@ jobs:
           WRANGLER_SEND_METRICS: "false"
       - name: Upload Playwright report on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: playwright-results-${{ matrix.browser }}-${{ matrix.shard }}
           path: test-results/
@@ -145,8 +145,8 @@ jobs:
         browser: [chromium, webkit]
     name: e2e variants (${{ matrix.browser }})
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "22.23.5"
           cache: npm
@@ -180,7 +180,7 @@ jobs:
           npm run test:e2e -- tests/e2e/lid-gesture.spec.ts --grep 'side profiles' --project=${{ matrix.browser }} --workers=1
       - name: Upload Playwright report on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: playwright-results-variants-${{ matrix.browser }}
           path: test-results/
@@ -194,10 +194,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: "22.23.5"
           cache: npm
@@ -205,7 +205,7 @@ jobs:
         run: node scripts/test-public-browser.mjs --install-browsers
       - name: Upload public Playwright traces on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: playwright-public-results
           path: test-results-public/
