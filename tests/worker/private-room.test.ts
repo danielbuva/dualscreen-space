@@ -64,7 +64,7 @@ test("the release health and disabled public and hosted feedback routes work in 
   expect(publicSocket.status).toBe(404);
   const erasure = await request("/api/public-rooms/delete", { method: "POST", headers: { Origin: ORIGIN, "Content-Length": "0" } });
   expect(erasure.status).toBe(503);
-  for (const [path, body] of [["/api/feedback/prepare", { available: false }], ["/api/feedback", { status: "unavailable" }]] as const) {
+  for (const [path, body] of [["/api/feedback/prepare", { available: false, reason: "disabled" }], ["/api/feedback", { status: "unavailable" }]] as const) {
     const feedback = await request(path, { method: "POST", headers: { Origin: ORIGIN } });
     expect(feedback.status).toBe(503);
     expect(await feedback.json()).toEqual(body);

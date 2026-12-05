@@ -25,5 +25,5 @@ test("strips the invitation path and query from referrers while allowing a same-
   expect(postRequest.method()).toBe("POST");
   expect(await postRequest.allHeaders()).toMatchObject({ origin, referer: origin + "/" });
   // The anonymous relay reaches the unconfigured feedback handler after checking the origin.
-  expect(result).toEqual({ status: 503, payload: { available: false } });
+  expect(result).toEqual({ status: 503, payload: { available: false, reason: "disabled" } });
 });
