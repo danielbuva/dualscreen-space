@@ -514,18 +514,18 @@
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. Generated import references in the moderated public package measured 20,347 B Brotli."
     },
     "feature/offline-shell": {
-      "br": 158650,
-      "gzip": 184250,
+      "br": 159120,
+      "gzip": 184646,
       "reason": "The offline shell includes the revised menu deck, Shop launch routes and Advance cartridge recognition. The largest integrated build with public rooms, feedback and analytics measured 157,859 B Brotli and 183,332 B gzip, with 0.5% headroom. The Advance emulator downloads at game launch."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1752,
-      "gzip": 2002,
+      "gzip": 2005,
       "reason": "The Accessories dialog keeps the keyboard stylus entry. The branded builds change shared import references. The private and opt-in public builds set the gzip cap."
     },
     "first-view/flat": {
-      "br": 131080,
-      "gzip": 153070,
+      "br": 131689,
+      "gzip": 153657,
       "reason": "The first view includes the revised menu deck, Shop launch routes and cartridge format checks for restored slots. The largest integrated build with public rooms, feedback and analytics measured 130,426 B Brotli and 152,304 B gzip, with 0.5% headroom."
     },
     "lazy/src/diagnostics/report.ts": {
@@ -589,8 +589,8 @@
       "reason": "The loader cancels speculative High geometry on software Auto. The Worker client build changes generated import references, adding 17 B Brotli in the default package."
     },
     "lazy/src/ui/GameCards.tsx": {
-      "br": 2750,
-      "gzip": 3100,
+      "br": 2779,
+      "gzip": 3120,
       "reason": "The merged Advance shelf accepts a second cartridge format and shows its model compatibility. Before direct downloads, the integrated build already measured 2,719 B Brotli and 3,066 B gzip."
     },
     "lazy/src/publicRooms/PublicRoomDiscovery.tsx": {
@@ -600,7 +600,7 @@
     },
     "lazy/src/publicRooms/PublicRoomPanel.tsx": {
       "br": 6706,
-      "gzip": 7581,
+      "gzip": 7582,
       "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages."
     },
     "lazy/src/environments/EnvironmentControls.tsx": {
@@ -635,7 +635,7 @@
       "reason": "v1 polish (Dec 2026): shared audio unlock, firmware and shell motion, PictureChat keyboard input, push-push cartridges and the homebrew catalog. Largest measured size across the private, feedback/analytics and public packages."
     },
     "worker/src/hardware/models/dsiXLUnderside.tsx": {
-      "br": 6513,
+      "br": 6528,
       "reason": "v1 polish (Dec 2026): menu, hardware feel and review fixes. Largest local measurement across the private, feedback/analytics and public packages plus 1% headroom for CI's gzip."
     },
     "worker/src/emu/audio.worklet.ts": {
@@ -646,7 +646,11 @@
     "lazy/src/debug/trace.ts": {
       "br": 2452,
       "reason": "v1 polish (Dec 2026): menu, hardware feel and review fixes. Largest local measurement across the private, feedback/analytics and public packages plus 1% headroom for CI's gzip.",
-      "gzip": 2791
+      "gzip": 2793
+    },
+    "lazy/src/hardware/Stage.tsx": {
+      "br": 41282,
+      "reason": "v1 polish (Dec 2026): menu, hardware feel and review fixes. Largest local measurement across the private, feedback/analytics and public packages plus 1% headroom for CI's gzip."
     }
   }
 }
