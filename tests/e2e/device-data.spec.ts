@@ -133,7 +133,7 @@ async function restoredCollections(page: Page) {
   return page.evaluate(async () => {
     async function read(dbName: string, store: string, key?: string) {
       return new Promise<any>((resolve, reject) => {
-        const open = indexedDB.open(dbName, 1);
+        const open = indexedDB.open(dbName);
         open.onerror = () => reject(open.error);
         open.onsuccess = () => {
           const objects = open.result.transaction(store).objectStore(store);

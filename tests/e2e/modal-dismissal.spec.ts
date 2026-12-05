@@ -25,6 +25,8 @@ async function checkPanels(page: Page, baseURL: string, touch: boolean) {
     if (trigger === "Console setup") {
       await page.getByRole("button", { name: "Open lid", exact: true }).click();
       await page.waitForFunction(() => (window as any).__dualscreen.system.lidOpen);
+      // The toolbar sits outside the menu, so opening the lid dismisses the menu.
+      await openConsoleMenu(page);
       await page.getByTestId("power-on").click();
       await openConsoleMenu(page);
     }
