@@ -13,6 +13,12 @@ const { width, height } = stock;
 
 test.use({ viewport: { width, height }, deviceScaleFactor: 1, colorScheme: "light", serviceWorkers: "block" });
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("dualscreen:v1", JSON.stringify({
+    version: 5, state: { hardware: { model: "lite" } },
+  })));
+});
+
 test("the named console landmark follows a 3D renderer fallback", async ({ page }) => {
   let failStage!: () => void;
   const blocked = new Promise<void>((resolve) => { failStage = resolve; });

@@ -14,7 +14,8 @@ test("phone view keeps the camera and lid controls outside the console deck", as
     const drawer = page.locator("#side-menu");
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(drawer).toBeHidden();
-    for (const name of ["Focus", "Lock camera", "Close lid"]) {
+    await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });
+    for (const name of ["Focus", "Lock camera", "Open lid"]) {
       await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
     }
     await expect(page.getByRole("radiogroup", { name: "Console orientation" })).toBeVisible();

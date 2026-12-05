@@ -19,6 +19,9 @@ test("live reduced motion settles the base while the physical lid and orbit stil
   await page.setViewportSize({ width: 1000, height: 700 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await useLowGraphics(page);
+  await page.addInitScript(() => localStorage.setItem("dualscreen:v1", JSON.stringify({
+    version: 5, state: { hardware: { model: "lite" } },
+  })));
   await page.goto("/?s=SWAY");
   await expect(page.locator(".startup-scene.live .stage canvas")).toBeVisible({ timeout: 45_000 });
 

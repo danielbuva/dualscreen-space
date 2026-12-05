@@ -51,7 +51,7 @@ it("posts exactly the normalized report without credentials, a referer, or raw b
   await submitDiagnostic("runtime", stack);
   expect(fetch).toHaveBeenCalledExactlyOnceWith(origin + DIAGNOSTIC_REPORT_PATH, {
     method: "POST", credentials: "omit", referrerPolicy: "no-referrer", redirect: "error",
-    cache: "no-store", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(valid),
+    cache: "no-store", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...valid, model: "phat" }),
   });
   expect(new Request(...fetch.mock.calls[0]).mode).toBe("cors");
 });

@@ -50,6 +50,9 @@ test("reduced motion keeps fitted accessories still through orbit, lid and model
   await page.setViewportSize({ width: 1000, height: 700 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await useLowGraphics(page);
+  await page.addInitScript(() => localStorage.setItem("dualscreen:v1", JSON.stringify({
+    version: 5, state: { hardware: { model: "lite" } },
+  })));
   await page.goto("/?s=CORDS");
   await expect(page.locator(".startup-scene.live .stage canvas")).toBeVisible({ timeout: 40_000 });
   await openConsoleMenu(page);

@@ -5,6 +5,14 @@ import { Matrix4, type DirectionalLight, type Object3D, type Mesh, type Scene, t
 // Console units are centimetres. Stop integrating tails far below a rendered pixel.
 export const MOTION_EPSILON = 1e-9;
 
+/** A newly mounted renderer inherits the LCD state before its first visible draw. */
+export function stepBacklight(previous: number, target: number, dt: number, animate: boolean) {
+  const remaining = target - previous;
+  return !animate || Math.abs(remaining) < MOTION_EPSILON
+    ? target
+    : previous + remaining * Math.min(1, dt * (remaining > 0 ? 9 : 5));
+}
+
 // Scale hinge acceleration by lid inertia; keep the same gentle damping ratio.
 const lidSprings = {
   phat: { ...spring.lid, stiffness: spring.lid.stiffness * 0.93 },

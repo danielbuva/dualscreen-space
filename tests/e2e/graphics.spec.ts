@@ -12,6 +12,11 @@ test("fresh Auto uses a Low 3D console on the Chromium software renderer", async
   });
   expect(adapter.name).toMatch(/SwiftShader/i);
   expect(adapter.antialias).toBe(false);
+  expect(await page.evaluate(() => {
+    const { system } = (window as any).__dualscreen;
+    return { model: system.displayedModel, lidOpen: system.lidOpen };
+  })).toEqual({ model: "phat", lidOpen: false });
+  await expect(page.getByRole("button", { name: "Open lid", exact: true })).toBeVisible();
   await openConsoleMenu(page);
   await page.getByRole("button", { name: "Graphics", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Graphics" });
@@ -42,12 +47,14 @@ test("Low loads only its small console and reopens offline with the same setting
   await expect(dialog.getByRole("combobox", { name: "Preset", exact: true })).toHaveValue("low");
 
   await dialog.getByRole("combobox", { name: "Shadows", exact: true }).selectOption("contact");
+  await expect(dialog.getByRole("checkbox", { name: "Even lighting" })).not.toBeChecked();
+  await dialog.getByRole("checkbox", { name: "Even lighting" }).check();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect.poll(async () => page.evaluate(async () => {
     const name = (await caches.keys()).find((key) => key.startsWith("dualscreen:offline:"));
     return name ? (await (await caches.open(name)).keys()).map((request) => new URL(request.url).pathname) : [];
-  }), { timeout: 20_000 }).toEqual(expect.arrayContaining([expect.stringMatching(/console-preview-lite-\w+\.meshbin$/), expect.stringMatching(/GraphicsSettings-.*\.js$/)]));
+  }), { timeout: 20_000 }).toEqual(expect.arrayContaining([expect.stringMatching(/console-preview-phat-\w+\.meshbin$/), expect.stringMatching(/GraphicsSettings-.*\.js$/)]));
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });
@@ -55,6 +62,7 @@ test("Low loads only its small console and reopens offline with the same setting
   await page.getByRole("button", { name: "Graphics", exact: true }).click();
 
   await expect(dialog.getByRole("combobox", { name: "Shadows", exact: true })).toHaveValue("contact");
+  await expect(dialog.getByRole("checkbox", { name: "Even lighting" })).toBeChecked();
   expect(finals).toEqual([]);
 });
 
@@ -62,6 +70,8 @@ test("switching presets keeps the powered console and session", async ({ page })
   test.setTimeout(90_000);
   await page.goto("/?s=GRAPHICS");
   await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 40_000 });
+  await page.getByRole("button", { name: "Open lid", exact: true }).click();
+  await page.waitForFunction(() => (window as any).__dualscreen.system.lidOpen);
   await openConsoleMenu(page);
   await page.getByTestId("power-on").click();
   await openConsoleMenu(page);

@@ -4,6 +4,12 @@ import { openConsoleMenu, useLowGraphics } from "./helpers";
 const corner = (page: Page): Promise<{ x: number; y: number }> => page.evaluate(() =>
   (window as any).__dualscreen.projectScreens().bottom[0]);
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("dualscreen:v1", JSON.stringify({
+    version: 5, state: { hardware: { model: "lite" } },
+  })));
+});
+
 test("the camera orbits by default, locks in place and focuses independently", async ({ page }) => {
   test.setTimeout(75_000);
   await useLowGraphics(page);

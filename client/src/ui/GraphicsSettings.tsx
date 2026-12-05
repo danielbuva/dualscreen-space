@@ -1,4 +1,5 @@
 import { saveZoomSpeed, useZoomSpeed, ZOOM_SPEEDS } from "../hardware/zoomSpeed";
+import { setRoom, useRoom } from "../environments/preference";
 import { useEffect, useRef, useState } from "react";
 import { OPTIONS, PRESETS, PROFILES, type Graphics, type Preset } from "../graphics/policy";
 import { saveGraphics, useGraphics } from "../graphics/store";
@@ -30,6 +31,7 @@ export default function GraphicsSettings({ open, close }: { open: boolean; close
     } catch { setRoomError(true); }
   }
   const { prefs, automatic } = useGraphics();
+  const evenLighting = useRoom(state => state.evenLighting);
   const zoomSpeed = useZoomSpeed(state => state.speed);
   const profile = PROFILES[prefs.preset === "auto" ? automatic : prefs.preset];
   useEffect(() => { void openEnvironments(); }, []);
@@ -44,6 +46,8 @@ export default function GraphicsSettings({ open, close }: { open: boolean; close
       {prefs.preset === "auto" && <p role="status">Auto is using {title(automatic)}.</p>}
       <div className="graphics-group">
         {Controls ? <Controls /> : roomError ? <p role="alert">Environment settings could not load. <button onClick={() => void openEnvironments()}>Retry</button></p> : <p role="status">Loading…</p>}
+        <label>Even lighting <input type="checkbox" checked={evenLighting}
+          onChange={(event) => setRoom({ evenLighting: event.target.checked })} /></label>
       </div>
       <div className="graphics-group">
         {(Object.keys(OPTIONS) as (keyof Graphics)[]).map((key) => {

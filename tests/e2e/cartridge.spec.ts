@@ -11,6 +11,7 @@ test.use({ viewport: { width: 1200, height: 800 }, hasTouch: true });
 async function prepareShelf(page: Page) {
   await useLowGraphics(page);
   await page.addInitScript(() => {
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 5, state: { hardware: { model: "lite" } } }));
     const clicks: number[] = [];
     (window as any).cartridgeClicks = clicks;
     window.addEventListener("pointerdown", (event) => {
