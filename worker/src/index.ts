@@ -12,9 +12,11 @@ import { webAnalyticsDocument } from "./webAnalytics";
 import { ANALYTICS_PATH } from "../../shared/src/webAnalytics";
 
 import { PublicRooms } from "./PublicRooms";
+import { STUDIO_INTEREST_NAME, STUDIO_NETWORK_HEADER, StudioInterest } from "./StudioInterest";
+import { STUDIO_INTEREST_PATH, STUDIO_VOTER_HEADER } from "../../shared/src/studioInterest";
 import { drainPublicAlerts, publicNetwork, type PublicBindings } from "./publicServices";
 
-export { HealthAlert, PrivateRoom, PublicRooms };
+export { HealthAlert, PrivateRoom, PublicRooms, StudioInterest };
 
 interface RelayEnvironment extends HealthEnvironment, DiagnosticReportBindings, PublicBindings {
   ASSETS: Fetcher;
@@ -31,6 +33,7 @@ interface RelayEnvironment extends HealthEnvironment, DiagnosticReportBindings, 
   FEEDBACK_PREVIEW_TRIGGER_SECRET?: string;
   PUBLIC_ROOMS?: DurableObjectNamespace<PublicRooms>;
   PUBLIC_IP_LIMIT?: RateLimit;
+  STUDIO_INTEREST?: DurableObjectNamespace<StudioInterest>;
 }
 
 const DEVICE_ID = /^[a-f0-9]{32}$/;
@@ -114,6 +117,31 @@ async function privateRelay(request: Request, url: URL, env: RelayEnvironment) {
   return room.fetch(new Request(url, { headers: forwarded }));
 }
 
+/** Flipbook Studio interest: read the count, or add or withdraw this browser. */
+async function studioInterest(request: Request, url: URL, env: RelayEnvironment) {
+  if (!env.STUDIO_INTEREST) return json({ error: "not found" }, 404);
+  if (request.method !== "GET" && request.method !== "POST") return json({ error: "method not allowed" }, 405, "GET, POST");
+  if (!allowOrigin(request, url, env) && (request.method === "POST" || request.headers.has("Origin"))) {
+    return json({ error: "forbidden origin" }, 403);
+  }
+  if (request.method === "POST") {
+    if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get("Content-Type") ?? "")) return json({ error: "bad_request" }, 415);
+    const length = Number(request.headers.get("Content-Length") ?? "0");
+    if (request.headers.has("Transfer-Encoding") || !(length > 0 && length <= 64)) return json({ error: "bad_request" }, 400);
+  }
+  const ip = request.headers.get("CF-Connecting-IP") ?? "no-edge-address";
+  if (!(await env.RELAY_IP_LIMIT.limit({ key: `studio:${ip}` })).success) return json({ error: "rate_limited" }, 429);
+  // Forward only what the counter needs: the method, the voter token, the body and a coarse network bucket.
+  const headers = new Headers({ [STUDIO_NETWORK_HEADER]: publicNetwork(request) });
+  const voter = request.headers.get(STUDIO_VOTER_HEADER);
+  if (voter) headers.set(STUDIO_VOTER_HEADER, voter);
+  if (request.method === "POST") headers.set("Content-Type", "application/json");
+  const counter = env.STUDIO_INTEREST.getByName(STUDIO_INTEREST_NAME);
+  return counter.fetch(new Request("https://studio-interest/", {
+    method: request.method, headers, body: request.method === "POST" ? await request.text() : undefined,
+  }));
+}
+
 const PUBLIC_METHODS = new Map([
   ["/api/public-rooms", "GET"],
   ["/api/public-rooms/delete", "POST"],
@@ -166,6 +194,7 @@ export default {
     if (url.pathname === "/health") return json({ ok: true, relay: "durable-object" });
     if (url.pathname.startsWith("/assets/console-")) return serveMesh(request, env.ASSETS);
     if (PUBLIC_METHODS.has(url.pathname)) return routePublic(request, url, env);
+    if (url.pathname === STUDIO_INTEREST_PATH) return studioInterest(request, url, env);
     const previewFeedback = url.pathname === PREVIEW_FEEDBACK_PREPARE || url.pathname === PREVIEW_FEEDBACK_SUBMIT;
     if (previewFeedback || url.pathname === FEEDBACK_PREPARE || url.pathname === FEEDBACK_SUBMIT) {
       if (request.method !== "POST") return json({ status: "invalid" }, 405, "POST");

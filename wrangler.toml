@@ -29,9 +29,17 @@ new_sqlite_classes = ["HealthAlert"]
 tag = "v3"
 new_sqlite_classes = ["PublicRooms"]
 
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["StudioInterest"]
+
 [[durable_objects.bindings]]
 name = "PRIVATE_ROOMS"
 class_name = "PrivateRoom"
+
+[[durable_objects.bindings]]
+name = "STUDIO_INTEREST"
+class_name = "StudioInterest"
 
 [[ratelimits]]
 name = "RELAY_IP_LIMIT"
@@ -60,6 +68,10 @@ FEEDBACK_PREVIEW_PROBE = "true"
 [[env.preview.durable_objects.bindings]]
 name = "PRIVATE_ROOMS"
 class_name = "PrivateRoom"
+
+[[env.preview.durable_objects.bindings]]
+name = "STUDIO_INTEREST"
+class_name = "StudioInterest"
 
 [[env.preview.ratelimits]]
 name = "RELAY_IP_LIMIT"
@@ -109,6 +121,10 @@ name = "PRIVATE_ROOMS"
 class_name = "PrivateRoom"
 
 [[env.production.durable_objects.bindings]]
+name = "STUDIO_INTEREST"
+class_name = "StudioInterest"
+
+[[env.production.durable_objects.bindings]]
 name = "HEALTH_ALERTS"
 class_name = "HealthAlert"
 
@@ -134,6 +150,10 @@ RELAY_DIAGNOSTICS = "true"
 [[env.test.durable_objects.bindings]]
 name = "PRIVATE_ROOMS"
 class_name = "PrivateRoom"
+
+[[env.test.durable_objects.bindings]]
+name = "STUDIO_INTEREST"
+class_name = "StudioInterest"
 
 [[env.test.durable_objects.bindings]]
 name = "HEALTH_ALERTS"
@@ -187,6 +207,10 @@ allowed_sender_addresses = ["moderation@dualscreen.space"]
 [[env.public-preview.durable_objects.bindings]]
 name = "PRIVATE_ROOMS"
 class_name = "PrivateRoom"
+
+[[env.public-preview.durable_objects.bindings]]
+name = "STUDIO_INTEREST"
+class_name = "StudioInterest"
 
 [[env.public-preview.durable_objects.bindings]]
 name = "PUBLIC_ROOMS"
