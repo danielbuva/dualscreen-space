@@ -9,15 +9,14 @@
     <rect x="437" y="326" width="326" height="152"/>
   </g>
 
-  <!-- The face, the drawn part: 14px pixel-brush blocks, placed by hand rather than mirrored.
-       Eyes sit low on the top screen (the right one a pixel lower); the smile sits high on the
-       bottom screen with its right end lifted a pixel more, so the gap reads as the bridge of the face. -->
+  <!-- The face, the drawn part: 20px pixel-brush blocks. The whole square is the head, so the face
+       fills it: square eyes low on the top screen, a one-step symmetric smile high on the bottom
+       screen, and the gap between the screens where the bridge of the face would be. -->
   <g fill="#2f2f2f" shape-rendering="crispEdges">
-    <rect x="544" y="241" width="28" height="28"/>
-    <rect x="628" y="255" width="28" height="28"/>
-    <rect x="558" y="358" width="14" height="14"/>
-    <rect x="572" y="372" width="56" height="14"/>
-    <rect x="628" y="358" width="14" height="14"/>
-    <rect x="642" y="344" width="14" height="14"/>
+    <rect x="510" y="242" width="40" height="40"/>
+    <rect x="650" y="242" width="40" height="40"/>
+    <rect x="530" y="350" width="20" height="20"/>
+    <rect x="550" y="370" width="100" height="20"/>
+    <rect x="650" y="350" width="20" height="20"/>
   </g>
 </svg>
