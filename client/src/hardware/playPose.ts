@@ -6,8 +6,8 @@ import { modelPoints, tableOffset, type ClamshellDimensions } from "./models/dim
 export const FOV = 30;
 const PORTRAIT_ASPECT = 0.8;
 const FULL_CONSOLE_ELEVATION = MathUtils.degToRad(60);
-// Closed-lid framing used on first visit. Update this pose when the reference arrives.
-export const FIRST_VISIT_CAMERA_POSE = { elevation: MathUtils.degToRad(60), azimuth: 0 };
+// Match the closed reference's roughly 0.37 ratio of top-face height to lid width.
+export const FIRST_VISIT_CAMERA_POSE = { elevation: MathUtils.degToRad(44), azimuth: 0 };
 const BOOK_ELEVATION = MathUtils.degToRad(89);
 const TABLE_UP = new Vector3(0, 1, 0);
 
@@ -90,7 +90,24 @@ export function computePlayPose(width: number, height: number, insets: PlayInset
     else lo = distance;
   }
   const { left, right, bottom, top } = bounds(hi);
-  const target = center.addScaledVector(up, (bottom + top) / 2);
+  let vertical = (bottom + top) / 2;
+  if (!lidOpen) {
+    // At this lower angle the front lip and hinge have noticeably different
+    // depths. Center their perspective projection inside the feasible interval.
+    let lower = bottom, upper = top;
+    for (let i = 0; i < 24; i++) {
+      vertical = (lower + upper) / 2;
+      let minY = Infinity, maxY = -Infinity;
+      for (const point of projected) {
+        const y = (point.y - vertical) / ((hi - point.depth) * tanV);
+        minY = Math.min(minY, y);
+        maxY = Math.max(maxY, y);
+      }
+      if (minY + maxY > yMin + yMax) lower = vertical;
+      else upper = vertical;
+    }
+  }
+  const target = center.addScaledVector(up, vertical);
   target.addScaledVector(horizontal, (left + right) / 2);
   return { position: target.clone().addScaledVector(direction, hi), target, distance: hi };
 }

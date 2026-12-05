@@ -3,11 +3,11 @@ import { R, SCREEN_H } from "../../client/src/hardware/dims";
 import { LITE_LCD_SEAT, liteInnerTopHeight } from "../../client/src/hardware/models/liteLidSurface";
 import { useLowGraphics } from "./helpers";
 
-test.beforeEach(async ({ page }) => {
+async function useSavedLite(page: Page) {
   await page.addInitScript(() => localStorage.setItem("dualscreen:v1", JSON.stringify({
     version: 5, state: { hardware: { model: "lite" } },
   })));
-});
+}
 
 async function screenPoints(page: Page) {
   return page.evaluate(() => {
@@ -15,9 +15,16 @@ async function screenPoints(page: Page) {
     const [a, b, c, d] = top;
     const edge = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     const rise = { x: edge.x - (c.x + d.x) / 2, y: edge.y - (c.y + d.y) / 2 };
+    const lcd = { x: edge.x - rise.x / 2, y: edge.y - rise.y / 2 };
+    const wide = { x: (b.x - a.x + c.x - d.x) / 2, y: (b.y - a.y + c.y - d.y) / 2 };
     return {
-      grip: { x: edge.x + 0.09 * rise.x, y: edge.y + 0.09 * rise.y },
-      lcd: { x: edge.x - rise.x / 2, y: edge.y - rise.y / 2 },
+      grips: [
+        { x: edge.x + 0.09 * rise.x, y: edge.y + 0.09 * rise.y },
+        { x: lcd.x - 0.75 * wide.x, y: lcd.y - 0.75 * wide.y },
+        { x: lcd.x + 0.75 * wide.x, y: lcd.y + 0.75 * wide.y },
+        { x: edge.x - 1.08 * rise.x, y: edge.y - 1.08 * rise.y },
+      ],
+      lcd,
     };
   });
 }
@@ -49,8 +56,42 @@ async function sideGrip(page: Page, side: number) {
 
 const lidAngle = (page: Page) => page.evaluate(() => -(window as any).__scene.model.getObjectByName("Console lid").rotation.x);
 
-test("straight on, only the bezel above the LCD grips the lid", async ({ page }) => {
+test("the first-visit closed lid opens on an upward drag from the front lip", async ({ page }) => {
+  test.skip(process.env.VITE_SCENE_HOOK !== "1", "Projects the closed lid lip through the first-visit camera.");
   test.setTimeout(75_000);
+  await useLowGraphics(page);
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?s=LIDFRESH");
+  await page.waitForFunction(() => (window as any).__scene?.rendered);
+  await expect(page.getByRole("button", { name: "Open lid", exact: true })).toBeVisible();
+  expect(await lidAngle(page)).toBe(0);
+  const { point, elevation, azimuth } = await page.evaluate(() => {
+    const { camera, controls, model, gl } = (window as any).__scene;
+    const offset = camera.position.clone().sub(controls.target);
+    const grip = model.getObjectByName("Lid grip");
+    const { depth } = grip.geometry.parameters;
+    const lip = grip.localToWorld(camera.position.clone().set(0, 0, depth / 2 - 0.04)).project(camera);
+    const rect = gl.domElement.getBoundingClientRect();
+    return {
+      point: { x: rect.left + (1 + lip.x) * rect.width / 2, y: rect.top + (1 - lip.y) * rect.height / 2 },
+      elevation: Math.atan2(offset.y, Math.hypot(offset.x, offset.z)) * 180 / Math.PI,
+      azimuth: Math.atan2(offset.x, offset.z),
+    };
+  });
+  expect(elevation).toBeCloseTo(44);
+  expect(azimuth).toBeCloseTo(0);
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down();
+  await page.mouse.move(point.x, point.y - 280, { steps: 12 });
+  await expect.poll(() => lidAngle(page)).toBeGreaterThan(1.5);
+  await page.mouse.up();
+  await expect.poll(() => lidAngle(page)).toBeGreaterThan(2.4);
+});
+
+test("the open lid grips above, beside and below the LCD, leaving the LCD clear", async ({ page }) => {
+  test.setTimeout(75_000);
+  await useSavedLite(page);
   await useLowGraphics(page);
   await page.setViewportSize({ width: 1000, height: 700 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -67,18 +108,21 @@ test("straight on, only the bezel above the LCD grips the lid", async ({ page })
   expect((await screenPoints(page)).lcd.y).toBeCloseTo(initial.lcd.y, 0);
   await page.mouse.up();
 
-  await page.mouse.move(initial.grip.x, initial.grip.y);
-  await page.mouse.down();
-  await page.mouse.move(initial.grip.x, initial.grip.y + 120, { steps: 8 });
-  await expect.poll(async () => (await screenPoints(page)).grip.y).toBeGreaterThan(initial.grip.y + 8);
-  await page.mouse.move(initial.grip.x, initial.grip.y, { steps: 8 });
-  await expect.poll(async () => (await screenPoints(page)).lcd.y).toBeCloseTo(initial.lcd.y, 0);
-  await page.mouse.up();
+  for (const grip of initial.grips) {
+    await page.mouse.move(grip.x, grip.y);
+    await page.mouse.down();
+    await page.mouse.move(grip.x, grip.y + 120, { steps: 8 });
+    await expect.poll(async () => (await screenPoints(page)).grips[0].y).toBeGreaterThan(initial.grips[0].y + 8);
+    await page.mouse.move(grip.x, grip.y, { steps: 8 });
+    await expect.poll(async () => (await screenPoints(page)).lcd.y).toBeCloseTo(initial.lcd.y, 0);
+    await page.mouse.up();
+  }
 });
 
 test("side profiles use opposite directions for opening and closing the lid", async ({ page }) => {
   test.skip(process.env.VITE_SCENE_HOOK !== "1", "Uses the instrumented camera to fix the physical viewing angle.");
   test.setTimeout(90_000);
+  await useSavedLite(page);
   await useLowGraphics(page);
   await page.setViewportSize({ width: 1000, height: 700 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -108,6 +152,7 @@ test("side profiles use opposite directions for opening and closing the lid", as
 test("closing and reopening the lid reaches both stops during one held drag", async ({ page }) => {
   test.skip(process.env.VITE_SCENE_HOOK !== "1", "Uses a fixed side camera to reach the entire hinge travel.");
   test.setTimeout(90_000);
+  await useSavedLite(page);
   await useLowGraphics(page);
   await page.setViewportSize({ width: 1280, height: 700 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
