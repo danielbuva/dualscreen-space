@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { isHttpHost } from "./origin";
-import { ANALYTICS_ORIGIN, ANALYTICS_PATH } from "../../shared/src/webAnalytics";
-import { advanceHomebrewGames, homebrewGames } from "../../client/src/library/homebrew";
+import { isHttpHost } from "./origin.ts";
+import { ANALYTICS_ORIGIN, ANALYTICS_PATH } from "../../shared/src/webAnalytics.ts";
+import { advanceHomebrewGames, homebrewGames } from "../../client/src/library/homebrew.ts";
 
 const turnstileOrigin = "https://challenges.cloudflare.com";
 const downloadOrigins = [...new Set([...homebrewGames, ...advanceHomebrewGames]
