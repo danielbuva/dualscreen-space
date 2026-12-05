@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { useLowGraphics } from "./helpers";
 
 for (const model of ["lite", "phat", "dsi", "dsixl"] as const) {

@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page } from "./test";
 import { randomBytes } from "node:crypto";
 import { test } from "./peers";
 import { openConsoleMenu, bootIntoPictureChat, collectMessages, messages, oneLinePayload } from "./helpers";

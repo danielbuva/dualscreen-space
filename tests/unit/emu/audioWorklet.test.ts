@@ -32,9 +32,10 @@ describe("emulator audio", () => {
     const out: number[] = [];
     // A DC-offset tone fed in bursts that are too small, so playback keeps starving and re-priming.
     for (let burst = 0; burst < 6; burst++) {
-      const samples = new Float32Array(3200 * 2).fill(0.5);
+      // Larger than the biggest cushion (250 ms), but less than each round plays, so it still starves.
+      const samples = new Float32Array(13_000 * 2).fill(0.5);
       p.push(samples, 48_000);
-      for (let q = 0; q < 30; q++) {
+      for (let q = 0; q < 120; q++) {
         const L = new Float32Array(128), R = new Float32Array(128);
         p.process([], [[L, R]]);
         out.push(...L);
@@ -45,6 +46,34 @@ describe("emulator audio", () => {
     for (let i = 1; i < out.length; i++) jump = Math.max(jump, Math.abs(out[i] - out[i - 1]));
     expect(jump).toBeLessThan(0.01);
     expect(Math.max(...out)).toBeCloseTo(0.5, 2);
+  });
+
+  it("waits for a bigger cushion after each starve, then eases back once playback is steady", () => {
+    const p = new EmuAudioProcessor(48_000);
+    const play = (quanta: number) => {
+      for (let q = 0; q < quanta; q++) p.process([], [[new Float32Array(128), new Float32Array(128)]]);
+    };
+    expect(p.stats().cushion).toBeCloseTo(60, 5);
+    p.push(new Float32Array(3000 * 2).fill(0.1), 48_000);
+    play(40);
+    expect(p.stats().underruns).toBe(1);
+    expect(p.stats().cushion).toBeCloseTo(90, 5);
+    // 80 ms buffered is no longer enough to resume: playback waits for the 90 ms cushion.
+    p.push(new Float32Array(3840 * 2).fill(0.1), 48_000);
+    play(1);
+    expect(p["primed"]).toBe(false);
+    // Fed in step with playback (1280 frames per 10 quanta), like an emulator keeping up.
+    const steady = (seconds: number) => {
+      for (let i = 0; i < seconds * 48_000 / 1280; i++) { p.push(new Float32Array(1280 * 2).fill(0.1), 48_000); play(10); }
+    };
+    steady(1);
+    expect(p["primed"]).toBe(true);
+    expect(p.stats().cushion).toBeCloseTo(90, 5);
+    // Over ten steady seconds the cushion eases back toward 60 ms.
+    steady(11);
+    expect(p.stats().underruns).toBe(1);
+    expect(p.stats().cushion).toBeCloseTo(72, 5);
+    expect(p.stats().cushion).toBeGreaterThanOrEqual(60);
   });
 
   it("plays on the main thread where AudioWorklet is missing (plain-HTTP LAN pages)", async () => {

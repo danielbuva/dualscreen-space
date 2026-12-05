@@ -639,9 +639,9 @@
       "reason": "v1 polish (Dec 2026): menu, hardware feel and review fixes. Largest local measurement across the private, feedback/analytics and public packages plus 1% headroom for CI's gzip."
     },
     "worker/src/emu/audio.worklet.ts": {
-      "br": 819,
-      "reason": "v1 polish (Dec 2026): menu, hardware feel and review fixes. Largest local measurement across the private, feedback/analytics and public packages plus 1% headroom for CI's gzip.",
-      "gzip": 898
+      "br": 907,
+      "reason": "Adaptive audio cushion (Dec 2026): the worklet grows its buffer after a starve and eases it back when steady. CI measurement plus 1% headroom.",
+      "gzip": 994
     },
     "lazy/src/debug/trace.ts": {
       "br": 2452,

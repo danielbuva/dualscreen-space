@@ -1,5 +1,5 @@
 import { openConsoleMenu, revealSessionCode } from "./helpers";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 test("fresh Auto uses a Low 3D console on the Chromium software renderer", async ({ browserName, page }) => {
   test.skip(browserName !== "chromium", "The Chromium project explicitly selects ANGLE SwiftShader.");

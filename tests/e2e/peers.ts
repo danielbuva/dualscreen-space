@@ -1,4 +1,4 @@
-import { test as base, type BrowserContext, type Page } from "@playwright/test";
+import { test as base, type BrowserContext, type Page } from "./test";
 
 export function onlyLocal(origin: string, context: BrowserContext) {
   return Promise.all([

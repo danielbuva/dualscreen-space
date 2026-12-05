@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { openConsoleMenu, useShortTextSpacing } from "./helpers";
 
 const privateValues = ["SECRETROOM", "Private Profile", "Secret game.nds", "secret stack details"];

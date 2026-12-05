@@ -1,5 +1,5 @@
 import { openConsoleMenu, revealSessionCode } from "./helpers";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 
 async function storedLiteDigest(page: Page) {
   const document = await page.request.get("/");
