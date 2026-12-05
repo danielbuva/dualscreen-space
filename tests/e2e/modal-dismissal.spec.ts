@@ -23,6 +23,8 @@ async function checkPanels(page: Page, baseURL: string, touch: boolean) {
   for (const [trigger, name] of panels) {
     await openConsoleMenu(page);
     if (trigger === "Console setup") {
+      await page.getByRole("button", { name: "Open lid", exact: true }).click();
+      await page.waitForFunction(() => (window as any).__dualscreen.system.lidOpen);
       await page.getByTestId("power-on").click();
       await openConsoleMenu(page);
     }

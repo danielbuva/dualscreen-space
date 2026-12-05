@@ -3,6 +3,12 @@ import { R, SCREEN_H } from "../../client/src/hardware/dims";
 import { LITE_LCD_SEAT, liteInnerTopHeight } from "../../client/src/hardware/models/liteLidSurface";
 import { useLowGraphics } from "./helpers";
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("dualscreen:v1", JSON.stringify({
+    version: 5, state: { hardware: { model: "lite" } },
+  })));
+});
+
 async function screenPoints(page: Page) {
   return page.evaluate(() => {
     const { top } = (window as any).__dualscreen.projectScreens();
@@ -29,7 +35,15 @@ async function sideGrip(page: Page, side: number) {
     const shell = model.getObjectByName("Console lid");
     const point = shell.localToWorld(camera.position.clone().set(0, bezel.y, bezel.z)).project(camera);
     const rect = gl.domElement.getBoundingClientRect();
-    return { x: rect.left + (1 + point.x) * rect.width / 2, y: rect.top + (1 - point.y) * rect.height / 2 };
+    const closed = shell.parent.localToWorld(camera.position.clone().set(0, 0, bezel.z)).project(camera);
+    const upright = shell.parent.localToWorld(camera.position.clone().set(0, bezel.z, 0)).project(camera);
+    const dx = (upright.x - closed.x) * rect.width;
+    const dy = (closed.y - upright.y) * rect.height;
+    const length = Math.hypot(dx, dy);
+    return {
+      x: rect.left + (1 + point.x) * rect.width / 2, y: rect.top + (1 - point.y) * rect.height / 2,
+      dx: dx / length, dy: dy / length, travel: 0.68 * Math.max(400, rect.height),
+    };
   }, { side, bezel });
 }
 
@@ -109,20 +123,20 @@ test("closing and reopening the lid reaches both stops during one held drag", as
   const angle = () => lidAngle(page);
   const impacts = () => page.evaluate(() => (window as any).impacts.slice());
   const open = await angle();
-  const closedX = grip.x - 0.68 * 700;
+  const moveLid = (distance: number) => page.mouse.move(grip.x + distance * grip.dx, grip.y + distance * grip.dy, { steps: 10 });
   await page.mouse.move(grip.x, grip.y);
   await page.mouse.down();
-  await page.mouse.move(closedX - 5, grip.y, { steps: 10 });
+  await moveLid(-grip.travel - 5);
   await expect.poll(impacts).toEqual([12]);
   await expect.poll(angle).toBeCloseTo(0, 4);
 
-  await page.mouse.move(closedX + 4, grip.y);
+  await moveLid(-grip.travel + 4);
   await expect.poll(angle).toBeGreaterThan(0);
-  await page.mouse.move(closedX - 5, grip.y);
+  await moveLid(-grip.travel - 5);
   await expect.poll(angle).toBeCloseTo(0, 4);
   expect(await impacts()).toEqual([12]);
 
-  await page.mouse.move(grip.x + 5, grip.y, { steps: 10 });
+  await moveLid(5);
   await expect.poll(impacts).toEqual([12, 12]);
   await expect.poll(angle).toBeCloseTo(open, 4);
   await page.mouse.up();

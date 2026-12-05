@@ -6,6 +6,8 @@ import { modelPoints, tableOffset, type ClamshellDimensions } from "./models/dim
 export const FOV = 30;
 const PORTRAIT_ASPECT = 0.8;
 const FULL_CONSOLE_ELEVATION = MathUtils.degToRad(60);
+// Closed-lid framing used on first visit. Update this pose when the reference arrives.
+export const FIRST_VISIT_CAMERA_POSE = { elevation: MathUtils.degToRad(60), azimuth: 0 };
 const BOOK_ELEVATION = MathUtils.degToRad(89);
 const TABLE_UP = new Vector3(0, 1, 0);
 
@@ -49,9 +51,11 @@ export function computePlayPose(width: number, height: number, insets: PlayInset
   // Equalize the depth of the LCD centres to keep their apparent widths similar.
   const elevation = screens ? Math.min(MathUtils.degToRad(85), Math.atan2(
     screens.bottomCenter.z - screens.topCenter.z, screens.topCenter.y - screens.bottomCenter.y,
-  )) : yaw ? BOOK_ELEVATION : FULL_CONSOLE_ELEVATION;
-  const direction = new Vector3(0, Math.sin(elevation), Math.cos(elevation));
-  const up = new Vector3(0, direction.z, -direction.y);
+  )) : yaw ? BOOK_ELEVATION : lidOpen ? FULL_CONSOLE_ELEVATION : FIRST_VISIT_CAMERA_POSE.elevation;
+  const azimuth = !yaw && !lidOpen ? FIRST_VISIT_CAMERA_POSE.azimuth : 0;
+  const direction = new Vector3(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation));
+  const horizontal = new Vector3(Math.cos(azimuth), 0, -Math.sin(azimuth));
+  const up = new Vector3().crossVectors(direction, horizontal);
   const tanV = Math.tan(MathUtils.degToRad(FOV / 2));
   const tanH = tanV * aspect;
   const xEdge = 1 - 2 * Math.min(insets.side / Math.max(1, width), 0.45);
@@ -60,7 +64,7 @@ export function computePlayPose(width: number, height: number, insets: PlayInset
   const center = new Box3().setFromPoints(points).getCenter(new Vector3());
   const projected = points.map((point) => {
     const offset = point.clone().sub(center);
-    return { x: offset.x, y: offset.dot(up), depth: offset.dot(direction) };
+    return { x: offset.dot(horizontal), y: offset.dot(up), depth: offset.dot(direction) };
   });
 
   // At a given distance each corner constrains the target to a horizontal
@@ -87,6 +91,6 @@ export function computePlayPose(width: number, height: number, insets: PlayInset
   }
   const { left, right, bottom, top } = bounds(hi);
   const target = center.addScaledVector(up, (bottom + top) / 2);
-  target.x += (left + right) / 2;
+  target.addScaledVector(horizontal, (left + right) / 2);
   return { position: target.clone().addScaledVector(direction, hi), target, distance: hi };
 }

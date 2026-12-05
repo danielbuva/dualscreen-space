@@ -6,6 +6,7 @@ import { openConsoleMenu, useLowGraphics } from "./helpers";
 async function observe(page: Page) {
   await useLowGraphics(page);
   await page.addInitScript(() => {
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 5, state: { hardware: { model: "lite" } } }));
     const log: { kind: string; value: number; time: number }[] = [];
     (window as any).__physical = log;
     Object.defineProperty(navigator, "vibrate", { configurable: true, value: (value: number) => {

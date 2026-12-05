@@ -8,17 +8,17 @@ async function storedLiteDigest(page: Page) {
   return digest;
 }
 
-for (const { name, model, chunk } of [
-  { name: "first visit", model: "lite", chunk: "DSLite" },
-  { name: "saved 3D view", model: "dsi", chunk: "DSi" },
+for (const { model, chunk } of [
+  { model: "lite", chunk: "DSLite" },
+  { model: "dsi", chunk: "DSi" },
 ]) {
-  test(`the index preloads the correct model for a ${name}`, async ({ page }) => {
-    if (model !== "lite") await page.addInitScript(() => {
+  test(`the index preloads a saved ${model} model`, async ({ page }) => {
+    await page.addInitScript((selected) => {
       localStorage.setItem("dualscreen:v1", JSON.stringify({
-        state: { view: "3d", hardware: { model: "dsi", shell: "matte-black" } },
+        state: { view: "3d", hardware: { model: selected } },
         version: 4,
       }));
-    });
+    }, model);
 
     // Prove that the requests originate from the index, without executing the app.
     await page.route("**/assets/index-*.js", (route) => route.abort());
@@ -35,6 +35,7 @@ for (const { name, model, chunk } of [
 test("the index preloads the returning renderer while the device lease is pending", async ({ context, page }) => {
   const digest = await storedLiteDigest(page);
   await page.addInitScript((value) => {
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 5, state: { hardware: { model: "lite" } } }));
     localStorage.setItem("dualscreen:stored-shapes", value);
     const open = indexedDB.open;
     indexedDB.open = function (...args) {
@@ -81,6 +82,7 @@ test("the index does not preload any 3D assets for saved flat view", async ({ pa
 for (const returning of [false, true]) {
   test(`a failed ${returning ? "returning" : "first-visit"} 3D scene download leaves the flat console and controls available`, async ({ page }) => {
     if (returning) await page.addInitScript((digest) => {
+      localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 5, state: { hardware: { model: "lite" } } }));
       localStorage.setItem("dualscreen:stored-shapes", digest);
       localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "high" }));
     }, await storedLiteDigest(page));
@@ -105,6 +107,7 @@ test("an explicit low detail override suppresses the final mesh preload", async 
 test("software Auto cancels an unclaimed final geometry preload", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "The Chromium project selects SwiftShader.");
   await page.addInitScript(() => {
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 5, state: { hardware: { model: "lite" } } }));
     const fetchOriginal = window.fetch;
     window.fetch = (input, options) => {
       if (typeof input === "string" && /\/console-lite-[a-f0-9]+\.meshbin$/.test(input)) {
@@ -137,6 +140,7 @@ test("software Auto cancels an unclaimed final geometry preload", async ({ page,
 test("software Auto cancels adopted High work without building final geometry", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "The Chromium project selects SwiftShader and supports transferable streams.");
   await page.addInitScript(() => {
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 5, state: { hardware: { model: "lite" } } }));
     const frame = window.requestAnimationFrame.bind(window);
     const post = Worker.prototype.postMessage;
     const terminate = Worker.prototype.terminate;
@@ -186,6 +190,7 @@ test("software Auto reuses the returning preload graph and draws Low with a save
       return Reflect.apply(post, this, arguments);
     };
     if (sessionStorage.getItem("seeded-high")) return;
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 5, state: { hardware: { model: "lite" } } }));
     sessionStorage.setItem("seeded-high", "1");
     localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "high" }));
   });
@@ -208,6 +213,9 @@ test("software Auto reuses the returning preload graph and draws Low with a save
 
 for (const font of ["system", "Arial", "wider Arial"]) {
   test(`the wide stock poster stays fixed when the console menu opens with ${font} fonts`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("dualscreen:v1", JSON.stringify({
+      version: 5, state: { hardware: { model: "lite" } },
+    })));
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ colorScheme: "light" });
     if (font !== "system") {

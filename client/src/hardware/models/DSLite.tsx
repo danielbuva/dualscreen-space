@@ -400,7 +400,7 @@ export function DSLite(p: ConsoleModelProps) {
   };
 
   const onLidDown = (event: ThreeEvent<PointerEvent>) => grabLid(event, {
-    body: root.current, shell: lidGroup.current, screenTop: LITE_LCD_SEAT.z + SCREEN_H / 2,
+    shell: lidGroup.current, screenTop: LITE_LCD_SEAT.z + SCREEN_H / 2,
   }, followPointer, p);
 
   useModelFrame(() => {

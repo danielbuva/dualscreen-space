@@ -36,6 +36,7 @@ export const DEFAULT_SETTINGS: SystemSettings = {
 };
 
 export type ConsoleModel = "lite" | "phat" | "dsi" | "dsixl";
+const LEGACY_MODEL: ConsoleModel = "lite";
 
 export interface Hardware {
   model: ConsoleModel;
@@ -52,8 +53,8 @@ export interface Hardware {
 }
 
 const DEFAULT_HARDWARE: Hardware = {
-  model: "lite",
-  shell: DEFAULT_SHELL.lite,
+  model: "phat",
+  shell: DEFAULT_SHELL.phat,
   shellByModel: {},
   buttons: "default",
   stylus: "default",
@@ -120,6 +121,19 @@ interface Store {
 }
 
 const randomName = () => "Player" + Math.floor(Math.random() * 90 + 10);
+const PROFILE_KEY = "dualscreen:v1";
+
+function readDeviceProfile(key: string) {
+  if (deviceResetPending()) return null;
+  try {
+    const saved = localStorage.getItem(key);
+    return saved ? JSON.parse(saved) : null;
+  } catch {
+    return null;
+  }
+}
+
+export const hasSavedProfileAtStartup = !!readDeviceProfile(PROFILE_KEY)?.state;
 
 export const useStore = create<Store>()(
   persist(
@@ -151,26 +165,18 @@ export const useStore = create<Store>()(
       setOled: (oled) => set({ oled }),
     }),
     {
-      name: "dualscreen:v1",
+      name: PROFILE_KEY,
       version: 5,
       migrate: (persisted, version) => migrateStore(persisted, version) as unknown as Store,
       merge: (persisted, current) => {
         const saved = persisted as Partial<Store> | undefined;
         const hardware = saved?.hardware;
-        const model = hardware?.model && Object.hasOwn(DEFAULT_SHELL, hardware.model) ? hardware.model : current.hardware.model;
+        const model = hardware?.model && Object.hasOwn(DEFAULT_SHELL, hardware.model) ? hardware.model : saved ? LEGACY_MODEL : current.hardware.model;
         const shell = isShellForModel(model, hardware?.shell) ? hardware.shell : DEFAULT_SHELL[model];
         return { ...current, ...saved, hardware: { ...current.hardware, ...hardware, model, shell, ...accessories(hardware ?? {}) } };
       },
       storage: {
-        getItem: (k) => {
-          if (deviceResetPending()) return null;
-          try {
-            const v = localStorage.getItem(k);
-            return v ? JSON.parse(v) : null;
-          } catch {
-            return null;
-          }
-        },
+        getItem: readDeviceProfile,
         setItem: (k, v) => {
           if (!canPersistDeviceProfile()) return;
           try {
@@ -197,7 +203,7 @@ export function migrateStore(persisted: unknown, version: number): Record<string
   }
   if (version < 3) {
     const prev = hardware;
-    const model = prev.model && Object.hasOwn(DEFAULT_SHELL, prev.model) ? prev.model : DEFAULT_HARDWARE.model;
+    const model = prev.model && Object.hasOwn(DEFAULT_SHELL, prev.model) ? prev.model : LEGACY_MODEL;
     const shell = isShellForModel(model, prev.shell) ? prev.shell : DEFAULT_SHELL[model];
     // Earlier builds rendered Lite colours even when a different model was stored.
     const lite = isShellForModel("lite", prev.shell) ? { lite: prev.shell } : {};

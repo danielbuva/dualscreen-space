@@ -456,7 +456,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
 
     const topOfLcd = lidScreenZ - axleZ + (original ? DS_TOP_VISIBLE_HEIGHT : screenWidth * 0.75) / 2;
     const dragLid = (event: ThreeEvent<PointerEvent>) => grabLid(event, {
-      body: root.current, shell: lid.current, screenTop: topOfLcd,
+      shell: lid.current, screenTop: topOfLcd,
     }, follow, p);
 
     const shoulders = useMemo(() => SHOULDER_IDS.map(id => shoulderCap(shoulderModel, id)), []);

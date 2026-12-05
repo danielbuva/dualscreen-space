@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 test("the DS Lite stylus can be removed and returned from the keyboard", async ({ browserName, page }) => {
   test.setTimeout(60_000);
   await page.addInitScript(() => {
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 5, state: { hardware: { model: "lite" } } }));
     localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "low", overrides: {} }));
   });
   await page.goto("/");
@@ -163,8 +164,10 @@ for (const [model, label, distance] of [["lite", "DS Lite", 8.85], ["phat", "Ori
 test("an undocked stylus tracks the pointer and sends strokes at the tip", async ({ page }) => {
   test.skip(process.env.VITE_SCENE_HOOK !== "1", "Projects the stylus tip using the instrumented scene.");
   test.setTimeout(85_000);
-  await page.addInitScript(() =>
-    localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "low", overrides: {} })));
+  await page.addInitScript(() => {
+    localStorage.setItem("dualscreen:v1", JSON.stringify({ version: 5, state: { hardware: { model: "lite" } } }));
+    localStorage.setItem("dualscreen:graphics", JSON.stringify({ preset: "low", overrides: {} }));
+  });
   await page.setViewportSize({ width: 1000, height: 700 });
   await page.goto("/?s=STYLUSSTROKE");
   await page.waitForFunction(() => (window as any).__scene?.rendered);

@@ -23,6 +23,8 @@ test("3D environments load on demand, retain book framing and remember lighting"
   const lighting = dialog.getByRole("combobox", { name: "Lighting", exact: true });
   await page.goto("/?s=ROOMS");
   await expect(page.locator(".startup-scene.live")).toBeAttached({ timeout: 45_000 });
+  await page.getByRole("button", { name: "Open lid", exact: true }).click();
+  await page.waitForFunction(() => (window as any).__dualscreen.system.lidOpen);
   await page.getByTestId("orientation-book-right").click();
   const screens = () => page.evaluate(() => {
     const corners = (window as any).__dualscreen.projectScreens?.();
