@@ -144,22 +144,30 @@ const relay = httpAction(async (ctx, request) => {
   }
 });
 
-function feedbackAuthorized(request: Request, preview: boolean) {
+/** Why a feedback call is refused (null when authorized), without revealing any configured value. */
+function feedbackRefusal(request: Request, preview: boolean) {
   // An absent feedback key must never fall back to the moderation relay key.
   const normal = env.FEEDBACK_SECRET;
   const probe = env.FEEDBACK_PREVIEW_SECRET;
   const secret = preview ? probe : normal;
-  return !!secret && normal !== probe && secret !== env.RELAY_SECRET
-    && secret !== process.env.COHORT_KEY && authenticated(request, secret);
+  if (!secret) return "secret_missing";
+  if (!digestIsValid(secret)) return "secret_malformed";
+  if (normal === probe || secret === env.RELAY_SECRET || secret === process.env.COHORT_KEY) return "secret_reused";
+  const header = request.headers.get("Authorization");
+  if (!header?.startsWith("Bearer ") || !digestIsValid(header.slice(7))) return "bearer_malformed";
+  return authenticated(request, secret) ? null : "secret_mismatch";
 }
 
 const feedbackAvailability = (preview: boolean) => httpAction(async (_ctx, request) => {
-  if (!feedbackAuthorized(request, preview)) return respond({ available: false }, 401);
-  return respond({ available: !restoreMode() && !!env.GITHUB_ISSUES_TOKEN?.trim() && (!preview || feedbackPreviewOpen()) });
+  const refusal = feedbackRefusal(request, preview);
+  if (refusal) return respond({ available: false, reason: refusal }, 401);
+  const reason = restoreMode() ? "restore_mode" : !env.GITHUB_ISSUES_TOKEN?.trim() ? "github_token_missing"
+    : preview && !feedbackPreviewOpen() ? "preview_closed" : undefined;
+  return respond(reason ? { available: false, reason } : { available: true });
 });
 
 const feedbackSubmission = (preview: boolean) => httpAction(async (ctx, request) => {
-  if (!feedbackAuthorized(request, preview)) return respond({ status: "unavailable" }, 401);
+  if (feedbackRefusal(request, preview)) return respond({ status: "unavailable" }, 401);
   if (restoreMode() || !env.GITHUB_ISSUES_TOKEN?.trim() || (preview && !feedbackPreviewOpen())) {
     return respond({ status: "unavailable" }, 503);
   }
