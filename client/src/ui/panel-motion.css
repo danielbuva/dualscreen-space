@@ -21,15 +21,24 @@
 /* A closed dialog paints its exit as an inert popover above the active page. */
 dialog:is(:modal, [data-state="closing"]) {
   --modal-rise: 10px;
+  --modal-opacity-in: var(--motion-opacity);
+  --modal-opacity-out: var(--motion-opacity);
+  --modal-opacity-delay: 0ms;
   opacity: 1; translate: 0 0;
-  transition: translate var(--motion-travel-medium) var(--motion-out), opacity var(--motion-opacity) var(--motion-out);
+  transition: translate var(--motion-travel-medium) var(--motion-out),
+    opacity var(--modal-opacity-in) var(--motion-out) var(--modal-opacity-delay);
   box-shadow: inset 0 1px var(--surface-glint), 0 8px 24px var(--shadow);
+}
+dialog[data-menu-fold] {
+  --modal-opacity-in: var(--motion-menu-enter);
+  --modal-opacity-out: var(--motion-menu-exit);
+  --modal-opacity-delay: var(--motion-menu-delay);
 }
 dialog:modal::backdrop { opacity: 1; transition: opacity var(--motion-opacity) var(--motion-out); }
 dialog:where([data-state="closing"]):popover-open {
   position: fixed; inset: 0; margin: auto; pointer-events: none;
   translate: 0 var(--modal-rise); opacity: 0;
-  transition: translate var(--motion-travel-quick) var(--motion-in), opacity var(--motion-opacity) var(--motion-in);
+  transition: translate var(--motion-travel-quick) var(--motion-in), opacity var(--modal-opacity-out) var(--motion-in-out);
 }
 dialog[data-state="closing"]::backdrop { pointer-events: none; opacity: 0; transition: opacity var(--motion-opacity) var(--motion-in); }
 @starting-style {

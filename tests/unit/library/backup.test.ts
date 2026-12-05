@@ -5,6 +5,7 @@ import { BackupWriter, readBackup } from "../../../client/src/backup/binary";
 import { checkLibrary, exportLibrary, restoreLibrary } from "../../../client/src/backup/library";
 import { createLibrary } from "../../../client/src/library";
 import { sha256BlobHex } from "../../../client/src/util/sha256";
+import { advanceTestRom } from "../../fixtures/advance";
 import { MemoryBackend } from "./memoryBackend";
 
 const rom = new Blob([readFileSync(new URL("../../fixtures/roms/dist/dual-screen-input.nds", import.meta.url))]);
@@ -74,6 +75,26 @@ describe("device backup binary library", () => {
     expect(to.store("games").get(first.gameId)).toEqual(installedRom);
     expect(to.store("saveHeads").get(first.gameId)).toEqual(after);
     expect((await restored.readSave(first.gameId))?.data).toEqual(Uint8Array.of(9, 9));
+  });
+
+  it("round-trips an Advance cartridge smaller than a dual-screen header limit and both of its save generations", async () => {
+    const from = new MemoryBackend();
+    from.useOpfs = true;
+    const bytes = advanceTestRom();
+    const card = await importGame(from, new File([bytes], "advance.gba"));
+    const original = createLibrary(from);
+    const previous = await original.writeSave(card.gameId, Uint8Array.of(1));
+    const current = await original.writeSave(card.gameId, Uint8Array.of(2));
+
+    const games = await inspect(await archive(from));
+    const to = new MemoryBackend();
+    await expect(restoreLibrary(games, to, lockManager)).resolves.toBe(0);
+    const restored = createLibrary(to);
+    expect(await restored.list()).toEqual([expect.objectContaining({ id: card.id, kind: "gba", platform: "gba" })]);
+    expect(await restored.readRom(card.gameId)).toEqual(bytes);
+    expect(await restored.readSave(card.gameId)).toEqual(current);
+    const head = to.store("saveHeads").get(card.gameId)!;
+    expect(to.store("saves").get(head.previous!)).toMatchObject(previous);
   });
 
   it.each(["indexeddb", "opfs"])("repairs a missing or damaged %s game file and keeps its local save", async (location) => {

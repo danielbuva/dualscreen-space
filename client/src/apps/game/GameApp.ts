@@ -2,7 +2,7 @@ import { SCREEN_W } from "@dualscreen/shared";
 import type { App, AppContext, Button, CartridgeAwareApp, InsertedCartridge, TouchEvent } from "../../os/types";
 import type { EmulatorCore } from "../../emu/types";
 import type { GameHost } from "../../emu/GameHost";
-import type { GameLibrary } from "../../library/types";
+import type { CartridgePlatform, GameLibrary } from "../../library/types";
 import { drawText, measure } from "../../screens/font";
 import { pendingShutdowns } from "./shutdowns";
 
@@ -18,10 +18,12 @@ import { pendingShutdowns } from "./shutdowns";
  */
 
 /** How the app talks to the rest of the console; injectable for tests. */
+type GameCartridge = InsertedCartridge & { platform?: CartridgePlatform };
+
 export interface GameAppDeps {
-  cartridge(): InsertedCartridge | null;
+  cartridge(): GameCartridge | null;
   library(): Promise<Pick<GameLibrary, "readRom" | "readSave" | "writeSave">>;
-  createCore(): Promise<EmulatorCore>;
+  createCore(platform: CartridgePlatform): Promise<EmulatorCore>;
   createHost(core: EmulatorCore, ctx: AppContext): Promise<GameHost>;
   /** Console lid / power observer: returns an unsubscribe. */
   watchConsole(fn: (s: { lidOpen: boolean }) => void): () => void;
@@ -43,7 +45,7 @@ export class GameApp implements CartridgeAwareApp {
   readonly id = "game";
   private ctx!: AppContext;
   private phase: Phase = "loading";
-  private card: InsertedCartridge | null = null;
+  private card: GameCartridge | null = null;
   private core: CrashAware | null = null;
   private host: GameHost | null = null;
   private message: { lines: string[]; detail?: string } | null = null;
@@ -75,7 +77,7 @@ export class GameApp implements CartridgeAwareApp {
     void this.boot(this.card);
   }
 
-  private async boot(card: InsertedCartridge) {
+  private async boot(card: GameCartridge) {
     let rom: Uint8Array | null = null;
     let save: Uint8Array | null = null;
     let saveUnreadable = false;
@@ -106,7 +108,7 @@ export class GameApp implements CartridgeAwareApp {
 
     let core: CrashAware;
     try {
-      core = (await this.deps.createCore()) as CrashAware;
+      core = (await this.deps.createCore(card.platform ?? "nds")) as CrashAware;
     } catch {
       return this.fail(["This browser can't run", "this game."], "WebAssembly is unavailable or blocked.");
     }
@@ -330,7 +332,7 @@ export class GameApp implements CartridgeAwareApp {
   }
 
   touch(e: TouchEvent) {
-    if (this.phase === "running" && !this.paused) this.host?.touchEvent(e);
+    if (this.phase === "running" && !this.paused && this.card?.platform !== "gba") this.host?.touchEvent(e);
   }
 
   cancelTouch() {

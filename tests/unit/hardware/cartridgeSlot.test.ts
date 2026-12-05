@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import { cartridgeGeometry } from "../../../client/src/hardware/cartridge/cardGeometry";
 import {
   CARD_HEIGHT, CARD_THICKNESS, CARD_WIDTH, GUIDE_RADIUS, SNAP_ANGLE, SNAP_RADIUS,
-  DETENT_TRAVEL, cardAtSlot, dragTravel, findSlotSnap, pressDepth, slotFrame, travelAtSlot,
+  ADVANCE_CARD, DETENT_TRAVEL, advanceSlotFor, cardAtSlot, dragTravel, findSlotSnap, pressDepth, slotFrame, travelAtSlot,
 } from "../../../client/src/hardware/cartridge/slot";
+import { cartridgeFits } from "../../../client/src/hardware/cartridge/platform";
 import { BASE_BOTTOM, BASE_TOP, FRONT, R } from "../../../client/src/hardware/dims";
 import { LITE_CARTRIDGE_SLOTS } from "../../../client/src/hardware/models/DSLite";
 import { DS_CARTRIDGE_SLOTS, DSI_CARTRIDGE_SLOTS, DSI_XL_CARTRIDGE_SLOTS } from "../../../client/src/hardware/models/Handheld";
@@ -36,11 +37,19 @@ describe("cartridge slot", () => {
     }
   });
 
-  it("exposes future GBA slots on just the original DS and DS Lite", () => {
-    expect(DS_CARTRIDGE_SLOTS.gba).toBeDefined();
-    expect(LITE_CARTRIDGE_SLOTS.gba).toBeDefined();
-    expect(DSI_CARTRIDGE_SLOTS.gba).toBeUndefined();
-    expect(DSI_XL_CARTRIDGE_SLOTS.gba).toBeUndefined();
+  it.each([
+    ["phat", DS_CARTRIDGE_SLOTS], ["lite", LITE_CARTRIDGE_SLOTS],
+    ["dsi", DSI_CARTRIDGE_SLOTS], ["dsixl", DSI_XL_CARTRIDGE_SLOTS],
+  ] as const)("matches the model's lower opening on %s", (model, slots) => {
+    const lower = advanceSlotFor(model);
+    expect(lower).toEqual("gba" in slots ? slots.gba : undefined);
+    expect(cartridgeFits("gba", model)).toBe(Boolean(lower));
+    expect(cartridgeFits(undefined, model)).toBe(true);
+    if (!lower) return;
+    const frame = slotFrame(lower, undefined, "gba");
+    expect(frame.pull).toBe(true);
+    expect(travelAtSlot(frame, cardAtSlot(frame, frame.depth).position)).toBeCloseTo(frame.depth);
+    expect(ADVANCE_CARD.height - frame.depth).toBeGreaterThan(0);
   });
 
   it("keeps the leading edge on the slot axis when the console moves", () => {

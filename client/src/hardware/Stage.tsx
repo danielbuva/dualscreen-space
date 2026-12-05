@@ -32,7 +32,7 @@ import { useConsoleSway } from "./accessories/useConsoleSway";
 import { computePlayPose } from "./playPose";
 import { CartridgeShelf, type CartridgeShelfOptions } from "./cartridge/CartridgeShelf";
 import { SCENE_PALETTES, useThemeMode, type ScenePalette } from "../ui/theme";
-import { advanceLidSpring, cacheShadows, MOTION_EPSILON, staticTransform } from "./sceneMotion";
+import { advanceLidSpring, cacheShadows, MOTION_EPSILON, staticTransform, stepBacklight } from "./sceneMotion";
 import { ModelBodies } from "./ModelBodies";
 import { useSceneRenderer } from "./useSceneRenderer";
 import { prepareOfflineConsole } from "../offline";
@@ -79,6 +79,21 @@ const StudioEnvironment = memo(function StudioEnvironment({ invalidate, resoluti
   }, [scene, capture, resolution, intensity, invalidate]);
   return <Environment key={`${capture}-${resolution}`} resolution={resolution} environmentIntensity={intensity}>{studioLights}</Environment>;
 });
+
+function EvenLighting() {
+  const map = useMemo(() => {
+    // Keep metallic parts visible with constant radiance in every direction.
+    const texture = new THREE.DataTexture(new Uint8Array(64 * 32 * 4).fill(153), 64, 32);
+    texture.mapping = THREE.EquirectangularReflectionMapping;
+    texture.needsUpdate = true;
+    return texture;
+  }, []);
+  useEffect(() => () => map.dispose(), [map]);
+  return <>
+    <ambientLight intensity={1.5} />
+    <Environment map={map} environmentIntensity={1} />
+  </>;
+}
 
 export function useSystemSnapshot() {
   return useSyncExternalStore(
@@ -194,6 +209,8 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
   const palette = SCENE_PALETTES[useThemeMode()];
   const room = useRoom(s => s.room);
   const hasFloor = room !== "none";
+  const evenLighting = useRoom(s => s.evenLighting);
+  const shadows = evenLighting ? "off" : graphics.shadows;
   const daylight = useRoom(s => s.daylight);
   const attempt = useRoom(s => s.attempt);
   const [loadedRoom, setLoadedRoom] = useState<{ room: Room; module: typeof import("../environments/Desk") }>();
@@ -266,7 +283,7 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
     return () => motionPreference.removeEventListener("change", frame.request);
   }, [frame, motionPreference]);
   const keyLight = useRef<THREE.DirectionalLight>(null);
-  useLayoutEffect(() => graphics.shadows === "dynamic" ? cacheShadows(gl, scene, () => keyLight.current) : undefined, [gl, scene, graphics.shadows]);
+  useLayoutEffect(() => shadows === "dynamic" ? cacheShadows(gl, scene, () => keyLight.current) : undefined, [gl, scene, shadows]);
   useLayoutEffect(() => () => disposeModelMaterials(gl), [gl]);
   const codePrefetch = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const { drawnModel, drawnPreview, drawnFinalBodies, ready: shadersReady } = useSceneRenderer(hw.model, quality, activeBody, frame, (canvas) => {
@@ -299,7 +316,7 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
   const lidContacts = useMemo(() => createLidContacts(lidOpenStops(dims), (open, speed) => {
     hardwareFeedback(hw.model, open ? "lidOpen" : "lidClose", speed);
   }), [dims, hw.model]);
-  const backlight = useRef(0);
+  const backlight = useRef(system.backlight);
   const [volume, setVol] = useState(getVolume);
   const powerLamp = useRef(Number(system.power !== "off"));
   const [lampTween] = useState(() => new Tween(duration.short, undefined, powerLamp.current));
@@ -563,13 +580,7 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
     if (!lampTween.done(now)) frame.request();
 
     // ---- backlight: quick fade up on wake, slower fade to dark ----
-    const light = system.backlight; // 0 when off/asleep, else the brightness level
-    if (backlight.current !== light) {
-      const remaining = light - backlight.current;
-      backlight.current = Math.abs(remaining) < MOTION_EPSILON
-        ? light
-        : backlight.current + remaining * Math.min(1, dt * (remaining > 0 ? 9 : 5));
-    }
+    backlight.current = stepBacklight(backlight.current, system.backlight, dt, !!drawnModel.current && !reducedMotion);
 
     // Glide around the console to the framed pose after Focus.
     const ctl = controls.current;
@@ -635,26 +646,28 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
   return (
     <>
       <color attach="background" args={[light?.background ?? palette.background]} />
-      <hemisphereLight args={[light?.sky ?? palette.sky, light?.bounce ?? palette.ground, light?.ambient ?? 0.55]} />
-      <directionalLight
-        ref={keyLight}
-        position={[5, 16, 9]}
-        intensity={light?.intensity ?? 1.9}
-        color={light?.key ?? "#fff6ec"}
-        castShadow={graphics.shadows === "dynamic"}
-        shadow-mapSize={[2048, 2048]}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.025}
-        shadow-camera-left={-11}
-        shadow-camera-right={11}
-        shadow-camera-top={11}
-        shadow-camera-bottom={-11}
-        shadow-camera-near={2}
-        shadow-camera-far={45}
-      />
-      <directionalLight position={[-9, 7, 3]} intensity={light?.fillIntensity ?? 0.45} color={light?.fill ?? "#e8efff"} />
-      <directionalLight position={[0, 6, -12]} intensity={light?.rim ?? 0.5} />
-      <StudioEnvironment invalidate={frame.invalidate} resolution={graphics.reflections} intensity={light?.reflections} />
+      {evenLighting ? <EvenLighting /> : <>
+        <hemisphereLight args={[light?.sky ?? palette.sky, light?.bounce ?? palette.ground, light?.ambient ?? 0.55]} />
+        <directionalLight
+          ref={keyLight}
+          position={[5, 16, 9]}
+          intensity={light?.intensity ?? 1.9}
+          color={light?.key ?? "#fff6ec"}
+          castShadow={shadows === "dynamic"}
+          shadow-mapSize={[2048, 2048]}
+          shadow-bias={-0.0004}
+          shadow-normalBias={0.025}
+          shadow-camera-left={-11}
+          shadow-camera-right={11}
+          shadow-camera-top={11}
+          shadow-camera-bottom={-11}
+          shadow-camera-near={2}
+          shadow-camera-far={45}
+        />
+        <directionalLight position={[-9, 7, 3]} intensity={light?.fillIntensity ?? 0.45} color={light?.fill ?? "#e8efff"} />
+        <directionalLight position={[0, 6, -12]} intensity={light?.rim ?? 0.5} />
+        <StudioEnvironment invalidate={frame.invalidate} resolution={graphics.reflections} intensity={light?.reflections} />
+      </>}
       {RoomView ? <RoomView low={graphics.detail === "low"} anisotropy={graphics.anisotropy} floor={floor} /> : hasFloor && <Table floor={floor} palette={palette} />}
       <group ref={orientationGroup} rotation-y={initialYaw}>
         <group ref={modelGroup} position={[0, atTable, 0]}>
@@ -686,7 +699,7 @@ export function Stage({ lidOpen, onLidToggle, onFirstDraw, topTexture, bottomTex
             }} />
           <ConsoleAccessories consoleRef={modelGroup} attachment={strapAttachment} hardware={hw} dims={dims} lid={lid} tableY={TABLE_Y} motionPreference={motionPreference} />
         </group>
-        {hasFloor && graphics.shadows !== "off" && <GroundShadows dims={dims} floor={floor} palette={palette} dynamic={graphics.shadows === "dynamic"} />}
+        {hasFloor && shadows !== "off" && <GroundShadows dims={dims} floor={floor} palette={palette} dynamic={shadows === "dynamic"} />}
       </group>
       {cartridgeShelf && (
         <CartridgeShelf {...cartridgeShelf} consoleRef={modelGroup} model={hw.model} slot={cartridgeSlots.ds}

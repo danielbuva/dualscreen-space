@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flipFrom, revealFrom, spatialTarget } from "./menuGeometry";
+import { flipFrom, revealInsets, spatialTarget } from "./menuGeometry";
 
 describe("menu geometry", () => {
   it("inverts the measured layout from the current painted bounds", () => {
@@ -10,10 +10,10 @@ describe("menu geometry", () => {
   });
 
   it("starts a reveal against the edge nearest its launcher", () => {
-    expect(revealFrom(
+    expect(revealInsets(
       { left: 340, top: 20, width: 80, height: 35 },
       { left: 80, top: 100, width: 300, height: 200 },
-    )).toBe("inset(0px 0px 165px 220px round 8px)");
+    )).toEqual([0, 0, 165, 220]);
   });
 
   it("prefers a control in the same row or column and ignores the opposite direction", () => {

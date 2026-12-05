@@ -47,6 +47,14 @@ describe("cartridge insertion state", () => {
     expect(states.map(({ phase }) => phase)).toEqual(["aligning", "inserting", "held", "ejecting", "returning", "idle"]);
   });
 
+  it("allows a friction-fit cartridge to be pulled straight from the seated position", () => {
+    const seated = { phase: "inserted", cartridgeId: "advance" } as const;
+    expect(steps([{ type: "press" }, { type: "pulledClear" }], seated)).toEqual([
+      { phase: "pressing", from: "inserted", cartridgeId: "advance" },
+      { phase: "held", cartridgeId: "advance" },
+    ]);
+  });
+
   it("returns a dropped card and rejects duplicate or out-of-order events", () => {
     expect(steps([{ type: "pickUp", cartridgeId: "card-a" }, { type: "drop" }, { type: "returned" }]).at(-1)).toEqual(idle);
     expect(advanceInsertion(idle, { type: "eject" })).toBe(idle);

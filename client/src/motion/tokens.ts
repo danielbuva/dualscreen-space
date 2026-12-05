@@ -86,6 +86,17 @@ export const spring = {
   lid: { stiffness: 145, damping: 0.78 },
   /** Camera orbit/zoom glide after release. */
   camera: { stiffness: 120, damping: 1 },
+  /** Console deck and shared keys settle without overshoot from rest. */
+  menu: { stiffness: 256, damping: 1 },
+} as const;
+
+export const menuMotion = {
+  settle: 540,
+  tail: 90,
+  exit: 150,
+  enterDelay: 50,
+  enter: 280,
+  scale: 0.96,
 } as const;
 
 export type SpringConfig = { stiffness: number; damping: number };

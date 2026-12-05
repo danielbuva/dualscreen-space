@@ -1,4 +1,4 @@
-import type { CartridgeRecord, SaveRecord, StorageUsage } from "./types";
+import type { CartridgeRecord, DownloadedTitle, SaveRecord, StorageUsage } from "./types";
 
 export interface StoredRom {
   key: string;
@@ -19,6 +19,7 @@ export interface SaveHead {
 
 export interface LibraryStores {
   cartridges: CartridgeRecord;
+  downloadedTitles: DownloadedTitle;
   games: StoredRom;
   /** ArrayBuffer (WebKit cannot store Blobs in private/ephemeral IndexedDB); Blob from older builds. */
   roms: Blob | ArrayBuffer;

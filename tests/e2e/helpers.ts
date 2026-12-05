@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import type { ClientMsg, ServerMsg } from "../../shared/src";
 import { INK_AREA, type Rect } from "../../client/src/apps/picturechat/layout";
 import type { ConsoleModel } from "../../client/src/store/profile";
@@ -221,10 +221,10 @@ export async function openConsoleMenu(page: Page) {
     await branch.first().click();
     await branch.first().waitFor({ state: "detached" });
   }
-  await page.locator(".menu-model-tray .console-models").waitFor({ state: "attached" });
-  await page.locator(".menu-plate").evaluate(async (plate) => {
-    await Promise.all(plate.getAnimations().map((animation) => animation.finished.catch(() => {})));
-  });
+  // The outgoing deck's inert, aria-hidden echo shares class names until its cross-fade ends.
+  await page.locator("#side-menu .menu-model-tray .console-models").waitFor({ state: "attached" });
+  await settleConsoleMenu(page);
+  await expect(page.locator(".menu-ghost")).toHaveCount(0);
 }
 
 /** Wait for the menu's unfold or fold to finish (its masks clip hit testing while they run). */

@@ -75,7 +75,7 @@ git diff --exit-code "$APPROVED_SHA" HEAD
 git rev-parse HEAD
 ```
 
-Record the `main` SHA as `PRODUCTION_SHA`. Manually dispatch **Deploy Workers** from that revision and approve its `production` environment job. The job checks the SHA and apex TLS, uses the protected production `CONVEX_DEPLOY_KEY` to checkpoint file storage and database data in Convex, and pushes the pinned functions before deploying the Worker. Both public runtime gates remain closed for the initial production smoke. Set `PRODUCTION_ORIGIN=https://dualscreen.space` and repeat the logging verification in step 2.
+Record the `main` SHA as `PRODUCTION_SHA`. Merging the release PR into `main` starts **Deploy Workers** for that revision; approve its `production` environment job. To redeploy without a merge, dispatch it manually with the command below. The job checks the SHA and apex TLS, uses the protected production `CONVEX_DEPLOY_KEY` to checkpoint file storage and database data in Convex, and pushes the pinned functions before deploying the Worker. Both public runtime gates remain closed for the initial production smoke. Set `PRODUCTION_ORIGIN=https://dualscreen.space` and repeat the logging verification in step 2.
 
 ```sh
 gh workflow run deploy-workers.yml --ref main -f production_sha="$PRODUCTION_SHA"

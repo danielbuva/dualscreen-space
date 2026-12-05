@@ -1,7 +1,9 @@
 import { create } from "zustand";
+import { ADVANCE_SLOT_MESSAGE, cartridgeFits } from "../hardware/cartridge/platform";
 import { system } from "../os/System";
+import { useStore } from "../store/profile";
 import { getLibrary } from "./index";
-import type { CartridgeRecord, StorageUsage } from "./types";
+import type { CartridgeRecord, DownloadedTitle, StorageUsage } from "./types";
 
 /**
  * UI-facing state for the local cartridge collection and the card in the slot.
@@ -9,6 +11,7 @@ import type { CartridgeRecord, StorageUsage } from "./types";
  * inserted), but a game never auto-starts: the user launches it from the menu.
  */
 const SLOT_KEY = "pc:slot";
+let refreshVersion = 0;
 
 function savedSlot(): string | null {
   try {
@@ -27,6 +30,7 @@ function rememberSlot(id: string | null) {
 interface LibraryState {
   loaded: boolean;
   cartridges: CartridgeRecord[];
+  downloadedTitles: DownloadedTitle[];
   insertedId: string | null;
   usage: StorageUsage | null;
   error: string | null;
@@ -45,22 +49,28 @@ interface LibraryState {
 export const useLibrary = create<LibraryState>()((set, get) => ({
   loaded: false,
   cartridges: [],
+  downloadedTitles: [],
   insertedId: null,
   usage: null,
   error: null,
   saveError: null,
 
   async refresh() {
+    const version = ++refreshVersion;
     const lib = getLibrary();
     try {
-      const [cartridges, usage] = await Promise.all([lib.list(), lib.usage().catch(() => null)]);
+      const [cartridges, downloadedTitles, usage] = await Promise.all([
+        lib.list(), lib.listDownloaded(), lib.usage().catch(() => null),
+      ]);
+      if (version !== refreshVersion) return;
       cartridges.sort((a, b) => a.createdAt - b.createdAt);
-      set({ cartridges, usage, loaded: true, error: null });
+      set({ cartridges, downloadedTitles, usage, loaded: true, error: null });
       // Restore the card that was in the slot before a reload.
       const slot = savedSlot();
       if (!get().insertedId && slot && cartridges.some((c) => c.id === slot)) get().seat(slot);
       else if (slot && !cartridges.some((c) => c.id === slot)) rememberSlot(null);
     } catch (e) {
+      if (version !== refreshVersion) return;
       set({ loaded: true, error: e instanceof Error ? e.message : "Library unavailable" });
     }
   },
@@ -82,10 +92,15 @@ export const useLibrary = create<LibraryState>()((set, get) => ({
   seat(cartridgeId) {
     const c = get().cartridges.find((x) => x.id === cartridgeId);
     if (!c) return;
+    if (!cartridgeFits(c.platform, useStore.getState().hardware.model)) {
+      if (savedSlot() === c.id) rememberSlot(null);
+      set({ error: ADVANCE_SLOT_MESSAGE });
+      return;
+    }
     if (system.cartridge && system.cartridge.cartridgeId !== cartridgeId) return; // slot occupied
     system.insertCartridge({ cartridgeId: c.id, gameId: c.gameId, label: c.label });
     rememberSlot(c.id);
-    set({ insertedId: c.id });
+    set(({ error }) => ({ insertedId: c.id, error: error === ADVANCE_SLOT_MESSAGE ? null : error }));
   },
 
   async unseat() {
@@ -107,3 +122,15 @@ export const useLibrary = create<LibraryState>()((set, get) => ({
     await get().refresh();
   },
 }));
+
+useStore.subscribe(({ hardware }, previous) => {
+  if (hardware.model === previous.hardware.model) return;
+  const { cartridges, insertedId, unseat, error } = useLibrary.getState();
+  const platform = cartridges.find(({ id }) => id === insertedId)?.platform;
+  if (!cartridgeFits(platform, hardware.model)) {
+    useLibrary.setState({ error: ADVANCE_SLOT_MESSAGE });
+    void unseat();
+  } else if (error === ADVANCE_SLOT_MESSAGE) {
+    useLibrary.setState({ error: null });
+  }
+});

@@ -118,6 +118,8 @@ function setup(over: Partial<GameAppDeps> & { rom?: Uint8Array | null; save?: Ui
   };
 }
 
+/** Wait for the core to finish loading; a fixed number of ticks is too short on slow CI machines. */
+const running = (app: { state: { phase: string } }) => vi.waitFor(() => expect(app.state.phase).toBe("running"));
 const settle = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); await new Promise((r) => setTimeout(r, 0)); };
 
 describe("GameApp", () => {
@@ -149,6 +151,22 @@ describe("GameApp", () => {
     const t = setup({ cartridge: () => null });
     t.app.start(t.ctx);
     expect(t.ctx.launched).toEqual(["menu"]);
+  });
+
+  it("selects the Advance core and forwards shoulder buttons while ignoring touch", async () => {
+    const core = new FakeCore();
+    const createCore = vi.fn(async () => core);
+    const t = setup({ cartridge: () => ({ ...CARD, platform: "gba" }), createCore });
+    t.app.start(t.ctx);
+    await settle();
+    expect(t.app.state.phase).toBe("running");
+    expect(createCore).toHaveBeenCalledWith("gba");
+    t.app.button("L", true);
+    t.app.button("R", true);
+    t.app.touch({ phase: "down", x: 10, y: 20 });
+    expect(t.host.buttons).toEqual([["L", true], ["R", true]]);
+    expect(t.host.touches).toEqual([]);
+    await t.app.cartridgeRemoved();
   });
 
   it("shows a readable error when the ROM is missing", async () => {
@@ -244,7 +262,7 @@ describe("GameApp", () => {
     const pause = vi.spyOn(first.core, "pause");
     const snapshot = vi.spyOn(first.core, "flushSave");
     first.app.start(first.ctx);
-    await settle();
+    await running(first.app);
     first.core.write([2]);
     first.app.stop();
     await settle();
@@ -274,7 +292,7 @@ describe("GameApp", () => {
     });
     const { app, core, ctx } = setup({ library: async () => ({ readRom: async () => Uint8Array.of(1), readSave: async () => null, writeSave }) });
     app.start(ctx);
-    await settle();
+    await running(app);
     core.write([3]);
     app.stop();
     let settled = false;
@@ -300,7 +318,7 @@ describe("GameApp", () => {
     } as unknown as ReturnType<typeof library.getLibrary>);
     const { app, core, ctx } = setup({ library: async () => ({ readRom: async () => Uint8Array.of(1), readSave: async () => null, writeSave }) });
     app.start(ctx);
-    await settle();
+    await running(app);
     core.write([4]);
     app.stop();
     const exported = exportGameSave(CARD.gameId);
@@ -326,7 +344,7 @@ describe("GameApp", () => {
   it("retries a failed save write on the next flush", async () => {
     const t = setup({ writeFails: true });
     t.app.start(t.ctx);
-    await settle();
+    await running(t.app);
     t.core.save = new Uint8Array([3]);
     await t.app.flush();
     expect(t.app.saveError).toMatch(/out of storage/);
@@ -357,7 +375,7 @@ describe("GameApp", () => {
     const onSaveStatus = (saveError: string | null) => useLibrary.setState({ saveError });
     const first = setup({ writeFails: true, onSaveStatus });
     first.app.start(first.ctx);
-    await settle();
+    await running(first.app);
     first.core.write([1]);
     first.app.stop();
     await first.app.closed;
@@ -365,7 +383,7 @@ describe("GameApp", () => {
 
     const next = setup({ onSaveStatus });
     next.app.start(next.ctx);
-    await settle();
+    await running(next.app);
     next.core.write([2]);
     next.app.stop();
     await next.app.closed;
@@ -384,7 +402,7 @@ describe("GameApp", () => {
     const t = setup({ library: async () => ({ ...stored, readRom: async () => Uint8Array.of(1) }) });
     vi.spyOn(system, "activeApp", "get").mockReturnValue(t.app);
     t.app.start(t.ctx);
-    await settle();
+    await running(t.app);
     backend.quotaOnStore = "saves";
     t.core.write([2]);
     await t.app.flush();

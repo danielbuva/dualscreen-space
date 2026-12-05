@@ -1,9 +1,10 @@
-import { closeConsoleMenu, openConsoleMenu } from "./helpers";
+import { closeConsoleMenu, openConsoleMenu, settleConsoleMenu } from "./helpers";
 import { expect, test, type Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import type { SaveHead, StoredSave } from "../../client/src/library/backend";
 import type { GameLibrary } from "../../client/src/library/types";
+import { advanceTestRom } from "../fixtures/advance";
 
 /**
  * The authentic flow on our own homebrew test ROM (tests/fixtures/roms,
@@ -36,12 +37,16 @@ async function importAndInsert(page: Page) {
   await expect(page.getByTestId("games-card")).toHaveCount(1);
   await page.getByTestId("games-insert").click();
   await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.cartridge?.label)).toBe(LABEL);
-  await openConsoleMenu(page);
-  await page.getByTestId("games-chip").click(); // close the panel
+  await closeConsoleMenu(page);
+  await settleConsoleMenu(page);
 }
 
-/** Tap the DS card item in the system menu, as a user would. */
+/** Tap the game card item in the system menu, as a user would. */
 async function launchFromMenu(page: Page) {
+  await page.waitForFunction(() => {
+    const { system } = (window as any).__dualscreen;
+    return system.activeAppId === "menu" && !system.transitioning;
+  });
   await page.evaluate(() => {
     const s = (window as any).__dualscreen.system;
     s.touch({ phase: "down", x: 128, y: 30 });
@@ -51,6 +56,53 @@ async function launchFromMenu(page: Page) {
   // The console ignores input during the menu's fade-in, like the firmware.
   await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.transitioning)).toBe(false);
 }
+
+test("Advance cartridges fetch their core at launch and reopen offline", async ({ context, page }) => {
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(new URL(request.url()).pathname));
+  await boot(page);
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await boot(page);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await openConsoleMenu(page);
+  await page.getByTestId("console-model-dsi").click();
+  await page.getByTestId("games-chip").click();
+  await expect(page.getByTestId("games-file")).toHaveAttribute("accept", /\.nds,\.gba/);
+  await page.getByTestId("games-file").setInputFiles({
+    name: "advance.gba", mimeType: "application/octet-stream", buffer: Buffer.from(advanceTestRom()),
+  });
+  await expect(page.getByTestId("games-card")).toHaveCount(1);
+  await page.getByTestId("games-insert").click();
+  await expect(page.getByText(/Advance cartridges fit the lower slot/)).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__dualscreen.system.cartridge)).toBeNull();
+
+  await openConsoleMenu(page);
+  await page.getByTestId("console-model-lite").click();
+  await page.getByTestId("games-chip").click();
+  await page.getByTestId("games-insert").click();
+  await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.cartridge?.label)).toBe("Advance Test");
+  expect(requests.filter((path) => path.startsWith("/cores/mgba/"))).toEqual([]);
+  await closeConsoleMenu(page);
+  await launchFromMenu(page);
+  expect(requests).toContain("/cores/mgba/mgba.wasm");
+  await page.evaluate(() => (window as any).__dualscreen.system.button("L", true));
+  await expect.poll(() => page.evaluate(() => {
+    const { screens } = (window as any).__dualscreen.system;
+    const [r, g, b] = screens.top.ctx.getImageData(8, 16, 1, 1).data;
+    return r === 255 && g === 0 && b === 0;
+  })).toBe(true);
+  await page.evaluate(() => (window as any).__dualscreen.system.button("L", false));
+
+  await expect.poll(() => page.evaluate(async () => {
+    const assets = await Promise.all(["/cores/mgba/mgba.mjs", "/cores/mgba/mgba.wasm"].map((path) => caches.match(path)));
+    return assets.every(Boolean);
+  })).toBe(true);
+  await context.setOffline(true);
+  await boot(page);
+  await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.system.cartridge?.label)).toBe("Advance Test");
+  await closeConsoleMenu(page);
+  await launchFromMenu(page);
+});
 
 /** Read fixture cells straight from the console's own screen canvases. */
 async function cells(page: Page) {
@@ -188,9 +240,9 @@ test.describe("native games", () => {
     await openConsoleMenu(page);
     const games = page.getByTestId("games-chip");
     await games.press("Enter");
-    const trigger = page.getByRole("button", { name: "Controls", exact: true });
+    const trigger = page.getByRole("button", { name: "Keybinds", exact: true });
     await trigger.press("Enter");
-    const controls = page.getByRole("dialog", { name: "Controls", exact: true });
+    const controls = page.getByRole("dialog", { name: "Keybinds", exact: true });
     await expect(controls.getByRole("heading")).toBeFocused();
     await expect(controls.getByRole("button", { name: "Reset to defaults" })).toBeAttached();
     for (let i = 0; i < 5; i++) {
@@ -216,8 +268,8 @@ test.describe("native games", () => {
 
     await openConsoleMenu(page);
     const chip = page.getByTestId("games-chip");
-    const openControls = page.getByRole("button", { name: "Controls", exact: true });
-    const controls = page.getByRole("dialog", { name: "Controls" });
+    const openControls = page.getByRole("button", { name: "Keybinds", exact: true });
+    const controls = page.getByRole("dialog", { name: "Keybinds" });
     const keyA = (key: string) => controls.getByRole("button", { name: `Keyboard A, ${key}`, exact: true });
     const heldA = async () => (await cells(page)).aHeld;
 

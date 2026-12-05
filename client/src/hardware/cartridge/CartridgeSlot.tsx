@@ -1,6 +1,7 @@
 import type { Ref } from "react";
+import type { CartridgePlatform } from "../../library/types";
 import { BufferGeometry, Float32BufferAttribute, Path, Shape, ShapeGeometry, type Group, type Mesh } from "three";
-import { CARD_HEIGHT, CARD_THICKNESS, CARD_WIDTH } from "./slot";
+import { CARD_HEIGHT, CARD_THICKNESS, CARD_WIDTH, cartridgeSize } from "./slot";
 
 const noRaycast = () => null;
 const mouthWidth = CARD_WIDTH + 0.08;
@@ -46,17 +47,19 @@ function guideOutline() {
 
 const outline = guideOutline();
 
-export function CartridgeSlot({ mouthRef, guideRef, ejectRef, powered }: {
+export function CartridgeSlot({ mouthRef, guideRef, ejectRef, powered, platform }: {
   mouthRef: Ref<Group>;
   guideRef: Ref<Group>;
   ejectRef: Ref<Mesh>;
   powered: boolean;
+  platform?: CartridgePlatform;
 }) {
   const hint = powered ? "#f2b471" : "#86d9ce";
+  const { width, height, thickness } = cartridgeSize(platform);
   return (
     <>
-      <group name="Cartridge slot" ref={mouthRef}>
-        <group rotation={[-Math.PI / 2, 0, 0]}>
+      <group name={platform === "gba" ? "Advance cartridge slot" : "Cartridge slot"} ref={mouthRef}>
+        <group rotation={[-Math.PI / 2, 0, 0]} scale={[width / CARD_WIDTH, thickness / CARD_THICKNESS, 1]}>
           <mesh geometry={rim} position-z={0.003} raycast={noRaycast}>
             <meshStandardMaterial color="#333638" roughness={0.72} />
           </mesh>
@@ -65,7 +68,7 @@ export function CartridgeSlot({ mouthRef, guideRef, ejectRef, powered }: {
             <meshBasicMaterial color="#141517" />
           </mesh>
         </group>
-        <mesh ref={ejectRef} visible={false} position={[2.31, 0.28, -0.36]} rotation={[Math.PI, 0, 0]}>
+        <mesh ref={ejectRef} visible={false} position={[width / 2 + 0.56, 0.28, -0.36]} rotation={[Math.PI, 0, 0]}>
           <circleGeometry args={[0.29, 24]} />
           <meshBasicMaterial color="#41484b" />
           <mesh geometry={arrow} position-z={0.002} rotation-z={Math.PI} raycast={noRaycast}>
@@ -74,7 +77,8 @@ export function CartridgeSlot({ mouthRef, guideRef, ejectRef, powered }: {
         </mesh>
       </group>
       <group ref={guideRef} visible={false}>
-        <lineSegments geometry={outline} position-z={-0.24} raycast={noRaycast} renderOrder={2}>
+        <lineSegments geometry={outline} position-z={-thickness / 2 - 0.05} raycast={noRaycast} renderOrder={2}
+          scale={[width / CARD_WIDTH, height / CARD_HEIGHT, 1]}>
           <lineBasicMaterial color={hint} transparent opacity={0.7} depthTest={false} depthWrite={false} toneMapped={false} />
         </lineSegments>
       </group>

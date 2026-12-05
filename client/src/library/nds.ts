@@ -38,8 +38,11 @@ export async function readNdsHeader(file: Blob): Promise<HeaderResult> {
   const titlePadding = titleEnd < 0 ? [] : titleField.subarray(titleEnd);
   const gameCode = bytes.subarray(0x0c, 0x10);
   const unitCode = header.getUint8(0x12);
-  if (![0, 2, 3].includes(unitCode) || !printableAscii(title) ||
-      !titlePadding.every((byte) => byte === 0 || byte === 0x20) || !printableAscii(gameCode)) {
+  // Some early homebrew uses a PassMe loader branch in place of the title.
+  const passMe = header.getUint32(0, true) === 0xea00002e && bytes.subarray(4, 12).every((byte) => byte === 0) &&
+    header.getUint32(0x0c, true) === 0x23232323 && header.getUint32(0xac, false) === 0x50415353;
+  const validTitle = passMe || (printableAscii(title) && titlePadding.every((byte) => byte === 0 || byte === 0x20));
+  if (![0, 2, 3].includes(unitCode) || !validTitle || !printableAscii(gameCode)) {
     return { ok: false, reason: "not_nds", message: "This file does not have a recognizable .nds header." };
   }
   if (header.getUint16(0x15e, true) !== headerCrc(bytes)) {
@@ -63,5 +66,5 @@ export async function readNdsHeader(file: Blob): Promise<HeaderResult> {
       (banner !== 0 && !inRom(banner, 0x840))) {
     return { ok: false, reason: "corrupt", message: "The .nds header points to invalid game data." };
   }
-  return { ok: true, title: String.fromCharCode(...title).trim(), gameCode: String.fromCharCode(...gameCode) };
+  return { ok: true, title: passMe ? "" : String.fromCharCode(...title).trim(), gameCode: String.fromCharCode(...gameCode) };
 }

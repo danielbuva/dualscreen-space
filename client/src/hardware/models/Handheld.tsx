@@ -1,5 +1,5 @@
 import { CARD_THICKNESS, CARD_WIDTH } from "../cartridge/slot";
-import { grabLid } from "../lidGrab";
+import { grabLid, lidGripBox, LID_GRIP_PROXY } from "../lidGrab";
 import { useModelFrame } from "./modelActivity";
 import { type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -296,6 +296,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
     } = layout;
     const root = useRef<THREE.Group>(null);
     const lid = useRef<THREE.Group>(null);
+    const topLcd = useRef<THREE.Mesh>(null);
     const latest = useRef(p);
     latest.current = p;
     const follow = usePointerTracking();
@@ -436,6 +437,10 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
     });
 
     const geo = useGeometryPart(shellPart);
+    const grip = useMemo(() => lidGripBox(
+      { geometry: geo.outer, y: lip / 2, z: lidCentre - axleZ },
+      { geometry: geo.inner, y: -halfLid + lip / 2, z: lidCentre - axleZ },
+    ), [geo.outer, geo.inner]);
     const { bottomSeat } = geo;
     const deck = useGeometryPart(deckPart);
 
@@ -456,7 +461,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
 
     const topOfLcd = lidScreenZ - axleZ + (original ? DS_TOP_VISIBLE_HEIGHT : screenWidth * 0.75) / 2;
     const dragLid = (event: ThreeEvent<PointerEvent>) => grabLid(event, {
-      body: root.current, shell: lid.current, screenTop: topOfLcd,
+      shell: lid.current, screenTop: topOfLcd, lcd: topLcd.current,
     }, follow, p);
 
     const shoulders = useMemo(() => SHOULDER_IDS.map(id => shoulderCap(shoulderModel, id)), []);
@@ -618,6 +623,9 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
         )}
 
         <group ref={lid} position-z={axleZ} name="Console lid" userData={{ maxOpenAngle: maxAngle }} rotation={[-maxAngle * p.lid.current, 0, 0]} onPointerDown={dragLid}>
+          <mesh name={LID_GRIP_PROXY} visible={false} position={grip.position}>
+            <boxGeometry args={grip.size} />
+          </mesh>
           {geo.outerCollar && [-DSI_OUTER_COLLAR_X, DSI_OUTER_COLLAR_X].map(x => <mesh key={x} position-x={x} scale-x={Math.sign(x)} geometry={geo.outerCollar!} material={mats.outer} castShadow receiveShadow />)}
           <mesh {...staticTransform} geometry={geo.outer} material={!original ? [mats.outer, mats.cameraWindow!, mats.cameraOptic!, mats.cameraIndicator!, mats.dark, ...(mats.xlOuterFrame ? [mats.xlOuterFrame] : [])] : mats.lidSeam ? [mats.outer, mats.lidSeam, mats.chin] : mats.outer} position={[0, lip / 2, lidCentre - axleZ]} castShadow receiveShadow />
           <mesh {...staticTransform} geometry={geo.inner} material={mats.lidFace && mats.lidSeam && mats.lidBezelLip
@@ -645,7 +653,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
                   position={[DS_TOP_LCD_X, lidFace(DS_TOP_LCD_X, 0) + DS_TOP_BEZEL_Y, 0]} castShadow />
                 <group position={[DS_TOP_LCD_X, lidFace(DS_TOP_LCD_X, 0) + DS_TOP_LCD_Y, 0]}>
                   <mesh geometry={geo.lidGlass!} material={mats.lidLcdBorder!} position-y={-0.003} raycast={NO_RAYCAST} />
-                  <ScreenMesh texture={p.topTexture} backlight={screen.backlight} width={DS_TOP_VISIBLE_WIDTH} height={DS_TOP_VISIBLE_HEIGHT} angleLoss={screen.angleLoss} />
+                  <ScreenMesh texture={p.topTexture} meshRef={topLcd} backlight={screen.backlight} width={DS_TOP_VISIBLE_WIDTH} height={DS_TOP_VISIBLE_HEIGHT} angleLoss={screen.angleLoss} />
                   <mesh geometry={geo.lidGlass ?? undefined} material={mats.lidGlass ?? mats.glass} position={[0, 0.006, 0]} raycast={NO_RAYCAST} renderOrder={2} />
                 </group>
                 {bumperMaterial && DS_LID_BUMPERS.map(({ x, z }, i) => (
@@ -656,7 +664,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
             ) : xl ? (
               <>
                 <group position={[0, lidFace(0, 0) - XL_LCD_DROP + 0.012, 0]}>
-                  <ScreenMesh texture={p.topTexture} {...screen} />
+                  <ScreenMesh texture={p.topTexture} meshRef={topLcd} {...screen} />
                   <mesh geometry={geo.xlCoverGlass!} material={mats.touchGlass!} position-y={0.006} raycast={NO_RAYCAST} renderOrder={2} />
                 </group>
                 <mesh geometry={geo.xlEdgeInserts!} material={[mats.face, mats.xlDeckEdge!]} raycast={NO_RAYCAST} />
@@ -668,7 +676,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
                 <DsiIndicatorSymbols position={[DSI_LED.firstX + DSI_LED.spacing, 0.005, lidScreenZ - 0.768]}
                   width={3 * DSI_LED.spacing} height={0.335} symbolScale={1.28} surface={lidFace} color={luminance(inner) > 0.35 ? legend : "#c8c7c5"} />
                 <group position={[0, lidFace(0, 0) + DSI_LCD_Y, 0]}>
-                  <ScreenAssembly texture={p.topTexture} {...screen} frame={mats.touchBorder ?? mats.dark} glass={mats.touchGlass ?? mats.glass}
+                  <ScreenAssembly texture={p.topTexture} meshRef={topLcd} {...screen} frame={mats.touchBorder ?? mats.dark} glass={mats.touchGlass ?? mats.glass}
                     border={DSI_LCD_BORDER} verticalBorder={DSI_LCD_VERTICAL_BORDER} frameRadius={0.037} glassOverhang={-0.005} />
                 </group>
               </>

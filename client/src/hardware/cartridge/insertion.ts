@@ -9,7 +9,7 @@ export type InsertionState =
 
 export type InsertionEvent =
   | { type: "pickUp" | "insert"; cartridgeId: string }
-  | { type: "align" | "aligned" | "latch" | "seated" | "press" | "release" | "cancelPress"
+  | { type: "align" | "aligned" | "latch" | "seated" | "press" | "release" | "cancelPress" | "pulledClear"
     | "eject" | "extracted" | "withdraw" | "drop" | "returned" | "reset" };
 
 export function advanceInsertion(state: InsertionState, event: InsertionEvent): InsertionState {
@@ -57,7 +57,7 @@ export function advanceInsertion(state: InsertionState, event: InsertionEvent): 
     case "pressing":
       if (event.type === "cancelPress") return { phase: state.from, cartridgeId };
       if (event.type === "release") return { phase: state.from === "inserted" ? "unlatched" : "latching", cartridgeId };
-      if (event.type === "extracted" && state.from === "unlatched") return { phase: "held", cartridgeId };
+      if (event.type === "pulledClear" || (event.type === "extracted" && state.from === "unlatched")) return { phase: "held", cartridgeId };
       break;
     case "ejecting":
       if (event.type === "extracted") return { phase: "returning", cartridgeId, nextId: state.nextId };

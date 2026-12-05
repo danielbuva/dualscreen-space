@@ -25,4 +25,4 @@
 }
 .scrapbook-panel button:is(:disabled, [aria-disabled="true"]) { opacity: 0.55; cursor: default; }
 
-.side-menu .scrapbook-panel { position: static; width: 100%; max-height: none; box-shadow: none; padding: 8px 0; border: none; }
+:is(.side-menu, .menu-ghost-content) .scrapbook-panel { position: static; width: 100%; max-height: none; box-shadow: none; padding: 8px 0; border: none; }

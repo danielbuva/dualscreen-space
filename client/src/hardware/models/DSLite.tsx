@@ -1,5 +1,5 @@
 import { duration } from "../../motion/tokens";
-import { grabLid } from "../lidGrab";
+import { grabLid, lidGripBox, LID_GRIP_PROXY } from "../lidGrab";
 import { useModelFrame } from "./modelActivity";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
@@ -319,6 +319,7 @@ export function DSLite(p: ConsoleModelProps) {
   const followPointer = usePointerTracking();
   const gl = useThree((s) => s.gl);
   const lidGroup = useRef<THREE.Group>(null);
+  const topLcd = useRef<THREE.Mesh>(null);
   const root = useRef<THREE.Group>(null);
   // Latest props for long-lived pointer handlers.
   const latest = useRef(p);
@@ -340,6 +341,7 @@ export function DSLite(p: ConsoleModelProps) {
 
   // ---- geometry -----------------------------------------------------------
   const geo = useGeometryPart(liteShellPart);
+  const grip = useMemo(() => lidGripBox({ geometry: geo.lid, y: 0, z: LID_CENTRE }), [geo.lid]);
   const { knuckleL, knuckleR, ledPanel } = useGeometryPart(liteKnucklePart);
   const baseMaterials = useMemo(() => [knuckleMat, recessMat, seamMat], [knuckleMat, recessMat, seamMat]);
   const barrelMaterials = useMemo(() => [linerMat, shellMat], [linerMat, shellMat]);
@@ -400,7 +402,7 @@ export function DSLite(p: ConsoleModelProps) {
   };
 
   const onLidDown = (event: ThreeEvent<PointerEvent>) => grabLid(event, {
-    body: root.current, shell: lidGroup.current, screenTop: LITE_LCD_SEAT.z + SCREEN_H / 2,
+    shell: lidGroup.current, screenTop: LITE_LCD_SEAT.z + SCREEN_H / 2, lcd: topLcd.current,
   }, followPointer, p);
 
   useModelFrame(() => {
@@ -595,6 +597,9 @@ export function DSLite(p: ConsoleModelProps) {
 
       {/* ================= lid ================= */}
       <group ref={lidGroup} name="Console lid" userData={{ maxOpenAngle: MAX_OPEN }} onPointerDown={onLidDown}>
+        <mesh name={LID_GRIP_PROXY} visible={false} position={grip.position}>
+          <boxGeometry args={grip.size} />
+        </mesh>
         <mesh {...staticTransform} geometry={geo.lid} material={lidMaterials} position={[0, 0, LID_CENTRE]} castShadow receiveShadow />
         {/* the lid's rounded rear edge is the central hinge barrel */}
         <mesh {...staticTransform} geometry={geo.barrel} material={barrelMaterials} castShadow receiveShadow />
@@ -609,7 +614,7 @@ export function DSLite(p: ConsoleModelProps) {
           <group position={[LITE_LCD_SEAT.x, lidFace(LITE_LCD_SEAT.x, TOP_BEZEL_Z), TOP_BEZEL_Z]} rotation-y={LITE_LCD_SEAT.yaw}>
             <mesh {...staticTransform} geometry={geo.topBezel} material={lidBezelMat} raycast={NO_RAYCAST} receiveShadow />
             <group position-y={TOP_SCREEN_Y}>
-              <ScreenAssembly texture={p.topTexture} backlight={p.backlight} frame={frameMat} glass={glassMat} border={TOP_BORDER} frameRadius={TOP_FRAME_RADIUS} apertureRadius={TOP_APERTURE_RADIUS} />
+              <ScreenAssembly texture={p.topTexture} meshRef={topLcd} backlight={p.backlight} frame={frameMat} glass={glassMat} border={TOP_BORDER} frameRadius={TOP_FRAME_RADIUS} apertureRadius={TOP_APERTURE_RADIUS} />
             </group>
           </group>
           {LID_PADS.map(({ x, z, edge }, i) => (
