@@ -40,7 +40,7 @@ Until permission arrives in writing, the shipped app makes **no requests to Rexi
    - A provider built against the direct API was written and tested before this change. It is in this PR's history at commit `faff740` (`api/reximemo.ts`, `api/session.ts`) and can be adapted. Review found two fixes it needs first:
      - Recheck the `429` back-off after a queued request gets its slot, and release the slot if it is refused.
      - After a successful code exchange, rethrow cancellation of the follow-up `/me` request, so an abandoned sign-in can't navigate.
-4. **Wire it in** at the menu route: `new FlipbookApp(model, { source: new RexiMemoSource() })` in `route.ts`. With a source, Flipbook opens on browsing instead of the post. Nothing else in the screens changes.
+4. **Wire it in** in `openFlipbook` at the end of `FlipbookApp.ts`: `new FlipbookApp(model, { source: new RexiMemoSource() })`. With a source, Flipbook opens on browsing instead of the post. Nothing else in the screens changes.
 5. **Device data.** If a user key is stored, add its `localStorage` key to `client/src/device/keys.ts` and `clearSettings` in `client/src/device/erase.ts`, and describe it in the privacy page's Flipbook section.
 6. **Docs and tests.**
    - Update the privacy page (what RexiMemo and the proxy receive), the licences page (community content belongs to its creators under [RexiMemo's terms](https://reximemo.net/terms)) and this file.
@@ -57,7 +57,7 @@ Until permission arrives in writing, the shipped app makes **no requests to Rexi
 
 ```
 client/src/apps/flipbook/
-  route.ts           menu route shim (the only part in the startup bundle)
+  route.ts           one-line menu registration (with icon.ts, all Flipbook has in the startup bundle)
   icon.ts            original menu icon
   FlipbookApp.ts     App + page stack, transitions, focus, input, controls mirror, teardown
   api/types.ts       domain types, the FlipbookSource provider interface, failure kinds
@@ -87,7 +87,7 @@ shared/src/studioInterest.ts   request and response contract for the count
 
 ## Performance
 
-- Nothing loads until the icon is opened. The menu shim is about 0.7 KB Brotli.
+- Nothing loads until the icon is opened. In the startup bundle Flipbook is only its menu icon and slots, a one-line route on the shared lazy-route shim (`os/lazyRoute.ts`, also used by Shop), and the Studio key that device erase clears: about 400 B compressed.
 - `FlipbookApp` (18.3 KB Brotli) loads on open.
 - The flipnote.js decoder (5.7 KB Brotli) is a separate lazy chunk. It loads only when an animation plays, which needs a provider, so it never loads in today's build.
 - Both chunks have written budgets in `docs/benchmarks/download-baseline.json`.
