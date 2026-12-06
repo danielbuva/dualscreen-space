@@ -534,9 +534,9 @@
       "reason": "The Accessories dialog keeps the keyboard stylus entry. The branded builds change shared import references. The private and opt-in public builds set the gzip cap."
     },
     "first-view/flat": {
-      "br": 131753,
+      "br": 131900,
       "gzip": 154464,
-      "reason": "The first view includes the revised menu deck, Shop launch routes, cartridge format checks for restored slots and PictureChat's continuous drawing sound and action cues. The largest integrated build with public rooms, feedback and analytics measured 153,696 B gzip in CI (Brotli within its cap), with 0.5% headroom."
+      "reason": "The first view includes the revised menu deck, Shop launch routes, cartridge format checks for restored slots and PictureChat's continuous drawing sound and action cues. The largest integrated build with public rooms, feedback and analytics measured 153,696 B gzip in CI (Brotli within its cap), with 0.5% headroom. Flipbook's menu entry adds about 366 B Brotli that the menu needs to draw and open it: its icon, its Lite and Camera menu slots, a one-line registration on the lazy route shared with Shop, and the Studio key that device erase clears. Its app and decoder are lazy chunks. The public-rooms build measured 131,780 B Brotli in CI; the Brotli cap leaves 120 B over that."
     },
     "lazy/src/diagnostics/report.ts": {
       "br": 1160,
