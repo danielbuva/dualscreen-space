@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PpmParser } from "flipnote.js/PpmParser";
 import { FlipbookApp } from "../../../client/src/apps/flipbook/FlipbookApp";
 import type { Page } from "../../../client/src/apps/flipbook/host";
-import type { AppContext } from "../../../client/src/os/types";
+import { ScreenChange, type AppContext } from "../../../client/src/os/types";
 import { encodePpm, PPM_W, tone } from "../../fixtures/flipbook/ppm";
 import { createFixtureSource, FIXTURE_SIGN_IN_CODE, fixtureFrames, normalizeFixtureCode } from "../../fixtures/flipbook/source";
 
@@ -113,6 +113,31 @@ describe("Flipbook without a community provider", () => {
     expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).toEqual(["/api/studio-interest"]);
     await run(app, "back");
     expect(page(app).constructor.name).toBe("ComingSoonPage");
+    app.stop();
+  });
+
+  it("doesn't repaint Studio's touch screen every frame while a request is pending", async () => {
+    // The big count is drawn through a scratch canvas.
+    vi.stubGlobal("document", { createElement: () => ({ getContext: () => canvas() }) });
+    const pending = () => new Promise<Response>(() => {});
+    vi.mocked(fetch).mockImplementation(pending);
+    const { app } = open();
+    await run(app, "studio");
+    // Before the first count, only the "Counting…" riffle moves: about every 120 ms.
+    let repaints = 0;
+    for (let frame = 0; frame < 60; frame++) if (app.frame(1 / 60, 0) & ScreenChange.Bottom) repaints++;
+    expect(repaints).toBeGreaterThan(4);
+    expect(repaints).toBeLessThan(12);
+
+    vi.mocked(fetch).mockImplementationOnce(async () => Response.json({ count: 3, interested: false }));
+    await run(app, "back");
+    await run(app, "studio");
+    expect(labels(app)).toContain("I'd like to make Flipbooks!");
+    // A vote in flight draws nothing new after it starts.
+    await run(app, "interest");
+    let waiting = 0;
+    for (let frame = 0; frame < 60; frame++) if (app.frame(1 / 60, 0) & ScreenChange.Bottom) waiting++;
+    expect(waiting).toBe(0);
     app.stop();
   });
 });

@@ -39,6 +39,7 @@ export class StudioPage implements Page {
   #busy = false;
   #controller = new AbortController();
   #shown = 0;
+  #counting = -1;
   #flip = new Tween(duration.short, ease.out, 1);
   #previous?: number;
 
@@ -111,7 +112,12 @@ export class StudioPage implements Page {
     const pose = prefersReducedMotion() ? 0 : Math.floor(this.#host.time / 400) % POSES.length;
     const changed = pose !== this.#shown;
     this.#shown = pose;
-    return { top: changed, bottom: riffling || this.#busy };
+    // Waiting on a request draws nothing new, except the "Counting…" riffle
+    // before the first count, which moves every 120 ms.
+    const counting = !this.#state && !this.#error ? Math.floor(this.#host.time / 120) : -1;
+    const step = counting !== this.#counting;
+    this.#counting = counting;
+    return { top: changed, bottom: riffling || step };
   }
 
   status() {

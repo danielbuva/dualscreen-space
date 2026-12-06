@@ -46,6 +46,8 @@ export function flipbookControls(onToggle: () => void, onText: (value: string) =
   const syncVisibility = () => { details.hidden = !system.awake || system.shuttingDownNow; };
   const unsubscribe = system.subscribe(syncVisibility);
   syncVisibility();
+  const runs = new Map<string, () => void>();
+  let shown = "";
 
   return {
     get open() { return details.open; },
@@ -66,6 +68,13 @@ export function flipbookControls(onToggle: () => void, onText: (value: string) =
         field.setAttribute("aria-label", text.label);
         if (document.activeElement !== field) field.value = text.value;
       }
+      // Buttons always run the latest control, and are rebuilt only when what they
+      // show changes, so a repaint can't remove a button between press and release.
+      runs.clear();
+      for (const control of controls) runs.set(control.id, control.run);
+      const shape = JSON.stringify(controls.map(({ id, label, current, disabled, group }) => [id, label, current, disabled, group]));
+      if (shape === shown) return;
+      shown = shape;
       const buttons = new Map<string, HTMLButtonElement>();
       const groups = new Map<string, HTMLElement>();
       actions.replaceChildren();
@@ -76,7 +85,7 @@ export function flipbookControls(onToggle: () => void, onText: (value: string) =
         button.dataset.action = control.id;
         button.disabled = !!control.disabled;
         if (control.current !== undefined) button.setAttribute("aria-pressed", String(control.current));
-        button.addEventListener("click", () => control.run());
+        button.addEventListener("click", () => runs.get(control.id)?.());
         buttons.set(control.id, button);
         let group = control.group ? groups.get(control.group) : actions;
         if (!group && control.group) {
