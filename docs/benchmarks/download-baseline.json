@@ -525,8 +525,8 @@
     },
     "feature/offline-shell": {
       "br": 159203,
-      "gzip": 184646,
-      "reason": "The offline shell includes the revised menu deck, Shop launch routes and Advance cartridge recognition. The largest integrated build with public rooms, feedback and analytics measured 157,859 B Brotli and 183,332 B gzip, with 0.5% headroom. The Advance emulator downloads at game launch."
+      "gzip": 185100,
+      "reason": "The offline shell includes the revised menu deck, Shop launch routes and Advance cartridge recognition. The largest integrated build with public rooms, feedback and analytics measured 157,859 B Brotli and 183,332 B gzip, with 0.5% headroom. The Advance emulator downloads at game launch. Flipbook's menu entry adds about 380 B gzip that must be in the shell to draw and open it offline: its icon, the menu slots, a one-line lazy route (shared with Shop) and the Studio key that device erase clears. Its app is a lazy chunk."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1752,

@@ -11,10 +11,11 @@ export interface LoadingLook {
   name: string;
   /** Top-screen heading, when it differs from the name. */
   title?: string;
-  top: string;
-  bottom: string;
-  ink: string;
-  edge: string;
+  /** Colours; a warm paper card when left out. */
+  top?: string;
+  bottom?: string;
+  ink?: string;
+  edge?: string;
 }
 
 /**
@@ -22,7 +23,9 @@ export interface LoadingLook {
  * is in the startup bundle; it shows a short loading card with a Back button
  * until the app's chunk arrives, then hands every call to the app.
  */
-export function registerLazyRoute(id: string, load: (model: ConsoleModel) => Promise<App>, look: LoadingLook) {
+export function registerLazyRoute(id: string, load: (model: ConsoleModel) => Promise<App>, {
+  name, title = name, top: topColor = "#fffaf0", bottom: bottomColor = topColor, ink = "#40302a", edge = "#c9a982",
+}: LoadingLook) {
   if (system.hasApp(id)) return;
   system.register(id, (model) => {
     let app: App | undefined;
@@ -46,12 +49,12 @@ export function registerLazyRoute(id: string, load: (model: ConsoleModel) => Pro
         if (!dirty) return false;
         dirty = false;
         const { top, bottom } = system.screens;
-        top.clear(look.top);
-        bottom.clear(look.bottom);
-        drawText(top.ctx, look.title ?? look.name, 16, 18, look.ink);
-        drawText(bottom.ctx, failed ? `${look.name} couldn't load. Try again.` : `Opening ${look.name}…`, 16, 84, look.ink);
-        panel(bottom.ctx, BACK.x, BACK.y, BACK.w, BACK.h, 6, "#ffffff", look.edge);
-        drawText(bottom.ctx, "Back", BACK.x + 16, BACK.y + 5, look.ink);
+        top.clear(topColor);
+        bottom.clear(bottomColor);
+        drawText(top.ctx, title, 16, 18, ink);
+        drawText(bottom.ctx, failed ? `${name} couldn't load. Try again.` : `Opening ${name}…`, 16, 84, ink);
+        panel(bottom.ctx, BACK.x, BACK.y, BACK.w, BACK.h, 6, "#ffffff", edge);
+        drawText(bottom.ctx, "Back", BACK.x + 16, BACK.y + 5, ink);
         return ScreenChange.Both;
       },
       touch(e) {
