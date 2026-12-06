@@ -251,7 +251,7 @@ test("PictureChat draws with one continuous sound and plays distinct action and 
     const tool = center(TOOLS.find((t) => t.id === id)!.r);
     await tap(ami, tool.x, tool.y);
   }
-  await expect.poll(() => sounds(ami)).toEqual(["toolThick", "toolThin", "toolRainbow", "toolPen"]);
+  await expect.poll(() => sounds(ami)).toEqual(["toolThick", "toolThin", "toolPen", "toolRainbow"]);
 
   // Closing the lid mid-stroke silences the voice.
   await ami.mouse.move(...at(20, 40));

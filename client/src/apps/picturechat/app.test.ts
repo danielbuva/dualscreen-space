@@ -107,11 +107,35 @@ it("follows each stroke with one continuous drawing sound and gives tools their 
       { tool: "eraser", moves: [10, 10], ends: 1 },
     ]);
     expect(sound.mock.calls).toEqual([
-      ["enter"], ["pen"], ["toolEraser"], ["erase"], ["toolThick"], ["toolRainbow"], ["toolPen"], ["clear"],
+      ["enter"], ["pen"], ["toolEraser"], ["erase"], ["toolThick"], ["toolPen"], ["toolRainbow"], ["clear"],
     ]);
   } finally {
     app.stop();
     clock.mockRestore();
+  }
+});
+
+it("keeps the pencil's ink when returning from the eraser", () => {
+  const app = new PictureChatApp();
+  const ink = () => app.drawingTool.rainbow;
+  try {
+    app.start({ sound: vi.fn() } as unknown as AppContext);
+    emit({ t: "joined", room: 0, members: [] });
+    expect(ink()).toBe(false);
+    app.chatControls("eraser");
+    app.chatControls("pen");
+    expect(app.drawingTool).toMatchObject({ tool: "pen", rainbow: false });
+
+    app.chatControls("pen");
+    expect(ink()).toBe(true);
+    app.chatControls("eraser");
+    app.chatControls("pen");
+    expect(app.drawingTool).toMatchObject({ tool: "pen", rainbow: true });
+
+    app.chatControls("pen");
+    expect(ink()).toBe(false);
+  } finally {
+    app.stop();
   }
 });
 
