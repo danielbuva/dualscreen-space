@@ -58,6 +58,9 @@ test("clicking the backdrop dismisses page dialogs and Games", async ({ page, ba
 });
 
 test("tapping outside dismisses page dialogs and Games on a phone viewport", async ({ browser, browserName, baseURL }) => {
+  // The 3D startup scene alone may take up to 40 s on CI's software renderer, then every panel is
+  // opened and dismissed in a fresh phone context: give the test room beyond the 45 s default.
+  test.slow();
   const context = await browser.newContext(browserName === "webkit" ? devices["iPhone 15"] : devices["Pixel 7"]);
   try {
     await checkPanels(await context.newPage(), baseURL!, true);
