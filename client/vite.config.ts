@@ -242,7 +242,7 @@ export default defineConfig({
   plugins: [packScreenFont(), react(), bakeConsoleGeometry(), cloudflareAssets(), precompress(), emuDevRoutes(), checkProductionDistribution()],
   server: {
     port: 5173,
-    proxy: { "/ws": { target: "ws://localhost:8787", ws: true }, "/health": "http://localhost:8787", "/api/feedback": "http://localhost:8787" },
+    proxy: { "/ws": { target: "ws://localhost:8787", ws: true }, "/health": "http://localhost:8787", "/api/feedback": "http://localhost:8787", "/api/studio-interest": "http://localhost:8787" },
   },
   worker: { format: "es" },
   build: { target: "es2022", chunkSizeWarningLimit: 1500 },

@@ -76,8 +76,8 @@ it("selects the same DSi slot from separately delivered and batched pointer samp
   };
   expect(select([0, 50, 100, 110])).toEqual(["settings"]);
   expect(select([0, 100, 100, 110])).toEqual(["settings"]);
-  // A fast move still flicks if the release sample is fresh and snaps in place if it is stale.
-  expect(select([0, 10, 20, 30], [0, 10, 20, 30])).toEqual([]);
+  // A fast move still flicks (past Shop to Flipbook) if the release sample is fresh and snaps in place if it is stale.
+  expect(select([0, 10, 20, 30], [0, 10, 20, 30])).toEqual(["flipbook"]);
   expect(select([0, 10, 20, 30], [0, 10, 20, 150])).toEqual(["settings"]);
 });
 
@@ -120,7 +120,7 @@ it("updates the carousel when a title installs and reaches software beyond the i
   });
   expect(app.frame(0)).toBe(ScreenChange.Both);
   expect(app.menuSelection()).toBe("shop");
-  for (let i = 0; i < 20; i++) app.button("RIGHT", true);
+  for (let i = 0; i < 21; i++) app.button("RIGHT", true);
   expect(app.menuSelection()).toBe("downloaded:game-19");
   app.button("A", true);
   expect(ctx.transition).toHaveBeenCalledWith("game");

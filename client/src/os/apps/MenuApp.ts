@@ -6,6 +6,8 @@ import { useStore, type ConsoleModel } from "../../store/profile";
 import { system } from "../System";
 import { prepareDownloadedLaunch, registerShopRoutes } from "../../apps/shop/routes";
 import { shopIcon, SHOP_COLOR } from "../../apps/shop/icon";
+import { flipbookIcon, FLIPBOOK_COLOR, FLIPBOOK_NAME } from "../../apps/flipbook/icon";
+import { registerFlipbookRoute } from "../../apps/flipbook/route";
 import { duration, Tween } from "../../motion/tokens";
 import { DSiMenuApp } from "./DSiMenuApp";
 import { pad2 } from "../time";
@@ -41,7 +43,7 @@ import {
  * nothing pretends to be software we do not have.
  */
 
-type ItemId = "card" | "picturechat" | "download" | "gba" | "brightness" | "settings" | "alarm" | "shop";
+type ItemId = "card" | "picturechat" | "download" | "gba" | "brightness" | "settings" | "alarm" | "shop" | "flipbook";
 
 interface Item {
   id: ItemId;
@@ -57,6 +59,7 @@ const ITEMS: Item[] = [
   { id: "settings", rect: { x: 117, y: 167, w: 22, h: 22 } },
   { id: "alarm", rect: { x: 226, y: 167, w: 22, h: 22 } },
   { id: "shop", rect: { x: 154, y: 167, w: 58, h: 22 } },
+  { id: "flipbook", rect: { x: 36, y: 167, w: 75, h: 22 } },
 ];
 const ITEM_RECTS = ITEMS.map((item) => item.rect);
 
@@ -66,6 +69,7 @@ const LAUNCH: Partial<Record<ItemId, string>> = {
   settings: "settings",
   alarm: "alarm",
   shop: "shop",
+  flipbook: "flipbook",
 };
 
 /** Selection persists across visits, like the firmware remembering the cursor. */
@@ -261,6 +265,10 @@ export class MenuApp implements App {
         shopIcon(b, r.x + 5, r.y + 2, SHOP_COLOR);
         drawText(b, "Shop", r.x + 29, r.y + 5, INK);
         break;
+      case "flipbook":
+        flipbookIcon(b, r.x + 4, r.y + 2, FLIPBOOK_COLOR);
+        drawText(b, FLIPBOOK_NAME, r.x + 26, r.y + 5, INK);
+        break;
     }
   }
 
@@ -346,5 +354,6 @@ export class MenuApp implements App {
 /** Resolve the current model on each launch of the shared menu route. */
 export function createSystemMenu(model: ConsoleModel = useStore.getState().hardware.model): App {
   registerShopRoutes();
+  registerFlipbookRoute();
   return isDSiModel(model) ? new DSiMenuApp() : new MenuApp();
 }

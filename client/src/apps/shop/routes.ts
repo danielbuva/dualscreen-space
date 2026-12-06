@@ -3,53 +3,14 @@ import { getLibrary, type DownloadedTitle } from "../../library";
 import { useLibrary } from "../../library/useLibrary";
 import { system } from "../../os/System";
 import { getVolume, onVolume } from "../../os/sound";
-import { ScreenChange, type App } from "../../os/types";
-import { drawText } from "../../screens/font";
-import { panel } from "../../os/ui/draw";
-import { inRect } from "../../os/ui/nav";
-
-const BACK = { x: 12, y: 158, w: 56, h: 24 };
+import type { App } from "../../os/types";
+import { registerLazyRoute } from "../../os/lazyRoute";
 
 /** Keep the normal game route for the renderer, save status and backup restore guard. */
 export function registerShopRoutes() {
   if (system.hasApp("shop")) return;
-  system.register("shop", (model) => {
-    let app: App | undefined;
-    let stopped = false;
-    let failed = false;
-    let dirty = true;
-    let pressed = false;
-    return {
-      id: "shop",
-      start(ctx) {
-        void import("./ShopApp").then(({ ShopApp }) => {
-          if (stopped) return;
-          app = new ShopApp(model);
-          app.start(ctx);
-        }, () => { failed = true; dirty = true; });
-      },
-      stop() { stopped = true; app?.stop(); },
-      setModel(next) { model = next; app?.setModel?.(next); },
-      frame(dt, now) {
-        if (app) return app.frame(dt, now);
-        if (!dirty) return false;
-        dirty = false;
-        drawLoading(failed);
-        return ScreenChange.Both;
-      },
-      touch(e) {
-        if (app) return app.touch(e);
-        const inside = inRect(BACK, e.x, e.y);
-        if (e.phase === "down") pressed = inside;
-        else if (e.phase === "up" && pressed && inside) system.transition("menu");
-        else if (e.phase === "cancel" || !inside) pressed = false;
-      },
-      cancelTouch() { pressed = false; app?.cancelTouch?.(); },
-      button(b, down) {
-        if (app) app.button(b, down);
-        else if (down && b === "B") system.transition("menu");
-      },
-    };
+  registerLazyRoute("shop", (model) => import("./ShopApp").then(({ ShopApp }) => new ShopApp(model)), {
+    name: "Shop", title: "DualScreen Shop", top: "#e7f7f0", bottom: "#f5fcf7", ink: "#174f4c", edge: "#649c8e",
   });
   system.register("game", () => {
     const title = pending?.title;
@@ -59,16 +20,6 @@ export function registerShopRoutes() {
   system.subscribe(() => {
     if (system.activeAppId !== "menu") pending = undefined;
   });
-}
-
-function drawLoading(failed: boolean) {
-  const { top, bottom } = system.screens;
-  top.clear("#e7f7f0");
-  bottom.clear("#f5fcf7");
-  drawText(top.ctx, "DualScreen Shop", 16, 18, "#174f4c");
-  drawText(bottom.ctx, failed ? "Shop couldn't load. Try again." : "Opening Shop…", 16, 84, "#174f4c");
-  panel(bottom.ctx, BACK.x, BACK.y, BACK.w, BACK.h, 6, "#ffffff", "#649c8e");
-  drawText(bottom.ctx, "Back", BACK.x + 16, BACK.y + 5, "#174f4c");
 }
 
 let pending: { owner: App; title: DownloadedTitle } | undefined;
