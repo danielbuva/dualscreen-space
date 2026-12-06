@@ -165,7 +165,7 @@ test("Flipbook browses, plays, signs in and joins in through the RexiMemo API", 
   await expect(button(panel, "Me")).toBeVisible();
 });
 
-test("Flipbook opens from the DSi-style menu and counts Studio interest once per browser", async ({ page }) => {
+test("Flipbook opens from the Camera carousel and counts Studio interest once per browser", async ({ page }) => {
   await serveFixture(page);
   await boot(page, "dsi");
   await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.app?.menuSelection?.())).toBe("picturechat");

@@ -2,7 +2,7 @@
 
 Flipbook is a native console app for watching and joining in with community flip-book animations from [RexiMemo](https://reximemo.net/), through its official API ([docs](https://reximemo.net/api/docs)). Open **Flipbook** from the home menu on any model: it sits beside **Shop** on the DualScreen and Lite menus and after **Shop** in the Camera carousel.
 
-The top screen is the stage: the animation, a creator's profile, a comment, or a preview of the focused item. The touch screen is the notepad you work from: tabs, thumbnails, the player's transport and the community actions. The d-pad moves focus, **A** selects, **B** goes back, **L/R** turn pages (or step frames while paused), **START** plays and pauses, **X** shows a flipnote's details and **Y** erases while typing. The **Flipbook controls** disclosure mirrors every screen as named browser controls with a status line and a text field for search, comments and login codes.
+RexiMemo calls its posts *flipnotes*. Inside the console they are called flipbooks, and the code keeps the API's names. The top screen is the stage: the animation, a creator's profile, a comment, or a preview of the focused item. The touch screen is the notepad you work from: tabs, thumbnails, the player's transport and the community actions. The d-pad moves focus, **A** selects, **B** goes back, **L/R** turn pages (or step frames while paused), **START** plays and pauses, **X** shows an animation's details and **Y** erases while typing. The **Flipbook controls** disclosure mirrors every screen as named browser controls with a status line and a text field for search, comments and login codes.
 
 ## What it does
 
@@ -10,9 +10,9 @@ The top screen is the stage: the animation, a creator's profile, a comment, or a
 | --- | --- |
 | Browse | **New**, **Popular** and **Hot** lists and **Channels**, six thumbnails a page, with the next page prefetched. |
 | Play | The real `.ppm` file plays at its own frame rate with its background music and sound effects, honouring its loop flag. Pause, scrub, back to the first frame, loop on or off, details with an attribution link. The audio clock drives the frames while sound plays. |
-| Creators | Profile with avatar, counts and bio. Their flipnotes and favourites. Follow and unfollow. |
-| Comments | Read text and drawn comments. Write a text comment when signed in and the flipnote allows it. |
-| Search | One query searches flipnotes, creators and channels, shown as three tabs from one request. |
+| Creators | Profile with avatar, counts and bio. Their flipbooks and favourites. Follow and unfollow. |
+| Comments | Read text and drawn comments. Write a text comment when signed in and the creator allows it. |
+| Search | One query searches flipbooks, creators and channels, shown as three tabs from one request. |
 | Stars and favourites | Give a yellow star. Add or remove a favourite. Both update at once and roll back if RexiMemo refuses. |
 | Sign-in | Get a one-time login code on RexiMemo's API settings page and type it in. The code is exchanged for an access key that expires on RexiMemo's schedule. Two-step sign-out. |
 | Studio | An interest check for drawing flipbooks in the console. It shows the real number of browsers that said yes. |
@@ -40,7 +40,7 @@ shared/src/studioInterest.ts   request and response contract for the count
 
 Screens depend only on the `FlipbookSource` interface in `api/types.ts`: domain objects (`FlipnoteSummary`, `Creator`, `Comment`, …), a `FlipbookError` with a small set of failure kinds (`offline`, `unreachable`, `signin`, `expired`, `forbidden`, `missing`, `rate`, `invalid`, `server`) and a `Capabilities` record. `RexiMemoSource` is the only implementation. It reads every response field defensively, because the API documents its endpoints but not its response shapes. It never stores RexiMemo content, sends `credentials: "omit"`, `referrerPolicy: "no-referrer"` and `cache: "no-store"`, refuses redirects, runs at most four requests at once, and stops sending after a `429` for the `Retry-After` time (30 s if absent). To connect RexiMemo differently later (another origin, a proxy RexiMemo approves, a shared read key), change `api/origin.ts` and the adapter's constructor options. The screens and player stay as they are.
 
-The Studio count is a separate Worker route, `GET`/`POST /api/studio-interest`, backed by one SQLite Durable Object. The browser makes a random 128-bit token only when you say yes and sends it in a header. The object stores its SHA-256 digest, so one browser counts once and can withdraw. New votes are limited to six per network per day, keyed by a digest with a daily random salt that is deleted the next day. Writes need the site's own `Origin`, JSON bodies of at most 64 bytes, and pass the Worker's per-address rate limit. The number shown is always the stored count.
+The Studio count is a separate Worker route, `GET`/`POST /api/studio-interest`, backed by one SQLite Durable Object. The browser makes a random 128-bit token only when you say yes and sends it in a header. The object stores its SHA-256 digest, so one browser counts once and can withdraw. New votes are limited to six per network per day, keyed by a digest with a daily random salt that is deleted the next day. Taking a vote back the same day frees its slot. Writes need the site's own `Origin`, JSON bodies of at most 64 bytes, and pass the Worker's per-address rate limit. The number shown is always the stored count.
 
 ## RexiMemo API limits found
 
@@ -54,7 +54,7 @@ The Studio count is a separate Worker route, `GET`/`POST /api/studio-interest`, 
 ## Not implemented
 
 - Notifications list (the unread count from `/me` is read but not shown as a list).
-- Uploading or drawing flipnotes. **Studio** only measures interest, and its link opens RexiMemo for posting.
+- Uploading or drawing flipbooks. **Studio** only measures interest, and its link opens RexiMemo for posting.
 - Drawn (memo) comments can be read, not written.
 - Following lists, channel subscriptions and other endpoints the v1 docs don't list.
 - A proxy or shared key, pending RexiMemo's answer.

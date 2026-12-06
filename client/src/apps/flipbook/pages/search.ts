@@ -45,13 +45,13 @@ export class SearchPage implements Page {
       return { items, page: 1, hasMore: false };
     };
     this.#flipnotes = new Collection<FlipnoteSummary>({
-      id: "flipnote", layout: "grid", noun: "flipnotes",
+      id: "flipnote", layout: "grid", noun: "flipbooks",
       load: once((results) => results.flipnotes),
       key: (item) => item.id,
       label: (item) => `${item.title || "Untitled"} by ${item.creator.name}`,
       open: (item) => this.#host.push(new FlipnotePage(item)),
       thumbnail: (item) => (signal) => this.#host.source.thumbnail(item.id, signal),
-      empty: { title: "No flipnotes found", body: `Nothing matched "${query}". Try other words.` },
+      empty: { title: "No flipbooks found", body: `Nothing matched "${query}". Try other words.` },
     });
     this.#creators = new Collection<CreatorRef>({
       id: "creator", layout: "rows", noun: "creators",
@@ -116,7 +116,7 @@ export class SearchPage implements Page {
     const host = this.#host;
     const collection = this.#collection as Collection<unknown>;
     const tabs = tabControls([
-      { id: "tab-flipnotes", label: `Flipnotes${this.#count(this.#flipnotes as Collection<unknown>)}`, run: () => this.#setTab("flipnotes") },
+      { id: "tab-flipnotes", label: `Flipbooks${this.#count(this.#flipnotes as Collection<unknown>)}`, run: () => this.#setTab("flipnotes") },
       { id: "tab-creators", label: `Creators${this.#count(this.#creators as Collection<unknown>)}`, run: () => this.#setTab("creators") },
       { id: "tab-channels", label: `Channels${this.#count(this.#channels as Collection<unknown>)}`, run: () => this.#setTab("channels") },
     ], `tab-${this.#tab}`);
@@ -150,9 +150,13 @@ export class SearchPage implements Page {
     return c.loading || c.revealing() ? { top: true, bottom: true } : undefined;
   }
 
+  #noun() {
+    return this.#tab === "flipnotes" ? "flipbooks" : this.#tab;
+  }
+
   status() {
     const c = this.#collection as Collection<unknown>;
-    if (c.error) return failureSentence(c.error, this.#tab, this.#host.source.name);
+    if (c.error) return failureSentence(c.error, this.#noun(), this.#host.source.name);
     return c.loading ? "Searching" : `${c.items.length} results`;
   }
 
@@ -178,7 +182,7 @@ export class SearchPage implements Page {
 
   drawBottom(c: CanvasRenderingContext2D) {
     paper(c);
-    drawCollectionState(c, this.#host, this.#collection as Collection<unknown>, this.#tab);
+    drawCollectionState(c, this.#host, this.#collection as Collection<unknown>, this.#noun());
   }
 }
 
@@ -186,8 +190,8 @@ export class SearchPage implements Page {
 export function searchPage(initial = ""): TextEntryPage {
   return new TextEntryPage({
     title: "Search",
-    label: "Search flipnotes, creators and channels",
-    hint: "Find flipnotes, creators and channels by name.",
+    label: "Search flipbooks, creators and channels",
+    hint: "Find flipbooks, creators and channels by name.",
     initial,
     maxLength: SEARCH_MAX,
     confirm: "Search",

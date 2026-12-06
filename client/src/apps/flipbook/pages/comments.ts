@@ -42,7 +42,7 @@ export class CommentsPage implements Page {
       },
       empty: enabled
         ? { title: "No comments yet", body: "Be the first to say something nice." }
-        : { title: "Comments are off", body: "The creator turned comments off for this flipnote." },
+        : { title: "Comments are off", body: "The creator turned comments off for this flipbook." },
     });
   }
 
@@ -80,7 +80,7 @@ export class CommentsPage implements Page {
     }
     host.push(new TextEntryPage({
       title: "Write a comment",
-      label: `Comment on ${this.#flipnote.title || "this flipnote"}`,
+      label: `Comment on ${this.#flipnote.title || "this flipbook"}`,
       hint: `Your comment appears under your ${host.source.name} name. Be kind.`,
       maxLength: COMMENT_MAX,
       confirm: "Post",
@@ -144,7 +144,7 @@ export class CommentsPage implements Page {
     const comment = this.#collection.focused;
     if (!comment) {
       noteCard(c, { x: 32, y: 52, w: 192, h: 96 }, {
-        title: this.#flipnote.title || "Untitled", body: `Comments on this flipnote by ${this.#flipnote.creator.name}.`,
+        title: this.#flipnote.title || "Untitled", body: `Comments on this flipbook by ${this.#flipnote.creator.name}.`,
       }, "empty");
       return;
     }

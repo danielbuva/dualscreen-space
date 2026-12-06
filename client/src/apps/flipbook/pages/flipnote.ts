@@ -149,7 +149,7 @@ export class FlipnotePage implements Page {
       if (needsSignIn(failure)) {
         this.#say("Your sign-in ended. Sign in again.");
       } else {
-        this.#say(failureNotice(failure, "this flipnote", this.#host.source.name).body);
+        this.#say(failureNotice(failure, "this flipbook", this.#host.source.name).body);
       }
     } finally {
       this.#busy.delete(key);
@@ -326,7 +326,7 @@ export class FlipnotePage implements Page {
 
   status() {
     if (this.#toast) return this.#toast.text;
-    if (this.#fileError) return this.#fileError === "format" ? "This file can't be played." : failureSentence(this.#fileError, "this flipnote", this.#host.source.name);
+    if (this.#fileError) return this.#fileError === "format" ? "This file can't be played." : failureSentence(this.#fileError, "this flipbook", this.#host.source.name);
     if (!this.#player) return "Loading";
     return this.#player.playing ? "Playing" : `Paused, frame ${this.#player.frame + 1} of ${this.#player.frameCount}`;
   }
@@ -348,7 +348,7 @@ export class FlipnotePage implements Page {
     if (this.#fileError) {
       const notice = this.#fileError === "format"
         ? { title: "Can't play this file", body: "The animation file isn't in a format Flipbook can play." }
-        : failureNotice(this.#fileError, "this flipnote", this.#host.source.name);
+        : failureNotice(this.#fileError, "this flipbook", this.#host.source.name);
       noteCard(c, { x: 24, y: 40, w: 208, h: 100 }, notice, this.#fileError !== "format" && needsSignIn(this.#fileError) ? "lock" : "torn");
       return;
     }

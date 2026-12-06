@@ -123,7 +123,7 @@ export class AccountPage implements Page {
     const me = account?.id ? { id: account.id, name: account.name } : undefined;
     const confirming = host.time <= this.#confirmUntil;
     return [
-      { id: "mine", label: "My flipnotes and favourites", short: "My flipnotes", rect: { x: 24, y: 50, w: 208, h: 26 }, disabled: !me, run: () => me && host.push(new CreatorPage(me)) },
+      { id: "mine", label: "My flipbooks and favourites", short: "My flipbooks", rect: { x: 24, y: 50, w: 208, h: 26 }, disabled: !me, run: () => me && host.push(new CreatorPage(me)) },
       { id: "site", label: `Open ${source.name}`, icon: iconLink, rect: { x: 24, y: 86, w: 208, h: 26 }, run: () => host.openExternal(source.home) },
       {
         id: "signout", label: confirming ? "Select again to sign out" : "Sign out", kind: confirming ? "primary" : undefined,
@@ -194,6 +194,6 @@ export class AccountPage implements Page {
       return;
     }
     drawBold(c, this.#account?.name ?? "Your account", 8, 6, color.ink);
-    drawText(c, "To post flipnotes, use the site.", 24, 124, color.muted);
+    drawText(c, "To post flipbooks, use the site.", 24, 124, color.muted);
   }
 }

@@ -72,14 +72,14 @@ export class CreatorPage implements Page {
       collection = new Collection<FlipnoteSummary>({
         id: `${shelf}`,
         layout: "grid",
-        noun: shelf === "flipnotes" ? "flipnotes" : "favourites",
+        noun: shelf === "flipnotes" ? "flipbooks" : "favourites",
         load: (page, signal) => this.#host.source.creatorShelf(this.#ref.id, shelf, page, signal),
         key: (item) => item.id,
         label: (item) => `${item.title || "Untitled"} by ${item.creator.name}`,
         open: (item) => this.#host.push(new FlipnotePage(item)),
         thumbnail: (item) => (signal) => this.#host.source.thumbnail(item.id, signal),
         empty: shelf === "flipnotes"
-          ? { title: "No flipnotes yet", body: `${this.#ref.name} hasn't posted a flipnote.` }
+          ? { title: "No flipbooks yet", body: `${this.#ref.name} hasn't posted a flipbook.` }
           : { title: "No favourites", body: `${this.#ref.name} hasn't saved any favourites.` },
       });
       this.#shelves.set(shelf, collection);
@@ -127,7 +127,7 @@ export class CreatorPage implements Page {
     const host = this.#host;
     const collection = this.#collection;
     const tabs = tabControls([
-      { id: "tab-flipnotes", label: "Flipnotes", run: () => this.#setShelf("flipnotes") },
+      { id: "tab-flipnotes", label: "Flipbooks", run: () => this.#setShelf("flipnotes") },
       { id: "tab-favorites", label: "Favourites", run: () => this.#setShelf("favorites") },
     ], `tab-${this.#shelf}`);
     const followed = this.#creator?.followed;
@@ -189,7 +189,7 @@ export class CreatorPage implements Page {
       return;
     }
     let y = 46;
-    for (const [value, label] of [[creator.flipnotes, "flipnotes"], [creator.followers, "followers"], [creator.following, "following"]] as const) {
+    for (const [value, label] of [[creator.flipnotes, "flipbooks"], [creator.followers, "followers"], [creator.following, "following"]] as const) {
       if (value === undefined) continue;
       drawText(c, `${value} ${label}`, 106, y, color.ink);
       y += 13;
@@ -206,6 +206,6 @@ export class CreatorPage implements Page {
 
   drawBottom(c: CanvasRenderingContext2D) {
     paper(c);
-    drawCollectionState(c, this.#host, this.#collection, this.#shelf === "flipnotes" ? "flipnotes" : "favourites");
+    drawCollectionState(c, this.#host, this.#collection, this.#shelf === "flipnotes" ? "flipbooks" : "favourites");
   }
 }

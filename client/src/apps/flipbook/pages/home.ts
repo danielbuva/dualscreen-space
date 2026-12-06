@@ -16,7 +16,7 @@ import { StudioPage } from "./studio";
 type Tab = BrowseOrder | "channels";
 
 const TABS: { id: Tab; label: string; section: string }[] = [
-  { id: "new", label: "New", section: "New flipnotes" },
+  { id: "new", label: "New", section: "New flipbooks" },
   { id: "popular", label: "Popular", section: "Popular" },
   { id: "hot", label: "Hot", section: "Hot right now" },
   { id: "channels", label: "Channels", section: "Channels" },
@@ -74,13 +74,13 @@ export class HomePage implements Page {
       }) : new Collection<FlipnoteSummary>({
         id: "flipnote",
         layout: "grid",
-        noun: "flipnotes",
+        noun: "flipbooks",
         load: (page, signal) => this.#host.source.browse(tab, page, signal),
         key: (item) => item.id,
         label: (item) => `${item.title || "Untitled"} by ${item.creator.name}`,
         open: (item) => this.#host.push(new FlipnotePage(item)),
         thumbnail: (item) => (signal) => this.#host.source.thumbnail(item.id, signal),
-        empty: { title: "Nothing here yet", body: "No flipnotes to show in this list right now." },
+        empty: { title: "Nothing here yet", body: "No flipbooks to show in this list right now." },
       });
       this.#shelves.set(tab, shelf);
     }
@@ -128,7 +128,7 @@ export class HomePage implements Page {
 
   status() {
     const shelf = this.#shelf;
-    if (shelf.error) return failureSentence(shelf.error, this.#tab === "channels" ? "channels" : "flipnotes", this.#host.source.name);
+    if (shelf.error) return failureSentence(shelf.error, this.#tab === "channels" ? "channels" : "flipbooks", this.#host.source.name);
     if (shelf.loading && !shelf.items.length) return "Loading";
     return shelf.items.length ? `Page ${shelf.pageLabel}` : "";
   }
@@ -141,23 +141,23 @@ export class HomePage implements Page {
       header(c, section, this.#host.source.name);
       if (!channel) {
         noteCard(c, { x: 32, y: 52, w: 192, h: 96 }, {
-          title: "Channels", body: "Creators gather flipnotes into channels by theme. Pick one below.",
+          title: "Channels", body: "Creators gather flipbooks into channels by theme. Pick one below.",
         }, "empty");
         return;
       }
       drawBold(c, fitLabel(channel.title, SCREEN_W - 40), 28, 28, color.ink);
       let y = drawLines(c, wrapLines(channel.description || "No description.", SCREEN_W - 44), 28, 48, color.ink, 8);
-      if (channel.flipnotes !== undefined) drawText(c, `${channel.flipnotes} flipnotes`, 28, y + 6, color.muted);
+      if (channel.flipnotes !== undefined) drawText(c, `${channel.flipnotes} flipbooks`, 28, y + 6, color.muted);
       hint(c, "A Open channel   L/R Turn pages");
       return;
     }
     drawFlipnotePreview(c, this.#host, section, (this.#shelf as Collection<FlipnoteSummary>).focused, {
-      title: "Welcome to Flipbook", body: "Watch flipnotes made by the community. Choose one on the touch screen.",
+      title: "Welcome to Flipbook", body: "Watch flipbooks made by the community. Choose one on the touch screen.",
     });
   }
 
   drawBottom(c: CanvasRenderingContext2D) {
     paper(c);
-    drawCollectionState(c, this.#host, this.#shelf as Collection<unknown>, this.#tab === "channels" ? "channels" : "flipnotes");
+    drawCollectionState(c, this.#host, this.#shelf as Collection<unknown>, this.#tab === "channels" ? "channels" : "flipbooks");
   }
 }

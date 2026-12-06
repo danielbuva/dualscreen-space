@@ -99,7 +99,7 @@ export class StudioPage implements Page {
     }
     out.push(
       { id: "back", label: "Back", rect: { x: 8, y: 160, w: 64, h: 26 }, run: () => { host.sound("back"); host.pop(); } },
-      { id: "publish", label: `Post flipnotes on ${host.source.name}`, short: host.source.name, icon: iconLink, rect: { x: 148, y: 160, w: 100, h: 26 }, run: () => host.openExternal(host.source.home) },
+      { id: "publish", label: `Post flipbooks on ${host.source.name}`, short: host.source.name, icon: iconLink, rect: { x: 148, y: 160, w: 100, h: 26 }, run: () => host.openExternal(host.source.home) },
     );
     return out;
   }

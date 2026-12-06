@@ -297,7 +297,7 @@ export class Collection<T> {
 }
 
 /** Shared copy for failure states, in the app's own voice. */
-export function failureNotice(error: FlipbookError, noun = "flipnotes", source = "RexiMemo"): Notice {
+export function failureNotice(error: FlipbookError, noun = "flipbooks", source = "RexiMemo"): Notice {
   switch (error.kind) {
     case "offline": return { title: "You're offline", body: `Reconnect to the internet to see ${noun}.` };
     case "unreachable": return {

@@ -21,7 +21,7 @@ export class ChannelPage implements Page {
     this.#collection = new Collection<FlipnoteSummary>({
       id: "flipnote",
       layout: "grid",
-      noun: "flipnotes",
+      noun: "flipbooks",
       load: (page, signal) => this.#host.source.channelFlipnotes(ref.id, page, signal),
       key: (item) => item.id,
       label: (item) => `${item.title || "Untitled"} by ${item.creator.name}`,
@@ -94,17 +94,17 @@ export class ChannelPage implements Page {
   }
 
   status() {
-    return (this.#collection.error && failureSentence(this.#collection.error, "flipnotes", this.#host.source.name)) ?? this.#channel?.description ?? "";
+    return (this.#collection.error && failureSentence(this.#collection.error, "flipbooks", this.#host.source.name)) ?? this.#channel?.description ?? "";
   }
 
   drawTop(c: CanvasRenderingContext2D) {
     drawFlipnotePreview(c, this.#host, (this.#channel ?? this.#ref).title, this.#collection.focused, {
-      title: this.#ref.title, body: this.#channel?.description || "Flipnotes in this channel appear below.",
+      title: this.#ref.title, body: this.#channel?.description || "Flipbooks in this channel appear below.",
     });
   }
 
   drawBottom(c: CanvasRenderingContext2D) {
     paper(c);
-    drawCollectionState(c, this.#host, this.#collection, "flipnotes");
+    drawCollectionState(c, this.#host, this.#collection, "flipbooks");
   }
 }
