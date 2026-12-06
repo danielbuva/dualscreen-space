@@ -97,6 +97,7 @@ const LOG_TOP = 2;
 const LOG_BOTTOM = SCREEN_H - 2;
 const SCROLLBAR: Rect = { x: 6, y: 17, w: 10, h: 153 };
 const THUMB_H = 7;
+const MESSAGE_TICK_PITCH = 3;
 
 type LogEntry =
   | { kind: "msg"; from: Member; bmp: InkBitmap; seq: number; description?: string }
@@ -1108,10 +1109,13 @@ export class PictureChatApp implements App {
     signal(c, 5, 3, net.status === "online" ? 4 : net.status === "connecting" ? 1 : 0);
     roomTile(c, 3, SCREEN_H - 19, ROOM_NAMES[this.chatRoom ?? 0], 16);
     rrect(c, SCROLLBAR.x, SCROLLBAR.y, SCROLLBAR.w, SCROLLBAR.h, PAL.paper, PAL.keyEdge);
-    for (const e of this.log) {
-      if (e.kind !== "msg") continue;
-      const y = Math.round(this.railY(e.bottom, SCROLLBAR));
-      c.fillStyle = FAVORITE_COLORS[e.from.color];
+    const messages = this.log.filter((entry) => entry.kind === "msg");
+    const intervals = messages.length - 1;
+    const bottom = SCROLLBAR.y + SCROLLBAR.h - THUMB_H / 2;
+    const pitch = Math.min(MESSAGE_TICK_PITCH, (SCROLLBAR.h - THUMB_H) / Math.max(1, intervals));
+    for (const [index, message] of messages.entries()) {
+      const y = Math.round(bottom - (intervals - index) * pitch);
+      c.fillStyle = FAVORITE_COLORS[message.from.color];
       c.fillRect(SCROLLBAR.x + 2, y - 1, SCROLLBAR.w - 4, 2);
     }
     const markerY = Math.round(this.railY(position, SCROLLBAR));

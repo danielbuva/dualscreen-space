@@ -1,4 +1,4 @@
-import { COMPOSE_LINE_H, COMPOSE_W, createBitmap, encodeBitmap, type Member } from "@dualscreen/shared";
+import { COMPOSE_LINE_H, COMPOSE_W, FAVORITE_COLORS, createBitmap, encodeBitmap, type Member } from "@dualscreen/shared";
 import { expect, it, vi } from "vitest";
 import { duration } from "../../motion/tokens";
 import { ScreenChange, type AppContext, type TouchEvent } from "../../os/types";
@@ -203,6 +203,45 @@ it("cycles only the pencil button's background and freezes its hue for reduced m
   } finally {
     app.stop();
     motion.matches = false;
+    clock.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("packs message history ticks at the bottom of the upper rail", () => {
+  let now = 1000;
+  const clock = vi.spyOn(performance, "now").mockImplementation(() => now);
+  vi.stubGlobal("document", { createElement: () => screen() });
+  const app = new PictureChatApp();
+  const ticks: [number, string][] = [];
+  const top = screen((color, x, y, w, h) => {
+    if (x === 8 && w === 6 && h === 2) ticks.push([y, color]);
+  });
+  const frame = () => {
+    ticks.length = 0;
+    now += duration.short;
+    app.frame(0, now);
+  };
+  const send = (seq: number, color: number, lines: number) => {
+    const from = { id: String(color), nickname: "Ada", color };
+    const h = lines * COMPOSE_LINE_H;
+    const data = encodeBitmap(createBitmap(COMPOSE_W, h));
+    emit({ t: "message", msg: { id: String(seq), from, room: 0, seq, ts: now, w: COMPOSE_W, h, data } });
+  };
+  try {
+    app.start({ screens: { top, bottom: screen() }, sound: vi.fn() } as unknown as AppContext);
+    emit({ t: "joined", room: 0, members: [] });
+    send(1, 4, 1);
+    frame();
+    expect(ticks).toEqual([[166, FAVORITE_COLORS[4]]]);
+
+    send(2, 5, 3);
+    emit({ t: "member_join", member: { id: "peer", nickname: "Lin", color: 6 } });
+    send(3, 7, 2);
+    frame();
+    expect(ticks).toEqual([[160, FAVORITE_COLORS[4]], [163, FAVORITE_COLORS[5]], [166, FAVORITE_COLORS[7]]]);
+  } finally {
+    app.stop();
     clock.mockRestore();
     vi.unstubAllGlobals();
   }
