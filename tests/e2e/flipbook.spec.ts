@@ -61,6 +61,12 @@ async function controls(page: Page) {
   return panel;
 }
 
+async function studioReply(page: Page, method: "GET" | "POST") {
+  const response = await page.waitForResponse((reply) => new URL(reply.url()).pathname === "/api/studio-interest" && reply.request().method() === method);
+  expect(response.status()).toBe(200);
+  return response.json() as Promise<{ count: number; interested: boolean }>;
+}
+
 const button = (panel: ReturnType<Page["locator"]>, name: string | RegExp) =>
   panel.getByRole("button", { name, exact: typeof name === "string" });
 
@@ -86,11 +92,14 @@ test("Flipbook opens on its coming-soon post, links out and counts Studio intere
   await button(panel, "Studio: would you make flipbooks?").click();
   const status = panel.getByRole("status");
   await expect(status).toHaveText(/^\d+ (person wants|people want) to make Flipbooks\.$/);
-  const before = Number((await status.textContent())!.match(/^\d+/)![0]);
   expect(await page.evaluate(() => localStorage.getItem("dualscreen:studio-interest"))).toBeNull();
+  // The count is shared with tests running in parallel, so the screen is checked
+  // against the Worker's own reply rather than a number read earlier.
+  const vote = studioReply(page, "POST");
   await button(panel, "I'd like to make Flipbooks!").click();
-  await expect(status).toContainText("You're one of them.");
-  expect(Number((await status.textContent())!.match(/^\d+/)![0])).toBe(before + 1);
+  const voted = await vote;
+  expect(voted.interested).toBe(true);
+  await expect(status).toHaveText(new RegExp(`^${voted.count} (person wants|people want) to make Flipbooks\\. You're one of them\\.$`));
   await button(panel, "Back").click();
   await expect(panel.getByRole("status")).toHaveText(/^Coming soon/);
 
@@ -103,8 +112,11 @@ test("Flipbook opens on its coming-soon post, links out and counts Studio intere
   panel = await controls(page);
   await button(panel, "Studio: would you make flipbooks?").click();
   await expect(panel.getByRole("status")).toContainText("You're one of them.");
+  const withdrawal = studioReply(page, "POST");
   await button(panel, "Take back my interest").click();
-  await expect(panel.getByRole("status")).toHaveText(new RegExp(`^${before} (person wants|people want) to make Flipbooks\\.$`));
+  const withdrawn = await withdrawal;
+  expect(withdrawn.interested).toBe(false);
+  await expect(panel.getByRole("status")).toHaveText(new RegExp(`^${withdrawn.count} (person wants|people want) to make Flipbooks\\.$`));
 
   // Nothing but the app's own origin was contacted, and the decoder never loaded.
   expect(external).toEqual([]);
