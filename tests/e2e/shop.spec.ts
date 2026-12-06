@@ -170,9 +170,8 @@ test("a Camera menu title survives reload and launches without a card", async ({
   await page.reload();
   await boot(page);
   await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.library.getState().downloadedTitles.length)).toBe(1);
-  await press(page, "RIGHT");
-  await press(page, "RIGHT");
-  await press(page, "RIGHT");
+  // Picture chat, settings, Shop and Flipbook come before installed titles.
+  for (let step = 0; step < 4; step++) await press(page, "RIGHT");
   await expect.poll(() => selection(page)).toMatch(/^downloaded:/);
   await press(page, "A");
   await expect.poll(() => page.evaluate(() => {

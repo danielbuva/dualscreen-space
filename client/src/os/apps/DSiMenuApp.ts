@@ -5,6 +5,7 @@ import { useStore, type SystemSettings } from "../../store/profile";
 import { useLibrary } from "../../library/useLibrary";
 import type { DownloadedTitle } from "../../library/types";
 import { downloadedIcon, shopIcon, SHOP_COLOR } from "../../apps/shop/icon";
+import { flipbookIcon, FLIPBOOK_COLOR, FLIPBOOK_NAME } from "../../apps/flipbook/icon";
 import { cancelDownloadedLaunch, prepareDownloadedLaunch } from "../../apps/shop/routes";
 import { system } from "../System";
 import { pad2 } from "../time";
@@ -33,6 +34,7 @@ const BUILT_IN: readonly Entry[] = [
   { id: "picturechat", title: CHAT_NAME, icon: iconChat, color: "#486ab5" },
   { id: "settings", title: "System Settings", icon: iconSettings, color: "#435973" },
   { id: "shop", title: "Shop", icon: shopIcon, color: SHOP_COLOR },
+  { id: "flipbook", title: FLIPBOOK_NAME, icon: flipbookIcon, color: FLIPBOOK_COLOR },
 ];
 
 function appList(titles: readonly DownloadedTitle[]): readonly Entry[] {
