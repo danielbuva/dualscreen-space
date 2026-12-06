@@ -1,7 +1,6 @@
 import { SCREEN_W } from "@dualscreen/shared";
 import { drawBold, fitLabel } from "../../../os/ui/draw";
 import { drawText } from "../../../screens/font";
-import { normalizeLoginCode } from "../api/reximemo";
 import { failureOf, isAbort, type Account, type FlipbookError } from "../api/types";
 import { failureNotice, failureSentence } from "../collection";
 import type { Control, Host, Page } from "../host";
@@ -71,7 +70,7 @@ export class AccountPage implements Page {
       upper: true,
       confirm: "Sign in",
       submit: async (value, signal, host) => {
-        if (!normalizeLoginCode(value)) throw new Error("format");
+        if (!host.source.normalizeSignInCode(value)) throw new Error("format");
         this.#account = await host.source.signIn(value, signal);
         this.#error = undefined;
         host.sound("join");
@@ -81,7 +80,7 @@ export class AccountPage implements Page {
         host.pop();
       },
       explain: (error) => {
-        if (error instanceof Error && error.message === "format") return "That doesn't look like a login code. It starts with RM-.";
+        if (error instanceof Error && error.message === "format") return `That doesn't look like a login code. ${this.#host.source.signInCodeHint}`;
         const failure = failureOf(error);
         if (failure.kind === "expired" || failure.kind === "signin" || failure.kind === "invalid") {
           return "That code didn't work. Codes work once and expire after 10 minutes. Make a new one and try again.";

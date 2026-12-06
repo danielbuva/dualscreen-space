@@ -5,7 +5,7 @@ import { hasErrorName } from "../library/backend";
 import { createBrowserBackend, DATABASE_NAME, ROM_DIRECTORY } from "../library/browser";
 import { useStore } from "../store/profile";
 import {
-  FLIPBOOK_SESSION_KEY, HARDWARE_FEEDBACK_KEY, HOME_SCREEN_HINT_KEY, OPFS_ROM_HINT, PRIVATE_SAFETY_PREFIX, RELAY_DEVICE_KEY, STUDIO_VOTER_KEY, ZOOM_SPEED_KEY,
+  HARDWARE_FEEDBACK_KEY, HOME_SCREEN_HINT_KEY, OPFS_ROM_HINT, PRIVATE_SAFETY_PREFIX, RELAY_DEVICE_KEY, STUDIO_VOTER_KEY, ZOOM_SPEED_KEY,
 } from "./keys";
 
 function deleteDatabase(name: string) {
@@ -68,7 +68,7 @@ async function deleteLibrary(): Promise<string[]> {
 }
 
 function clearSettings() {
-  for (const key of [useStore.persist.getOptions().name, "dualscreen:controls", GRAPHICS_KEY, ZOOM_SPEED_KEY, ROOM_PREFERENCE_KEY, HARDWARE_FEEDBACK_KEY, HOME_SCREEN_HINT_KEY, RELAY_DEVICE_KEY, FLIPBOOK_SESSION_KEY, STUDIO_VOTER_KEY, "pc:slot"]) {
+  for (const key of [useStore.persist.getOptions().name, "dualscreen:controls", GRAPHICS_KEY, ZOOM_SPEED_KEY, ROOM_PREFERENCE_KEY, HARDWARE_FEEDBACK_KEY, HOME_SCREEN_HINT_KEY, RELAY_DEVICE_KEY, STUDIO_VOTER_KEY, "pc:slot"]) {
     if (key) localStorage.removeItem(key);
   }
   const localKeys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index));

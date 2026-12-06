@@ -40,7 +40,7 @@ export interface Host {
   invalidate(top?: boolean, bottom?: boolean): void;
   /** Move focus to a control id after the next layout. */
   focus(id: string): void;
-  /** Open the provider's page in a new tab; only https links on its own origin. */
+  /** Open a page in a new tab: only https links on the community's or provider's own origin. */
   openExternal(url: string): void;
   /** Announce a short status to assistive technology. */
   announce(message: string): void;

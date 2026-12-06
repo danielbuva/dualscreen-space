@@ -4,11 +4,12 @@ import { screenBuffer } from "../../screens/Screen";
 import { ScreenChange, type App, type AppContext, type Button, type SoundName, type TextModifiers, type TouchEvent } from "../../os/types";
 import { inRect, spatialNext, type Dir } from "../../os/ui/nav";
 import type { ConsoleModel } from "../../store/profile";
-import { RexiMemoSource, REXIMEMO_ORIGIN } from "./api/reximemo";
+import { COMMUNITY } from "./api/community";
 import type { FlipbookSource } from "./api/types";
 import { flipbookControls } from "./controls";
 import type { Control, Host, Page } from "./host";
 import { ImageShelf } from "./images";
+import { ComingSoonPage } from "./pages/comingSoon";
 import { HomePage } from "./pages/home";
 import { button as drawButton, color, focus as drawFocus } from "./theme";
 
@@ -24,13 +25,17 @@ interface Transition {
 
 /** Overridable for tests and local fixtures; production always uses RexiMemo. */
 export interface FlipbookOptions {
+  /**
+   * The community provider. None ships yet: without one Flipbook opens on its
+   * "not here yet" post and makes no community requests at all.
+   */
   source?: FlipbookSource;
 }
 
 export class FlipbookApp implements App, Host {
   readonly id = "flipbook";
   readonly images = new ImageShelf(() => this.invalidate(true, true));
-  readonly source: FlipbookSource;
+  readonly #source?: FlipbookSource;
   #ctx!: AppContext;
   #stack: Page[] = [];
   #focus = "";
@@ -48,7 +53,17 @@ export class FlipbookApp implements App, Host {
   #active = false;
 
   constructor(_model?: ConsoleModel, options: FlipbookOptions = {}) {
-    this.source = options.source ?? new RexiMemoSource();
+    this.#source = options.source;
+  }
+
+  /** Community pages only open when a provider exists, so this never throws for them. */
+  get source(): FlipbookSource {
+    if (!this.#source) throw new Error("Flipbook has no community provider");
+    return this.#source;
+  }
+
+  get connected() {
+    return !!this.#source;
   }
 
   get time() {
@@ -72,7 +87,7 @@ export class FlipbookApp implements App, Host {
     this.#ctx = ctx;
     this.#active = true;
     this.#mirror = flipbookControls(() => this.#syncMirror(), (value) => this.#mirrorText(value));
-    this.#open(new HomePage());
+    this.#open(this.#source ? new HomePage() : new ComingSoonPage());
   }
 
   stop() {
@@ -164,7 +179,7 @@ export class FlipbookApp implements App, Host {
 
   openExternal(url: string) {
     const parsed = URL.parse(url);
-    if (!parsed || parsed.protocol !== "https:" || parsed.origin !== new URL(this.source.home).origin && parsed.origin !== REXIMEMO_ORIGIN) return;
+    if (!parsed || parsed.protocol !== "https:" || ![new URL(COMMUNITY.site).origin, this.#source && new URL(this.#source.home).origin].includes(parsed.origin)) return;
     window.open(parsed.href, "_blank", "noopener,noreferrer");
   }
 

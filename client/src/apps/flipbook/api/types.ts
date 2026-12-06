@@ -1,7 +1,8 @@
 /**
- * Flipbook's own data model. The interface never sees a provider's JSON:
- * an adapter (see `reximemo.ts`) maps responses into these shapes, so a
- * provider can change its fields without touching the screens.
+ * Flipbook's own data model and the provider boundary. Screens never see a
+ * provider's JSON: a provider maps its responses into these shapes, so wiring
+ * a community in (or changing how it is reached) never touches the screens.
+ * No provider ships yet; see `community.ts` and docs/FLIPBOOK.md.
  */
 
 /** Browse orders the interface offers. Each adapter maps them to its own names. */
@@ -135,13 +136,21 @@ export interface Capabilities {
   starColors: readonly string[];
 }
 
-/** The isolated boundary between Flipbook's screens and a community service. */
+/**
+ * The isolated boundary between Flipbook's screens and a community service:
+ * browse, search, play, profiles, sign-in, comments, stars, favourites and
+ * follows. Implement this once to connect a community; nothing else changes.
+ */
 export interface FlipbookSource {
   readonly name: string;
   readonly home: string;
   readonly capabilities: Capabilities;
-  /** Where to send people for actions this client does not offer. */
+  /** Where to get a one-time sign-in code. */
   readonly signInHelpUrl: string;
+  /** One line explaining what a sign-in code looks like. */
+  readonly signInCodeHint: string;
+  /** The provider's canonical form of a typed code, or null if it can't be one. */
+  normalizeSignInCode(input: string): string | null;
 
   browse(order: BrowseOrder, page: number, signal: AbortSignal): Promise<Page<FlipnoteSummary>>;
   search(query: string, signal: AbortSignal): Promise<SearchResults>;

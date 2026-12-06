@@ -33,10 +33,6 @@ describe("homebrew catalog", () => {
     expect([...directOrigins]).toEqual(["https://raw.githubusercontent.com"]);
     const policy = staticSecurityHeaders("/does-not-exist", undefined, true)(undefined)["content-security-policy"];
     const rules = policy.split("; ").filter((rule) => rule.startsWith("connect-src "));
-    // Flipbook's community API is the only other connection the page may open.
-    expect(rules).toEqual([`connect-src 'self' ${[...directOrigins].join(" ")} https://reximemo.net`]);
-    for (const directive of ["img-src", "media-src"]) {
-      expect(policy.split("; ").find((rule) => rule.startsWith(`${directive} `)) ?? "").not.toContain("reximemo");
-    }
+    expect(rules).toEqual([`connect-src 'self' ${[...directOrigins].join(" ")}`]);
   });
 });

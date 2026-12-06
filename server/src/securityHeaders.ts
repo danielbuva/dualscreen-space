@@ -4,15 +4,10 @@ import { join } from "node:path";
 import { isHttpHost } from "./origin.ts";
 import { ANALYTICS_ORIGIN, ANALYTICS_PATH } from "../../shared/src/webAnalytics.ts";
 import { advanceHomebrewGames, homebrewGames } from "../../client/src/library/homebrew.ts";
-import { REXIMEMO_ORIGIN } from "../../client/src/apps/flipbook/api/origin.ts";
 
 const turnstileOrigin = "https://challenges.cloudflare.com";
 const downloadOrigins = [...new Set([...homebrewGames, ...advanceHomebrewGames]
   .flatMap(({ direct }) => direct ? [new URL(direct.url).origin] : []))];
-// Flipbook reads the community API directly from the browser. Thumbnails and animation
-// files come from the same API host as fetched bytes decoded in memory, so img-src and
-// media-src stay unchanged.
-const communityOrigins = [REXIMEMO_ORIGIN];
 
 export function staticSecurityHeaders(directory: string, socketUrl?: string, analytics = false, publicRooms = false) {
   const index = join(directory, "index.html");
@@ -38,7 +33,7 @@ export function staticSecurityHeaders(directory: string, socketUrl?: string, ana
         `script-src 'self' 'wasm-unsafe-eval'${hash}${publicRooms ? ` ${turnstileOrigin}` : ""}`,
         "style-src 'self'",
         "img-src 'self' data: blob:",
-        [`connect-src 'self'${sockets}${external}`, ...downloadOrigins, ...communityOrigins].join(" "),
+        [`connect-src 'self'${sockets}${external}`, ...downloadOrigins].join(" "),
         "worker-src 'self'",
         "manifest-src 'self'",
         ...(frames.length ? [`frame-src ${frames.join(" ")}`] : []),

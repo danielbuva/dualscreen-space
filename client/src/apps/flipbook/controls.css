@@ -52,6 +52,10 @@
   margin: .45rem 0;
 }
 
+.flipbook-controls form[hidden] {
+  display: none;
+}
+
 .flipbook-controls input {
   flex: 1;
   min-width: 0;

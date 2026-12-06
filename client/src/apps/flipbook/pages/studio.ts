@@ -1,6 +1,7 @@
 import { duration, ease, prefersReducedMotion, Tween } from "../../../motion/tokens";
 import { drawBold, drawTextScaled, fitLabel, panel } from "../../../os/ui/draw";
 import { drawText, measure } from "../../../screens/font";
+import { COMMUNITY } from "../api/community";
 import { isAbort } from "../api/types";
 import type { Control, Host, Page } from "../host";
 import { readInterest, setInterest, StudioInterestError } from "../studioInterest";
@@ -99,7 +100,7 @@ export class StudioPage implements Page {
     }
     out.push(
       { id: "back", label: "Back", rect: { x: 8, y: 160, w: 64, h: 26 }, run: () => { host.sound("back"); host.pop(); } },
-      { id: "publish", label: `Post flipbooks on ${host.source.name}`, short: host.source.name, icon: iconLink, rect: { x: 148, y: 160, w: 100, h: 26 }, run: () => host.openExternal(host.source.home) },
+      { id: "publish", label: `Post flipbooks on ${COMMUNITY.name}`, short: COMMUNITY.name, icon: iconLink, rect: { x: 148, y: 160, w: 100, h: 26 }, run: () => host.openExternal(COMMUNITY.site) },
     );
     return out;
   }
