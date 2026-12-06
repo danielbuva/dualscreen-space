@@ -417,3 +417,17 @@ export class FlipbookApp implements App, Host {
     return this.#focus;
   }
 }
+
+/**
+ * Open Flipbook for the menu route. No community provider ships yet. In
+ * development only, `?flipbook=fixture` (or `fixture-auth`) plugs in the
+ * in-memory test provider; production builds drop that branch entirely.
+ */
+export async function openFlipbook(model?: ConsoleModel) {
+  let source: FlipbookSource | undefined;
+  if (import.meta.env.DEV) {
+    const mode = new URLSearchParams(location.search).get("flipbook");
+    if (mode === "fixture" || mode === "fixture-auth") source = (await import("./devFixture")).fixtureSource(mode);
+  }
+  return new FlipbookApp(model, { source });
+}
