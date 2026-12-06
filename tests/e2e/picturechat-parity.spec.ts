@@ -484,7 +484,7 @@ test("DualScreen and DualScreen Lite send birthday greetings based on the virtua
   }
 });
 
-test("the DualScreen pen toggles rainbow ink even when returning from the eraser", async ({ page }) => {
+test("the pen keeps its ink when returning from the eraser and toggles rainbow only when tapped again", async ({ page }) => {
   await bootIntoPictureChat(page, code(), "A", 3, "", "phat");
   await joinRoom(page);
   const at = (x: number, y: number) => [INK_AREA.x + x, INK_AREA.y + y] as [number, number];
@@ -506,16 +506,23 @@ test("the DualScreen pen toggles rainbow ink even when returning from the eraser
   };
   await stroke(page, [at(100, 30), at(120, 30)]);
   await expect.poll(() => strokeColors(30)).toEqual([INK_BLACK]);
+  const rainbow = async (y: number) => {
+    const colors = await strokeColors(y);
+    return colors.length > 0 && colors.every((ink) => ink >= INK_RAINBOW_FIRST);
+  };
+  // Black ink survives a trip to the eraser.
   await tool("eraser");
   await tool("pen");
   await stroke(page, [at(100, 45), at(120, 45)]);
-  await expect.poll(async () => {
-    const colors = await strokeColors(45);
-    return colors.length > 0 && colors.every((ink) => ink >= INK_RAINBOW_FIRST);
-  }).toBe(true);
+  await expect.poll(() => strokeColors(45)).toEqual([INK_BLACK]);
+  // Tapping the active pen switches to rainbow, which also survives the eraser.
   await tool("pen");
   await stroke(page, [at(100, 60), at(120, 60)]);
-  await expect.poll(() => strokeColors(60)).toEqual([INK_BLACK]);
+  await expect.poll(() => rainbow(60)).toBe(true);
+  await tool("eraser");
+  await tool("pen");
+  await stroke(page, [at(100, 75), at(120, 75)]);
+  await expect.poll(() => rainbow(75)).toBe(true);
 });
 
 test("rooms E–H can be reached using the touch screen and D-pad", async ({ page }) => {
