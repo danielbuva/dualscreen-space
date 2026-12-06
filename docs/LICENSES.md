@@ -13,6 +13,7 @@
 | @react-three/drei | 10.7.9 | MIT |
 | zustand | 5.1.0 | MIT |
 | ws (server) | 8.23.1 | MIT |
+| flipnote.js (only `flipnote.js/PpmParser`, loaded when Flipbook plays its first animation) | 6.3.1 | [MIT](../client/public/licenses/flipnote.js.txt) |
 | uqr | 0.1.3 | [MIT, with Project Nayuki and Anthony Fu notices](../client/public/licenses/uqr-LICENSE.txt) |
 
 ## Emulator core
