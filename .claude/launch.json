@@ -11,6 +11,19 @@
       "port": 8787
     },
     {
+      "name": "client-vite",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "-w",
+        "client",
+        "--",
+        "--strictPort"
+      ],
+      "port": 5173
+    },
+    {
       "name": "prebuilt",
       "runtimeExecutable": "npx",
       "runtimeArgs": [

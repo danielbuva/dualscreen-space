@@ -127,11 +127,22 @@ test("opening page controls cancels a held PictureChat Select without clearing t
   const before = await inkCount();
   expect(before).toBeGreaterThan(sent);
 
-  await setPressed(page, 8, true);
-  // Holding Select for 500 ms clears the draft by design; the default poll backoff (100, 250,
-  // 500 ms) can outlast that on a slow machine, so check quickly before opening page controls.
-  await expect.poll(() => held(page), { intervals: [10] }).toContain("SELECT");
-  await press(page, 10);
+  // Holding Select for 500 ms clears the draft by design. Press Select, wait for the console to
+  // register it, then open page controls in one browser task: separate Playwright round trips can
+  // add up past 500 ms on a loaded CI machine.
+  expect(await page.evaluate(async () => {
+    const pad = (window as any).testPad;
+    const system = (window as any).__dualscreen.system;
+    const frame = () => new Promise(requestAnimationFrame);
+    pad.buttons[8].pressed = true;
+    for (let i = 0; i < 60 && !Array.from(system.heldButtons).includes("SELECT"); i++) await frame();
+    const registered = Array.from(system.heldButtons).includes("SELECT");
+    pad.buttons[10].pressed = true;
+    for (let i = 0; i < 3; i++) await frame();
+    pad.buttons[10].pressed = false;
+    for (let i = 0; i < 3; i++) await frame();
+    return registered;
+  })).toBe(true);
   await expect.poll(() => held(page)).not.toContain("SELECT");
   expect(await inkCount()).toBe(before);
   await page.waitForTimeout(550);

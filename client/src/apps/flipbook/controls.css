@@ -1,0 +1,70 @@
+.flipbook-controls {
+  position: fixed;
+  z-index: 15;
+  inset: auto auto .75rem 50%;
+  translate: -50% 0;
+  max-width: min(28rem, calc(100% - 1.5rem));
+  color: #40302a;
+  background: #fffaf0;
+  border: 1px solid #c9a982;
+  border-radius: .75rem;
+  box-shadow: 0 2px 8px #40302a26;
+}
+
+.flipbook-controls > summary {
+  padding: .55rem .75rem;
+  cursor: pointer;
+}
+
+.flipbook-controls > div {
+  padding: 0 .75rem .75rem;
+  max-height: 48dvh;
+  overflow: auto;
+}
+
+.flipbook-controls p {
+  margin: .45rem 0;
+}
+
+.flipbook-controls button {
+  margin: .2rem .25rem .2rem 0;
+  padding: .35rem .65rem;
+  border: 1px solid #c9a982;
+  border-radius: .5rem;
+  color: inherit;
+  background: #ffffff;
+  font: inherit;
+}
+
+.flipbook-controls :focus-visible {
+  outline: 2px solid #b04716;
+  outline-offset: 2px;
+}
+
+.flipbook-controls h2 {
+  margin: .45rem 0 0;
+  font-size: 1rem;
+}
+
+.flipbook-controls form {
+  display: flex;
+  gap: .35rem;
+  margin: .45rem 0;
+}
+
+.flipbook-controls form[hidden] {
+  display: none;
+}
+
+.flipbook-controls input {
+  flex: 1;
+  min-width: 0;
+  padding: .35rem .5rem;
+  border: 1px solid #c9a982;
+  border-radius: .35rem;
+  font: inherit;
+}
+
+.flipbook-controls button:disabled {
+  opacity: .55;
+}

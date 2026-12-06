@@ -24,16 +24,16 @@ test("the site and private invitations share a branded public card with no room 
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://dualscreen.space/");
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Join me on DualScreen Space");
     await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
-    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://dualscreen.space/social/dualscreen-space.jpg");
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://dualscreen.space/social/dualscreen-space-card.png");
     const metadata = await page.locator('meta[property^="og:"], meta[name^="twitter:"]').evaluateAll((tags) =>
       tags.map((tag) => tag.getAttribute("content") ?? "").join(" "));
     expect(metadata).not.toContain(privateCode);
   }
   const manifest = await (await request.get("/app.webmanifest")).json();
   expect(manifest).toMatchObject({ name: "DualScreen Space", id: "./", start_url: "./" });
-  const image = await request.get("/social/dualscreen-space.jpg");
+  const image = await request.get("/social/dualscreen-space-card.png");
   expect(image.status()).toBe(200);
-  expect(image.headers()["content-type"]).toMatch(/^image\/jpeg/);
+  expect(image.headers()["content-type"]).toMatch(/^image\/png/);
 });
 
 for (const theme of ["light", "dark"] as const) {

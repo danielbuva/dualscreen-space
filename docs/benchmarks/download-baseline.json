@@ -504,6 +504,16 @@
     }
   },
   "exceptions": {
+    "lazy/src/apps/flipbook/FlipbookApp.ts": {
+      "br": 18900,
+      "gzip": 21200,
+      "reason": "Flipbook loads only when its menu icon is opened. It holds the coming-soon post, the Studio interest screen, and the provider-ready browsing, creator, comment, search, sign-in and player screens. Measured 18,319 B Brotli and 20,557 B gzip, with 3% headroom."
+    },
+    "lazy/../node_modules/flipnote.js/dist/cjs/PpmParser.cjs": {
+      "br": 5900,
+      "gzip": 6700,
+      "reason": "The flipnote.js animation decoder (MIT) loads only when Flipbook opens its first animation, which needs a connected community provider. Measured 5,722 B Brotli and 6,491 B gzip, with 3% headroom."
+    },
     "lazy/src/apps/shop/ShopApp.ts": {
       "br": 5075,
       "gzip": 5750,
@@ -515,8 +525,8 @@
     },
     "feature/offline-shell": {
       "br": 159203,
-      "gzip": 184646,
-      "reason": "The offline shell includes the revised menu deck, Shop launch routes and Advance cartridge recognition. The largest integrated build with public rooms, feedback and analytics measured 157,859 B Brotli and 183,332 B gzip, with 0.5% headroom. The Advance emulator downloads at game launch."
+      "gzip": 185100,
+      "reason": "The offline shell includes the revised menu deck, Shop launch routes and Advance cartridge recognition. The largest integrated build with public rooms, feedback and analytics measured 157,859 B Brotli and 183,332 B gzip, with 0.5% headroom. The Advance emulator downloads at game launch. Flipbook's menu entry adds about 380 B gzip that must be in the shell to draw and open it offline: its icon, the menu slots, a one-line lazy route (shared with Shop) and the Studio key that device erase clears. Its app is a lazy chunk."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1752,
@@ -524,9 +534,9 @@
       "reason": "The Accessories dialog keeps the keyboard stylus entry. The branded builds change shared import references. The private and opt-in public builds set the gzip cap."
     },
     "first-view/flat": {
-      "br": 131753,
-      "gzip": 153672,
-      "reason": "The first view includes the revised menu deck, Shop launch routes and cartridge format checks for restored slots. The largest integrated build with public rooms, feedback and analytics measured 130,426 B Brotli and 152,304 B gzip, with 0.5% headroom."
+      "br": 131900,
+      "gzip": 154464,
+      "reason": "The first view includes the revised menu deck, Shop launch routes, cartridge format checks for restored slots and PictureChat's continuous drawing sound and action cues. The largest integrated build with public rooms, feedback and analytics measured 153,696 B gzip in CI (Brotli within its cap), with 0.5% headroom. Flipbook's menu entry adds about 366 B Brotli that the menu needs to draw and open it: its icon, its Lite and Camera menu slots, a one-line registration on the lazy route shared with Shop, and the Studio key that device erase clears. Its app and decoder are lazy chunks. The public-rooms build measured 131,780 B Brotli in CI; the Brotli cap leaves 120 B over that."
     },
     "lazy/src/diagnostics/report.ts": {
       "br": 1160,

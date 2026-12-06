@@ -1,4 +1,4 @@
-import { ANALYTICS_ORIGIN, ANALYTICS_PATH, ANALYTICS_SCRIPT } from "./webAnalytics";
+import { ANALYTICS_ORIGIN, ANALYTICS_PATH, ANALYTICS_SCRIPT } from "./webAnalytics.ts";
 
 // The Worker is the only route serving this source as HTML. Its sandbox and the
 // iframe sandbox also keep the vendor script out of the app's origin.

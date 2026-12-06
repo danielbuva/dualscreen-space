@@ -68,7 +68,7 @@ jobs:
             echo "Set CLOUDFLARE_PREVIEW_ORIGIN in the protected preview environment."
             exit 1
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ env.RELEASE_SHA }}
           persist-credentials: false
@@ -78,9 +78,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_EVENT: ${{ github.event_name }}
         run: |
+          # A successful run only counts if its changes job actually ran. A draft pull request's run
+          # skips every job and still concludes as success, so it must never authorize a deploy.
+          tested() {
+            local id
+            for id in $(jq -r '.[] | select(.status == "completed" and .conclusion == "success") | .databaseId' <<< "$runs"); do
+              [ "$(gh run view "$id" --json jobs --jq 'any(.jobs[]; .name == "changes" and .conclusion == "success")')" = "true" ] && return 0
+            done
+            return 1
+          }
           while true; do
-            runs=$(gh run list --workflow ci.yml --commit "$RELEASE_SHA" --json status,conclusion)
-            if jq -e 'any(.[]; .status == "completed" and .conclusion == "success")' <<< "$runs"; then
+            runs=$(gh run list --workflow ci.yml --commit "$RELEASE_SHA" --json databaseId,status,conclusion)
+            if tested; then
               break
             fi
             if [[ "$RELEASE_EVENT" == workflow_dispatch ]] ||
@@ -90,7 +99,7 @@ jobs:
             fi
             sleep 30
           done
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: "22.23.5"
           cache: npm
@@ -180,10 +189,10 @@ jobs:
       APP_ORIGIN: ${{ inputs.rollback_origin }}
       PREVIEW_ORIGIN: ${{ vars.CLOUDFLARE_PREVIEW_ORIGIN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: "22.23.5"
           cache: npm

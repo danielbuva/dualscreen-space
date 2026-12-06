@@ -4,6 +4,8 @@ on:
   push:
     branches: [main, preview]
   pull_request:
+    # Draft pull requests run nothing; marking one ready for review runs CI once.
+    types: [opened, synchronize, reopened, ready_for_review]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -11,15 +13,19 @@ concurrency:
 
 jobs:
   # Decides what this run needs to test.
+  # - Draft pull requests skip every job (this one included), so work in progress costs no CI time.
+  #   Marking the pull request ready for review starts a full run.
   # - Pull requests that only touch Markdown docs or the deploy/release workflows (which no test reads)
   #   skip every job.
   # - Pull requests that only touch the database, docs or non-browser tests skip the browser suites.
   # - A push to main or preview whose code is identical (same git tree) to a pull request head that
   #   already passed CI (on the pull request, or as a push to preview for the release PR) skips
-  #   everything: the merge would only re-test the exact same files.
+  #   everything: the merge would only re-test the exact same files. Only a run in which this job
+  #   actually ran counts, so a draft run (all jobs skipped) never stands in for a tested head.
   # Otherwise everything runs. Production deploys require a successful CI run on the exact commit,
   # and a run whose jobs were skipped this way still concludes as success.
   changes:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -30,7 +36,7 @@ jobs:
       checks: ${{ steps.scope.outputs.checks }}
       browser: ${{ steps.scope.outputs.browser }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -42,13 +48,22 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
+          # True when a successful CI run on commit $1 actually ran this job (draft runs skip it).
+          tested() {
+            local id
+            for id in $(gh run list --repo "$REPO" --workflow ci.yml --commit "$1" --json databaseId,conclusion \
+                          --jq '.[] | select(.conclusion == "success") | .databaseId'); do
+              [ "$(gh run view "$id" --repo "$REPO" --json jobs \
+                     --jq 'any(.jobs[]; .name == "changes" and .conclusion == "success")')" = "true" ] && return 0
+            done
+            return 1
+          }
           decide() { echo "checks=$1" >> "$GITHUB_OUTPUT"; echo "browser=$2" >> "$GITHUB_OUTPUT"; echo "checks=$1 browser=$2: $3"; }
           if [ "$EVENT" = "push" ]; then
             head=$(gh api "repos/$REPO/commits/$GITHUB_SHA/pulls" --jq '[.[] | select(.merged_at != null)][0].head.sha // empty' || true)
             if [ -n "$head" ] && { git cat-file -e "$head^{commit}" 2>/dev/null || git fetch -q origin "$head"; } \
               && [ "$(git rev-parse "$GITHUB_SHA^{tree}")" = "$(git rev-parse "$head^{tree}")" ] \
-              && [ "$(gh run list --repo "$REPO" --workflow ci.yml --commit "$head" --json event,conclusion \
-                     --jq 'any(.[]; .conclusion == "success")')" = "true" ]; then
+              && tested "$head"; then
               decide false false "identical code already passed CI on pull request head $head"; exit 0
             fi
             decide true true "push without an identical, already-tested pull request head"; exit 0
@@ -72,8 +87,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "22.23.5"
           cache: npm
@@ -105,8 +120,8 @@ jobs:
         shard: [1, 2, 3, 4]
     name: e2e (${{ matrix.browser }} ${{ matrix.shard }}/4)
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "22.23.5"
           cache: npm
@@ -128,7 +143,7 @@ jobs:
           WRANGLER_SEND_METRICS: "false"
       - name: Upload Playwright report on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: playwright-results-${{ matrix.browser }}-${{ matrix.shard }}
           path: test-results/
@@ -145,8 +160,8 @@ jobs:
         browser: [chromium, webkit]
     name: e2e variants (${{ matrix.browser }})
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "22.23.5"
           cache: npm
@@ -180,7 +195,7 @@ jobs:
           npm run test:e2e -- tests/e2e/lid-gesture.spec.ts --grep 'side profiles' --project=${{ matrix.browser }} --workers=1
       - name: Upload Playwright report on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: playwright-results-variants-${{ matrix.browser }}
           path: test-results/
@@ -194,10 +209,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: "22.23.5"
           cache: npm
@@ -205,7 +220,7 @@ jobs:
         run: node scripts/test-public-browser.mjs --install-browsers
       - name: Upload public Playwright traces on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: playwright-public-results
           path: test-results-public/
