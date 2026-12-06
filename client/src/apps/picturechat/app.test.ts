@@ -69,19 +69,26 @@ it("repaints both room-list frames when the saved profile color changes", () => 
   }
 });
 
-it("draws and erases silently while keeping action cues", () => {
+it("follows each stroke with one continuous drawing sound and gives tools their own cues", () => {
   let now = 1000;
   const clock = vi.spyOn(performance, "now").mockImplementation(() => now);
   const app = new PictureChatApp();
   const sound = vi.fn();
+  const voices: { tool: string; moves: number[]; ends: number }[] = [];
+  const stroke = vi.fn((tool: string) => {
+    const voice = { tool, moves: [] as number[], ends: 0 };
+    voices.push(voice);
+    return { move: (d: number) => voice.moves.push(d), end: () => voice.ends++ };
+  });
   const draw = (phase: TouchEvent["phase"], x: number) => {
     now += 60;
     app.touch({ phase, x: INK_AREA.x + x, y: INK_AREA.y + 30 });
   };
   try {
-    app.start({ sound } as unknown as AppContext);
+    app.start({ sound, stroke } as unknown as AppContext);
     emit({ t: "joined", room: 0, members: [] });
     draw("down", 40);
+    draw("move", 50);
     draw("move", 50);
     draw("up", 60);
     expect(app.scrapbookSelection().draft?.bmp.px[30 * COMPOSE_W + 55]).toBeTruthy();
@@ -90,11 +97,36 @@ it("draws and erases silently while keeping action cues", () => {
     draw("move", 50);
     draw("up", 60);
     expect(app.scrapbookSelection().draft).toBeUndefined();
+    app.chatControls("thick");
+    app.chatControls("pen");
+    app.chatControls("pen");
     app.chatControls("clear");
-    expect(sound.mock.calls).toEqual([["enter"], ["tap"], ["clear"]]);
+    // One voice per stroke: a still stylus reports no travel, and the voice ends once on release.
+    expect(voices).toEqual([
+      { tool: "pen", moves: [10, 10], ends: 1 },
+      { tool: "eraser", moves: [10, 10], ends: 1 },
+    ]);
+    expect(sound.mock.calls).toEqual([
+      ["enter"], ["pen"], ["toolEraser"], ["erase"], ["toolThick"], ["toolRainbow"], ["toolPen"], ["clear"],
+    ]);
   } finally {
     app.stop();
     clock.mockRestore();
+  }
+});
+
+it("silences an unfinished stroke when the touch is cancelled", () => {
+  const app = new PictureChatApp();
+  let ends = 0;
+  const stroke = () => ({ move() {}, end: () => ends++ });
+  try {
+    app.start({ sound: vi.fn(), stroke } as unknown as AppContext);
+    emit({ t: "joined", room: 0, members: [] });
+    app.touch({ phase: "down", x: INK_AREA.x + 40, y: INK_AREA.y + 30 });
+    app.touch({ phase: "cancel", x: 0, y: 0 });
+    expect(ends).toBe(1);
+  } finally {
+    app.stop();
   }
 });
 

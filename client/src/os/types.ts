@@ -87,11 +87,30 @@ export interface AppContext {
   launch(appId: string): void;
   sound(name: SoundName): void;
   /**
+   * Start the continuous drawing sound for one stroke at the pen-down sample's
+   * time. It follows `move` until `end`. Hosts without UI audio may leave it out.
+   */
+  stroke?(tool: StrokeTool, timeStamp?: number): StrokeSound;
+  /**
    * Cover both screens in white, switch apps, and reveal the new frame.
    * `launch` switches directly except when returning home.
    */
   transition(appId: string): void;
 }
+
+/** A live drawing sound that follows the stylus until `end`. */
+export interface StrokeSound {
+  /**
+   * Report stylus travel in screen pixels since the previous call, with the
+   * input sample's own time (TouchEvent.timeStamp) so coalesced samples
+   * handled in one burst still measure real speed.
+   */
+  move(distance: number, timeStamp?: number): void;
+  /** Fade out and release the voice. Safe to call more than once. */
+  end(): void;
+}
+
+export type StrokeTool = "pen" | "eraser";
 
 export type SoundName =
   | "tap"
@@ -105,7 +124,7 @@ export type SoundName =
   | "join"
   | "leave"
   | "error"
-  | "pen"
+  | "pen" // the pencil touches the drawing area
   | "key"
   | "boot"
   | "powerOff"
@@ -116,8 +135,14 @@ export type SoundName =
   // PictureChat-specific
   | "enter" // you enter a room (distinct from someone else joining)
   | "birthday" // birthday banner on join
-  | "scribble" // pencil scratch while the stylus moves
-  | "erase" // eraser rub while the stylus moves
+  | "erase" // the eraser touches the drawing area
+  | "toolPen" // pencil chosen (or rainbow ink turned off)
+  | "toolRainbow" // rainbow ink turned on
+  | "toolEraser"
+  | "toolThick"
+  | "toolThin"
+  | "toolKeyboard" // a keyboard page is chosen
+  | "pickup" // a letter is dragged off its key
   | "clear" // CLEAR wipes the board
   | "copy" // COPY pulls a message into the board
   | "scroll" // log scroll step

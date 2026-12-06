@@ -1,7 +1,7 @@
 import { Screen, screenBuffer } from "../screens/Screen";
 import { duration, ease, prefersReducedMotion, stagger, Tween } from "../motion/tokens";
-import { isDSiModel, ScreenChange, type App, type AppContext, type Button, type CartridgeAwareApp, type FrameChanges, type InsertedCartridge, type Screens, type SoundName, type TextModifiers, type TouchEvent } from "./types";
-import { sfx } from "./sound";
+import { isDSiModel, ScreenChange, type App, type AppContext, type Button, type CartridgeAwareApp, type FrameChanges, type InsertedCartridge, type Screens, type SoundName, type StrokeSound, type StrokeTool, type TextModifiers, type TouchEvent } from "./types";
+import { sfx, startStroke } from "./sound";
 import { useStore, type ConsoleModel } from "../store/profile";
 import { virtualNow } from "./time";
 import { closeNet } from "../apps/picturechat/session";
@@ -49,6 +49,12 @@ export class System {
   onSound(fn: (n: SoundName) => void) {
     this.#soundListeners.add(fn);
     return () => this.#soundListeners.delete(fn);
+  }
+  #stroke: { tool: StrokeTool; voice: StrokeSound } | null = null;
+
+  /** The drawing sound currently following the stylus, if any (captions, tests). */
+  get strokeSound(): StrokeTool | null {
+    return this.#stroke?.tool ?? null;
   }
   #held = new Set<Button>();
   #buttonOwners = new Map<Button, Set<symbol>>();
@@ -141,6 +147,33 @@ export class System {
     for (const listener of this.#soundListeners) listener(n);
   }
 
+  /** One stroke voice at a time, owned by the active app while the console is awake. */
+  #startStroke(owner: App, tool: StrokeTool, timeStamp?: number): StrokeSound {
+    this.#endStroke();
+    if (this.app !== owner || !this.awake || this.#shuttingDown) return { move() {}, end() {} };
+    const voice = startStroke(tool, timeStamp);
+    const live = { tool, voice };
+    this.#stroke = live;
+    this.#emit();
+    return {
+      move: (distance, time) => voice.move(distance, time),
+      end: () => {
+        voice.end();
+        if (this.#stroke === live) {
+          this.#stroke = null;
+          this.#emit();
+        }
+      },
+    };
+  }
+
+  #endStroke() {
+    if (!this.#stroke) return;
+    this.#stroke.voice.end();
+    this.#stroke = null;
+    this.#emit();
+  }
+
   #ctx(owner: App): AppContext {
     const route = (action: () => void) => queueMicrotask(() => {
       if (this.app === owner && !this.#shuttingDown) action();
@@ -149,6 +182,7 @@ export class System {
       screens: this.screens,
       launch: (id) => route(() => id === "menu" ? this.transition(id, true) : this.launch(id)),
       sound: (n) => this.#sound(n),
+      stroke: (tool, timeStamp) => this.#startStroke(owner, tool, timeStamp),
       transition: (id) => route(() => this.transition(id, true)),
     };
   }
@@ -508,6 +542,8 @@ export class System {
   }
 
   #cancelTouch() {
+    // Sleep, power and app changes silence any stroke, even one an app forgot.
+    this.#endStroke();
     if (!this.#touching || !this.app) return;
     this.#touching = false;
     if (this.app.cancelTouch) this.app.cancelTouch();
