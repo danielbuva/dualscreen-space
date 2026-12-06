@@ -505,14 +505,14 @@
   },
   "exceptions": {
     "lazy/src/apps/flipbook/FlipbookApp.ts": {
-      "br": 21100,
-      "gzip": 23750,
-      "reason": "Flipbook loads only when its menu icon is opened. It holds the RexiMemo API adapter, the browsing, creator, comment, search, sign-in and Studio screens, and the player. Measured 20,471 B Brotli and 23,062 B gzip, with 3% headroom."
+      "br": 18900,
+      "gzip": 21200,
+      "reason": "Flipbook loads only when its menu icon is opened. It holds the coming-soon post, the Studio interest screen, and the provider-ready browsing, creator, comment, search, sign-in and player screens. Measured 18,319 B Brotli and 20,557 B gzip, with 3% headroom."
     },
     "lazy/../node_modules/flipnote.js/dist/cjs/PpmParser.cjs": {
       "br": 5900,
       "gzip": 6700,
-      "reason": "The flipnote.js animation decoder (MIT) loads only when Flipbook opens its first animation. Measured 5,722 B Brotli and 6,491 B gzip, with 3% headroom."
+      "reason": "The flipnote.js animation decoder (MIT) loads only when Flipbook opens its first animation, which needs a connected community provider. Measured 5,722 B Brotli and 6,491 B gzip, with 3% headroom."
     },
     "lazy/src/apps/shop/ShopApp.ts": {
       "br": 5075,
