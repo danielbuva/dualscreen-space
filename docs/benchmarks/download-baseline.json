@@ -525,8 +525,8 @@
     },
     "first-view/flat": {
       "br": 131753,
-      "gzip": 153672,
-      "reason": "The first view includes the revised menu deck, Shop launch routes and cartridge format checks for restored slots. The largest integrated build with public rooms, feedback and analytics measured 130,426 B Brotli and 152,304 B gzip, with 0.5% headroom."
+      "gzip": 154464,
+      "reason": "The first view includes the revised menu deck, Shop launch routes, cartridge format checks for restored slots and PictureChat's continuous drawing sound and action cues. The largest integrated build with public rooms, feedback and analytics measured 153,696 B gzip in CI (Brotli within its cap), with 0.5% headroom."
     },
     "lazy/src/diagnostics/report.ts": {
       "br": 1160,
