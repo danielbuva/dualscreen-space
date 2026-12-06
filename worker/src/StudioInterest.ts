@@ -11,7 +11,8 @@ import { STUDIO_VOTER_HEADER, STUDIO_VOTER, type StudioInterestState } from "../
  * Duplicate votes: a browser holds one token, so it counts once. Clearing
  * storage mints a new token, so new votes from one network are also capped per
  * day. That cap is kept under a salt that changes daily and is then deleted,
- * so network buckets cannot be linked across days or recovered later.
+ * so network buckets cannot be linked across days or recovered later. An alarm
+ * at the next UTC midnight deletes them even if no later request arrives.
  */
 export const STUDIO_INTEREST_NAME = "studio-interest-v1";
 export const NEW_VOTES_PER_NETWORK_DAY = 6;
@@ -54,11 +55,16 @@ export class StudioInterest extends DurableObject {
     return this.#sql.exec("SELECT 1 FROM voters WHERE token_hash = ?", tokenHash).toArray().length > 0;
   }
 
-  /** Today's salt. Earlier days' salts and network counts are dropped. */
-  #salt(day: number) {
+  /** Drops every earlier day's salt, network counts and vote-to-network links. */
+  #prune(day: number) {
     this.#sql.exec("DELETE FROM salts WHERE day <> ?", day);
     this.#sql.exec("DELETE FROM network_days WHERE day <> ?", day);
     this.#sql.exec("UPDATE voters SET bucket_hash = NULL WHERE bucket_hash IS NOT NULL AND day <> ?", day);
+  }
+
+  /** Today's salt, after pruning earlier days. */
+  #salt(day: number) {
+    this.#prune(day);
     const existing = this.#sql.exec<{ salt: string }>("SELECT salt FROM salts WHERE day = ?", day).toArray()[0];
     if (existing) return existing.salt;
     const salt = crypto.randomUUID();
@@ -83,9 +89,12 @@ export class StudioInterest extends DurableObject {
 
     const day = Math.floor(Date.now() / DAY_MS);
     const network = request.headers.get(STUDIO_NETWORK_HEADER) ?? "unknown";
-    // Hash before touching rows: everything after this await runs synchronously,
-    // so overlapping requests for the same voter can't interleave their checks and writes.
     const bucketHash = await sha256(`${this.#salt(day)}:${network}`);
+    // Today's salt exists now, and any vote below records its bucket: delete them
+    // at the next UTC midnight even if no other request ever arrives.
+    await this.ctx.storage.setAlarm((day + 1) * DAY_MS);
+    // Everything after the last await runs synchronously, so overlapping requests
+    // for the same voter can't interleave their checks and writes.
     if (!interested) {
       this.ctx.storage.transactionSync(() => {
         const removed = this.#sql.exec<{ bucket_hash: string | null }>(
@@ -113,5 +122,15 @@ export class StudioInterest extends DurableObject {
     });
     if (limited) return reply({ error: "rate_limited" }, 429);
     return reply({ count: this.#count(), interested: true });
+  }
+
+  /** Runs at the UTC midnight after a day's records were written. */
+  async alarm() {
+    const day = Math.floor(Date.now() / DAY_MS);
+    this.#prune(day);
+    // Writes since midnight made today's salt: delete that one tomorrow too.
+    if (this.#sql.exec("SELECT 1 FROM salts WHERE day = ?", day).toArray().length) {
+      await this.ctx.storage.setAlarm((day + 1) * DAY_MS);
+    }
   }
 }

@@ -81,7 +81,7 @@ shared/src/studioInterest.ts   request and response contract for the count
 **Studio count.** `GET`/`POST /api/studio-interest` is backed by one SQLite Durable Object.
 - The browser makes a random 128-bit token only when you say yes and sends it in a header. The object stores only its SHA-256 digest and the day it was counted.
 - Each browser counts once and can withdraw.
-- New votes are limited to six per network per day, keyed by a digest with a daily random salt that is deleted the next day. Taking a vote back the same day frees its slot in the network bucket it was counted in. Overlapping votes from one browser count once.
+- New votes are limited to six per network per day, keyed by a digest with a daily random salt. A Durable Object alarm at the next UTC midnight deletes that salt, the day's network buckets and each vote's link to its bucket, whether or not another request arrives. Taking a vote back the same day frees its slot in the network bucket it was counted in. Overlapping votes from one browser count once.
 - Writes need the site's own `Origin`, JSON bodies of at most 64 bytes, and pass the Worker's per-address rate limit.
 - The number shown is always the stored count.
 
@@ -98,7 +98,7 @@ shared/src/studioInterest.ts   request and response contract for the count
 - flipnote.js 6.3.1 is MIT, compatible with GPL-3.0-or-later ([notice](../client/public/licenses/flipnote.js.txt)).
 - Flipbook's icon, illustrations, layout and sounds are original.
 - No third-party animations ship, and no test fixture ships.
-- The Studio token (`dualscreen:studio-interest`) is created only when you vote, and device erase clears it.
+- The Studio token (`dualscreen:studio-interest`) is created only when you vote, and device erase clears it. If storage is full or disabled, the token is kept in memory for the rest of the visit, so taking the vote back still works.
 - Flipbook sends nothing to analytics.
 - The [privacy page](../client/public/legal/privacy.html#flipbook) covers the link-out and the Studio count.
 
@@ -108,7 +108,7 @@ shared/src/studioInterest.ts   request and response contract for the count
   - the app with no provider: the coming-soon post, the link-out allow-list, Studio, exit, and no community requests;
   - the full community flow through the real screens with the in-memory test provider: browse, tabs, play, the sign-in wall and login code, star, favourite, comment, follow, search once for three tabs, and rate-limit and sign-in copy;
   - generated animations decoding in flipnote.js.
-- `tests/worker/studio-interest.test.ts` covers counting once, withdrawal, the per-network cap and its same-day refund, and rejected cross-site or malformed writes.
+- `tests/worker/studio-interest.test.ts` covers counting once, withdrawal, the per-network cap and its same-day refund, the midnight alarm's cleanup, and rejected cross-site or malformed writes.
 - `tests/e2e/flipbook.spec.ts` runs against the production build:
   - launch from the Lite menu and the Camera carousel, the post, the link-out, and a persistent Studio vote and withdrawal across relaunch and reload;
   - B navigation, controls teardown, no requests to any other host, and the decoder never loading.

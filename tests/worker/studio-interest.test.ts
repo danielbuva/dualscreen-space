@@ -1,7 +1,8 @@
-import { exports } from "cloudflare:workers";
+import { env, exports } from "cloudflare:workers";
+import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { expect, test } from "vitest";
 import { STUDIO_INTEREST_PATH, STUDIO_VOTER_HEADER } from "../../shared/src/studioInterest";
-import { NEW_VOTES_PER_NETWORK_DAY } from "../../worker/src/StudioInterest";
+import { NEW_VOTES_PER_NETWORK_DAY, STUDIO_INTEREST_NAME } from "../../worker/src/StudioInterest";
 
 const ORIGIN = "https://dualscreen.test";
 let next = 0;
@@ -71,6 +72,37 @@ test("counts overlapping votes from one new browser once, without errors", async
   const others = Array.from({ length: NEW_VOTES_PER_NETWORK_DAY - 1 }, token);
   for (const other of others) expect((await call("POST", { voter: other, ip: "203.0.113.90" })).status).toBe(200);
   expect((await call("POST", { voter: token(), ip: "203.0.113.90" })).status).toBe(429);
+});
+
+test("an alarm at the next UTC midnight deletes earlier days' salts, buckets and links", async () => {
+  const counter = env.STUDIO_INTEREST!.getByName(STUDIO_INTEREST_NAME);
+  const voter = token();
+  expect((await call("POST", { voter, ip: "192.0.2.44" })).status).toBe(200);
+  const today = Math.floor(Date.now() / 86_400_000);
+  expect(await runInDurableObject(counter, (_instance, state) => state.storage.getAlarm())).toBe((today + 1) * 86_400_000);
+
+  // Make today's records look like yesterday's, as they will once midnight passes.
+  const rows = (state: DurableObjectState) => ({
+    salts: state.storage.sql.exec("SELECT COUNT(*) AS n FROM salts").one().n,
+    buckets: state.storage.sql.exec("SELECT COUNT(*) AS n FROM network_days").one().n,
+    links: state.storage.sql.exec("SELECT COUNT(*) AS n FROM voters WHERE bucket_hash IS NOT NULL").one().n,
+  });
+  const before = await runInDurableObject(counter, (_instance, state) => {
+    state.storage.sql.exec("UPDATE salts SET day = day - 1");
+    state.storage.sql.exec("UPDATE network_days SET day = day - 1");
+    state.storage.sql.exec("UPDATE voters SET day = day - 1 WHERE bucket_hash IS NOT NULL");
+    return rows(state);
+  });
+  expect(before.salts).toBeGreaterThan(0);
+  expect(before.buckets).toBeGreaterThan(0);
+  expect(before.links).toBeGreaterThan(0);
+  const { count } = await (await call("GET")).json<{ count: number }>();
+
+  expect(await runDurableObjectAlarm(counter)).toBe(true);
+  expect(await runInDurableObject(counter, (_instance, state) => rows(state))).toEqual({ salts: 0, buckets: 0, links: 0 });
+  // No writes since, so nothing is left to schedule. The votes themselves stay counted.
+  expect(await runInDurableObject(counter, (_instance, state) => state.storage.getAlarm())).toBeNull();
+  expect(await (await call("GET", { voter })).json()).toEqual({ count, interested: true });
 });
 
 test("rejects cross-site writes, bad tokens and malformed bodies", async () => {

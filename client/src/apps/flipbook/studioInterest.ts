@@ -10,13 +10,16 @@ import { offline } from "./api/types";
  * or device details are sent.
  */
 
+// When storage is full or disabled, the token lives here for the rest of the
+// visit, so reads, votes and withdrawals still speak for the same vote.
+let visitToken: string | undefined;
+
 function storedToken(): string | undefined {
   try {
     const token = localStorage.getItem(STUDIO_VOTER_KEY) ?? "";
-    return STUDIO_VOTER.test(token) ? token : undefined;
-  } catch {
-    return undefined;
-  }
+    if (STUDIO_VOTER.test(token)) return token;
+  } catch { /* Fall back to this visit's token. */ }
+  return visitToken;
 }
 
 function token(): string {
@@ -25,7 +28,9 @@ function token(): string {
   const created = uuid().replaceAll("-", "");
   try {
     localStorage.setItem(STUDIO_VOTER_KEY, created);
-  } catch { /* Counts for this visit only. */ }
+  } catch {
+    visitToken = created;
+  }
   return created;
 }
 
