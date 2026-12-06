@@ -75,13 +75,19 @@ export class StudioInterest extends DurableObject {
     if (typeof interested !== "boolean") return reply({ error: "bad_request" }, 400);
 
     const day = Math.floor(Date.now() / DAY_MS);
+    const network = request.headers.get(STUDIO_NETWORK_HEADER) ?? "unknown";
     if (!interested) {
-      this.#sql.exec("DELETE FROM voters WHERE token_hash = ?", tokenHash);
+      const removed = this.#sql.exec<{ day: number }>("DELETE FROM voters WHERE token_hash = ? RETURNING day", tokenHash).toArray()[0];
+      // A vote taken back the same day frees its network's slot again. The
+      // withdrawn vote leaves the count, so this can't be used to inflate it.
+      if (removed?.day === day) {
+        const bucketHash = await sha256(`${this.#salt(day)}:${network}`);
+        this.#sql.exec("UPDATE network_days SET votes = votes - 1 WHERE bucket_hash = ? AND votes > 0", bucketHash);
+      }
       return reply({ count: this.#count(), interested: false });
     }
     if (this.#has(tokenHash)) return reply({ count: this.#count(), interested: true });
 
-    const network = request.headers.get(STUDIO_NETWORK_HEADER) ?? "unknown";
     const bucketHash = await sha256(`${this.#salt(day)}:${network}`);
     const votes = this.#sql.exec<{ votes: number }>("SELECT votes FROM network_days WHERE bucket_hash = ?", bucketHash).toArray()[0]?.votes ?? 0;
     if (votes >= NEW_VOTES_PER_NETWORK_DAY) return reply({ error: "rate_limited" }, 429);

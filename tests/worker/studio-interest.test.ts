@@ -36,12 +36,17 @@ test("counts each browser once and lets it withdraw", async () => {
 
 test("caps new votes from one network per day", async () => {
   const ip = "2001:db8:1:2::9";
-  for (let vote = 0; vote < NEW_VOTES_PER_NETWORK_DAY; vote++) {
-    expect((await call("POST", { voter: token(), ip })).status).toBe(200);
-  }
+  const voters = Array.from({ length: NEW_VOTES_PER_NETWORK_DAY }, token);
+  for (const voter of voters) expect((await call("POST", { voter, ip })).status).toBe(200);
   // Another address in the same /64 shares the bucket.
   expect((await call("POST", { voter: token(), ip: "2001:db8:1:2::abcd" })).status).toBe(429);
   expect((await call("POST", { voter: token(), ip: "2001:db8:9:9::1" })).status).toBe(200);
+  // Taking a vote back the same day frees one slot, and only one.
+  const { count } = await (await call("GET")).json<{ count: number }>();
+  expect((await call("POST", { voter: voters[0], ip, body: { interested: false } })).status).toBe(200);
+  expect((await call("POST", { voter: voters[0], ip, body: { interested: false } })).status).toBe(200);
+  expect(await (await call("POST", { voter: token(), ip })).json()).toEqual({ count, interested: true });
+  expect((await call("POST", { voter: token(), ip })).status).toBe(429);
 });
 
 test("rejects cross-site writes, bad tokens and malformed bodies", async () => {
