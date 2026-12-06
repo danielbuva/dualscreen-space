@@ -588,7 +588,8 @@ export class PictureChatApp implements App {
       case "exit":
         return this.quit();
       case "pen":
-        c.rainbow = !c.rainbow;
+        // Tapping the active pencil toggles rainbow; returning from the eraser keeps the last ink.
+        if (c.tool === "pen") c.rainbow = !c.rainbow;
         c.tool = "pen";
         this.settleTool(id);
         this.ctx.sound(c.rainbow ? "toolRainbow" : "toolPen");
