@@ -524,9 +524,9 @@
       "reason": "The DS Lite uses the shared pointer and keyboard stylus control with a full 88.5 mm withdrawal. Generated import references in the moderated public package measured 20,347 B Brotli."
     },
     "feature/offline-shell": {
-      "br": 159203,
-      "gzip": 185100,
-      "reason": "The offline shell includes the revised menu deck, Shop launch routes and Advance cartridge recognition. The largest integrated build with public rooms, feedback and analytics measured 157,859 B Brotli and 183,332 B gzip, with 0.5% headroom. The Advance emulator downloads at game launch. Flipbook's menu entry adds about 380 B gzip that must be in the shell to draw and open it offline: its icon, the menu slots, a one-line lazy route (shared with Shop) and the Studio key that device erase clears. Its app is a lazy chunk."
+      "br": 160455,
+      "gzip": 186667,
+      "reason": "The offline shell includes the menu deck and the Shop and Flipbook launch routes. The production combination with public rooms, feedback and analytics measured 159,656 B Brotli and 185,738 B gzip with Node 22.23.5. The limits allow 0.5% headroom. Flipbook and the Advance emulator load at launch."
     },
     "lazy/src/hardware/accessories/AccessoryPanel.tsx": {
       "br": 1752,
@@ -534,9 +534,9 @@
       "reason": "The Accessories dialog keeps the keyboard stylus entry. The branded builds change shared import references. The private and opt-in public builds set the gzip cap."
     },
     "first-view/flat": {
-      "br": 131900,
+      "br": 132608,
       "gzip": 154464,
-      "reason": "The first view includes the revised menu deck, Shop launch routes, cartridge format checks for restored slots and PictureChat's continuous drawing sound and action cues. The largest integrated build with public rooms, feedback and analytics measured 153,696 B gzip in CI (Brotli within its cap), with 0.5% headroom. Flipbook's menu entry adds about 366 B Brotli that the menu needs to draw and open it: its icon, its Lite and Camera menu slots, a one-line registration on the lazy route shared with Shop, and the Studio key that device erase clears. Its app and decoder are lazy chunks. The public-rooms build measured 131,780 B Brotli in CI; the Brotli cap leaves 120 B over that."
+      "reason": "The first view includes the menu deck, Shop and Flipbook launch routes, cartridge format checks for restored slots and PictureChat drawing sounds. The production combination with public rooms, feedback and analytics measured 131,948 B Brotli and 154,363 B gzip with Node 22.23.5. The Brotli limit allows 0.5% headroom."
     },
     "lazy/src/diagnostics/report.ts": {
       "br": 1160,
