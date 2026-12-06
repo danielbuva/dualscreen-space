@@ -178,6 +178,24 @@ describe("Flipbook with a provider (the in-memory test provider)", () => {
     app.stop();
   });
 
+  it("doesn't start playback when the animation finishes loading behind another page", async () => {
+    const source = createFixtureSource({ delayMs: 20 });
+    const { app } = open(source);
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    await settle(app);
+    await run(app, /^Run by Fig & Ink$/);
+    // Open the creator before the file arrives, then let it arrive.
+    await run(app, "creator");
+    expect(page(app).title).toBe("Fig & Ink's profile");
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    await settle(app);
+    app.button("B", true);
+    await settle(app);
+    expect(page(app).title).toBe("Run by Fig & Ink");
+    expect(labels(app)).toEqual(expect.arrayContaining(["Play", "Frame 1 of 24"]));
+    app.stop();
+  });
+
   it("checks sign-in code format before asking the provider", () => {
     expect(normalizeFixtureCode("fx test 0001")).toBe(FIXTURE_SIGN_IN_CODE);
     expect(normalizeFixtureCode("FX-1")).toBeNull();

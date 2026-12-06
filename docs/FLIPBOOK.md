@@ -37,7 +37,9 @@ Until permission arrives in writing, the shipped app makes **no requests to Rexi
    - Map responses into Flipbook's types and failures into `FlipbookError` kinds.
    - Send no credentials or referrer, limit concurrency, and back off on `429`.
    - Play `file.ppm` without `download=1`, so watching isn't counted as a download.
-   - A provider built against the direct API was written and tested before this change. It is in this PR's history at commit `faff740` (`api/reximemo.ts`, `api/session.ts`) and can be adapted.
+   - A provider built against the direct API was written and tested before this change. It is in this PR's history at commit `faff740` (`api/reximemo.ts`, `api/session.ts`) and can be adapted. Review found two fixes it needs first:
+     - Recheck the `429` back-off after a queued request gets its slot, and release the slot if it is refused.
+     - After a successful code exchange, rethrow cancellation of the follow-up `/me` request, so an abandoned sign-in can't navigate.
 4. **Wire it in** at the menu route: `new FlipbookApp(model, { source: new RexiMemoSource() })` in `route.ts`. With a source, Flipbook opens on browsing instead of the post. Nothing else in the screens changes.
 5. **Device data.** If a user key is stored, add its `localStorage` key to `client/src/device/keys.ts` and `clearSettings` in `client/src/device/erase.ts`, and describe it in the privacy page's Flipbook section.
 6. **Docs and tests.**

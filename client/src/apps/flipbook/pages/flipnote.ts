@@ -42,6 +42,8 @@ export class FlipnotePage implements Page {
   #starPop = -Infinity;
   #busy = new Set<string>();
   #wasPlaying = false;
+  /** Another page covers this one; a load finishing now must not start sound. */
+  #covered = false;
 
   constructor(summary: FlipnoteSummary) {
     this.#summary = summary;
@@ -82,6 +84,8 @@ export class FlipnotePage implements Page {
       }
       if (signal.aborted) return this.#player?.dispose();
       this.#fileError = undefined;
+      // Autoplay only on screen. If another page covers this one, wait paused on the first frame.
+      if (this.#covered) return;
       this.#player.play();
       this.#host.announce("Playing");
     }, (error: unknown) => {
@@ -109,11 +113,13 @@ export class FlipnotePage implements Page {
   }
 
   suspend() {
+    this.#covered = true;
     this.#wasPlaying = !!this.#player?.playing;
     this.#player?.pause();
   }
 
   resume() {
+    this.#covered = false;
     // Coming back from a profile or comments: the player waits, paused, on the same frame.
     this.#player?.invalidate();
     if (needsSignIn(this.#detailError)) this.#retry();
