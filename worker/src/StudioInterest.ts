@@ -4,7 +4,9 @@ import { STUDIO_VOTER_HEADER, STUDIO_VOTER, type StudioInterestState } from "../
 /**
  * The Flipbook Studio interest count: one row per browser that said it would
  * like to make Flipbooks. Rows hold a SHA-256 of a random browser token, never
- * the token, a name, an address or a timestamp finer than the day.
+ * the token, a name, an address or a timestamp finer than the day. Until that
+ * day's salt is deleted, a row also holds the digest of the network bucket it
+ * was counted in, so a same-day withdrawal frees that bucket's slot.
  *
  * Duplicate votes: a browser holds one token, so it counts once. Clearing
  * storage mints a new token, so new votes from one network are also capped per
@@ -34,7 +36,11 @@ export class StudioInterest extends DurableObject {
     super(ctx, env as never);
     this.#sql = ctx.storage.sql;
     ctx.blockConcurrencyWhile(async () => {
-      this.#sql.exec(`CREATE TABLE IF NOT EXISTS voters (token_hash TEXT PRIMARY KEY, day INTEGER NOT NULL)`);
+      // bucket_hash links a vote to its network's daily bucket for same-day refunds only;
+      // it is cleared with the day's salt, after which the bucket can't be recovered.
+      this.#sql.exec(`CREATE TABLE IF NOT EXISTS voters (token_hash TEXT PRIMARY KEY, day INTEGER NOT NULL, bucket_hash TEXT)`);
+      const columns = this.#sql.exec<{ name: string }>("SELECT name FROM pragma_table_info('voters')").toArray();
+      if (!columns.some((column) => column.name === "bucket_hash")) this.#sql.exec("ALTER TABLE voters ADD COLUMN bucket_hash TEXT");
       this.#sql.exec(`CREATE TABLE IF NOT EXISTS network_days (bucket_hash TEXT PRIMARY KEY, day INTEGER NOT NULL, votes INTEGER NOT NULL)`);
       this.#sql.exec(`CREATE TABLE IF NOT EXISTS salts (day INTEGER PRIMARY KEY, salt TEXT NOT NULL)`);
     });
@@ -52,6 +58,7 @@ export class StudioInterest extends DurableObject {
   #salt(day: number) {
     this.#sql.exec("DELETE FROM salts WHERE day <> ?", day);
     this.#sql.exec("DELETE FROM network_days WHERE day <> ?", day);
+    this.#sql.exec("UPDATE voters SET bucket_hash = NULL WHERE bucket_hash IS NOT NULL AND day <> ?", day);
     const existing = this.#sql.exec<{ salt: string }>("SELECT salt FROM salts WHERE day = ?", day).toArray()[0];
     if (existing) return existing.salt;
     const salt = crypto.randomUUID();
@@ -76,28 +83,35 @@ export class StudioInterest extends DurableObject {
 
     const day = Math.floor(Date.now() / DAY_MS);
     const network = request.headers.get(STUDIO_NETWORK_HEADER) ?? "unknown";
+    // Hash before touching rows: everything after this await runs synchronously,
+    // so overlapping requests for the same voter can't interleave their checks and writes.
+    const bucketHash = await sha256(`${this.#salt(day)}:${network}`);
     if (!interested) {
-      const removed = this.#sql.exec<{ day: number }>("DELETE FROM voters WHERE token_hash = ? RETURNING day", tokenHash).toArray()[0];
-      // A vote taken back the same day frees its network's slot again. The
-      // withdrawn vote leaves the count, so this can't be used to inflate it.
-      if (removed?.day === day) {
-        const bucketHash = await sha256(`${this.#salt(day)}:${network}`);
-        this.#sql.exec("UPDATE network_days SET votes = votes - 1 WHERE bucket_hash = ? AND votes > 0", bucketHash);
-      }
+      this.ctx.storage.transactionSync(() => {
+        const removed = this.#sql.exec<{ bucket_hash: string | null }>(
+          "DELETE FROM voters WHERE token_hash = ? RETURNING bucket_hash", tokenHash,
+        ).toArray()[0];
+        // A vote taken back the same day frees a slot in the network bucket it was
+        // counted in (wherever it is withdrawn from). The withdrawn vote leaves the
+        // count, so this can't be used to inflate it.
+        if (removed?.bucket_hash) {
+          this.#sql.exec("UPDATE network_days SET votes = votes - 1 WHERE bucket_hash = ? AND votes > 0", removed.bucket_hash);
+        }
+      });
       return reply({ count: this.#count(), interested: false });
     }
-    if (this.#has(tokenHash)) return reply({ count: this.#count(), interested: true });
-
-    const bucketHash = await sha256(`${this.#salt(day)}:${network}`);
-    const votes = this.#sql.exec<{ votes: number }>("SELECT votes FROM network_days WHERE bucket_hash = ?", bucketHash).toArray()[0]?.votes ?? 0;
-    if (votes >= NEW_VOTES_PER_NETWORK_DAY) return reply({ error: "rate_limited" }, 429);
-    this.ctx.storage.transactionSync(() => {
-      this.#sql.exec("INSERT INTO voters (token_hash, day) VALUES (?, ?)", tokenHash, day);
+    const limited = this.ctx.storage.transactionSync(() => {
+      if (this.#has(tokenHash)) return false;
+      const votes = this.#sql.exec<{ votes: number }>("SELECT votes FROM network_days WHERE bucket_hash = ?", bucketHash).toArray()[0]?.votes ?? 0;
+      if (votes >= NEW_VOTES_PER_NETWORK_DAY) return true;
+      this.#sql.exec("INSERT INTO voters (token_hash, day, bucket_hash) VALUES (?, ?, ?) ON CONFLICT(token_hash) DO NOTHING", tokenHash, day, bucketHash);
       this.#sql.exec(
         "INSERT INTO network_days (bucket_hash, day, votes) VALUES (?, ?, 1) ON CONFLICT(bucket_hash) DO UPDATE SET votes = votes + 1",
         bucketHash, day,
       );
+      return false;
     });
+    if (limited) return reply({ error: "rate_limited" }, 429);
     return reply({ count: this.#count(), interested: true });
   }
 }

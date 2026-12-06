@@ -81,7 +81,7 @@ shared/src/studioInterest.ts   request and response contract for the count
 **Studio count.** `GET`/`POST /api/studio-interest` is backed by one SQLite Durable Object.
 - The browser makes a random 128-bit token only when you say yes and sends it in a header. The object stores only its SHA-256 digest and the day it was counted.
 - Each browser counts once and can withdraw.
-- New votes are limited to six per network per day, keyed by a digest with a daily random salt that is deleted the next day. Taking a vote back the same day frees its slot.
+- New votes are limited to six per network per day, keyed by a digest with a daily random salt that is deleted the next day. Taking a vote back the same day frees its slot in the network bucket it was counted in. Overlapping votes from one browser count once.
 - Writes need the site's own `Origin`, JSON bodies of at most 64 bytes, and pass the Worker's per-address rate limit.
 - The number shown is always the stored count.
 

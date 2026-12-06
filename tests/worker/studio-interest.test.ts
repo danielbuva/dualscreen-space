@@ -49,6 +49,30 @@ test("caps new votes from one network per day", async () => {
   expect((await call("POST", { voter: token(), ip })).status).toBe(429);
 });
 
+test("refunds a same-day withdrawal to the network the vote was counted in", async () => {
+  const home = "2001:db8:a:1::1", away = "2001:db8:b:1::1";
+  const voters = Array.from({ length: NEW_VOTES_PER_NETWORK_DAY }, token);
+  for (const voter of voters) expect((await call("POST", { voter, ip: home })).status).toBe(200);
+  for (let vote = 0; vote < NEW_VOTES_PER_NETWORK_DAY; vote++) expect((await call("POST", { voter: token(), ip: away })).status).toBe(200);
+  // Withdrawn from the other network: the home network gets its slot back, the other doesn't.
+  expect((await call("POST", { voter: voters[0], ip: away, body: { interested: false } })).status).toBe(200);
+  expect((await call("POST", { voter: token(), ip: away })).status).toBe(429);
+  expect((await call("POST", { voter: token(), ip: home })).status).toBe(200);
+  expect((await call("POST", { voter: token(), ip: home })).status).toBe(429);
+});
+
+test("counts overlapping votes from one new browser once, without errors", async () => {
+  const before = await (await call("GET")).json<{ count: number }>();
+  const voter = token();
+  const replies = await Promise.all(Array.from({ length: 4 }, () => call("POST", { voter, ip: "203.0.113.90" })));
+  expect(replies.map((reply) => reply.status)).toEqual([200, 200, 200, 200]);
+  for (const reply of replies) expect(await reply.json()).toEqual({ count: before.count + 1, interested: true });
+  // Only one network slot was used.
+  const others = Array.from({ length: NEW_VOTES_PER_NETWORK_DAY - 1 }, token);
+  for (const other of others) expect((await call("POST", { voter: other, ip: "203.0.113.90" })).status).toBe(200);
+  expect((await call("POST", { voter: token(), ip: "203.0.113.90" })).status).toBe(429);
+});
+
 test("rejects cross-site writes, bad tokens and malformed bodies", async () => {
   expect((await call("POST", { voter: token(), origin: "https://other.example" })).status).toBe(403);
   expect((await call("POST", { voter: token(), origin: null })).status).toBe(403);
