@@ -554,13 +554,13 @@
       "reason": "The lazy Device data panel adds typed confirmation, cross-tab lock feedback, and the recovery entry for local erasure. The measured panel rose by 486 B Brotli and 527 B gzip to 7,028 and 7,822 B. Erasure itself loads in a separate recovery view."
     },
     "lazy/src/hardware/models/geometryAsset.ts": {
-      "br": 1981,
-      "gzip": 2207,
+      "br": 2080,
+      "gzip": 2317,
       "reason": "Final meshes store normals, texture coordinates and triangle indices against predictions from each geometry's own faces, positions and previous triangle, restoring every original bit. The decoder bytes reduce final model Brotli downloads by 19–47% (1.03 MB across the four models) and keep the float dictionaries from 6266a54."
     },
     "worker/src/hardware/models/geometry.worker.ts": {
-      "br": 2485,
-      "gzip": 2755,
+      "br": 2609,
+      "gzip": 2892,
       "reason": "Final meshes store normals, texture coordinates and triangle indices against predictions from each geometry's own faces, positions and previous triangle, restoring every original bit. The decoder bytes reduce final model Brotli downloads by 19–47% (1.03 MB across the four models) and keep the float dictionaries from 6266a54."
     },
     "lazy/src/ui/GraphicsSettings.tsx": {
