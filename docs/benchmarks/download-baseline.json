@@ -594,9 +594,9 @@
       "reason": "The lazy panel supports offline report copy, download, previewed diagnostics and visible validation at short heights. Generated references in the rebranded GitHub opt-in build set the gzip cap."
     },
     "lazy/src/hardware/loadModel.ts": {
-      "br": 2884,
-      "gzip": 3170,
-      "reason": "The loader cancels speculative High geometry on software Auto. The Worker client build changes generated import references, adding 17 B Brotli in the default package."
+      "br": 3059,
+      "gzip": 3370,
+      "reason": "The loader cancels speculative High geometry on software Auto. The Worker client build changes generated import references, adding 17 B Brotli in the default package. It also builds the original DS battery tray and DS Lite hinge knuckles in the geometry worker while the preview downloads. Baking them instead would add 447 kB and 220 kB to those models' downloads. On desktop Chromium with Metal, the longest cold-start frame fell from 196 to 100 ms at 1x CPU and from 640 to 362 ms at 4x CPU, for about 165 B Brotli."
     },
     "lazy/src/ui/GameCards.tsx": {
       "br": 2779,

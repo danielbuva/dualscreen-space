@@ -166,7 +166,7 @@ const KNUCKLE_X = KNUCKLE_END_X - KNUCKLE_LENGTH / 2;
 
 // The skirt's finite differences use Math.hypot. Node and Chromium can produce
 // different final normal bits, so keep these bearings in the browser's cache.
-const liteKnucklePart = geometryPart(shells, "knuckles", () => {
+export const liteKnucklePart = geometryPart(shells, "knuckles", () => {
   const knuckleR = knuckleGeometry(KNUCKLE_X, KNUCKLE_LENGTH, KNUCKLE_SEAM_ROUND, KNUCKLE_END_ROUND);
   return {
     knuckleL: knuckleGeometry(-KNUCKLE_X, KNUCKLE_LENGTH, KNUCKLE_END_ROUND, KNUCKLE_SEAM_ROUND),

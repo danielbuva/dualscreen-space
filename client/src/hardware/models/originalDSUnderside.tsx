@@ -746,10 +746,13 @@ function undersideInserts(preview = false) {
 }
 export const originalInsertsPart = geometryPart(built, "inserts", undersideInserts);
 
+/** The battery tray depends on the shell height, which is fixed per model. */
+export const originalTrayPart = (thickness: number) => geometryPart(built, "tray", () => trayGeometry(thickness), [thickness]);
+
 export function OriginalDSUnderside({ thickness, color, position, controls }: {
   thickness: number; color: THREE.Color; position: [number, number, number]; controls: ConsoleModelProps;
 }) {
-  const geometry = useGeometryPart(geometryPart(built, "tray", () => trayGeometry(thickness), [thickness]));
+  const geometry = useGeometryPart(originalTrayPart(thickness));
   const label = useMemo(inventoryLabel, []);
   const materials = useMemo(() => {
     const plastic = (c: THREE.ColorRepresentation, roughness: number, metalness = 0) =>

@@ -36,6 +36,11 @@ export const DSI_XL_DIMENSIONS: ClamshellDimensions = {
   playAngle: 155, maxAngle: 180, openStops: [120, 155],
 };
 
+/** Height of the lower shell half, below the parting line. */
+export function lowerShellThickness(baseThickness: number, original: boolean) {
+  return baseThickness * (original ? 0.74 : 0.64);
+}
+
 /** Called on release of an open lid. Unsourced models keep their established display poses. */
 export function releasedLidAngle(dims: ClamshellDimensions, opening: number) {
   const degrees = opening * dims.maxAngle;
