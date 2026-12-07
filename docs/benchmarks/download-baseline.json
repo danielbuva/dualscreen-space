@@ -31,20 +31,20 @@
       "gzip": 1788
     },
     "first-view/3d/dsi": {
-      "br": 878529,
-      "gzip": 1050089
+      "br": 728811,
+      "gzip": 857512
     },
     "first-view/3d/dsixl": {
-      "br": 1182207,
-      "gzip": 1415613
+      "br": 887802,
+      "gzip": 1046204
     },
     "first-view/3d/lite": {
-      "br": 2106792,
-      "gzip": 2441154
+      "br": 1721635,
+      "gzip": 1910890
     },
     "first-view/3d/phat": {
-      "br": 1761345,
-      "gzip": 2055303
+      "br": 1488038,
+      "gzip": 1674078
     },
     "first-view/flat": {
       "br": 114678,
@@ -251,8 +251,8 @@
       "gzip": 27136
     },
     "model/dsi/final": {
-      "br": 418057,
-      "gzip": 517498
+      "br": 241056,
+      "gzip": 296300
     },
     "model/dsi/preview": {
       "br": 45788,
@@ -263,8 +263,8 @@
       "gzip": 29831
     },
     "model/dsixl/final": {
-      "br": 711172,
-      "gzip": 872025
+      "br": 391404,
+      "gzip": 475816
     },
     "model/dsixl/preview": {
       "br": 51072,
@@ -275,8 +275,8 @@
       "gzip": 21695
     },
     "model/lite/final": {
-      "br": 1627796,
-      "gzip": 1890355
+      "br": 1222282,
+      "gzip": 1338080
     },
     "model/lite/preview": {
       "br": 63546,
@@ -287,8 +287,8 @@
       "gzip": 29624
     },
     "model/phat/final": {
-      "br": 1275031,
-      "gzip": 1495772
+      "br": 980157,
+      "gzip": 1091703
     },
     "model/phat/preview": {
       "br": 61702,
@@ -554,14 +554,14 @@
       "reason": "The lazy Device data panel adds typed confirmation, cross-tab lock feedback, and the recovery entry for local erasure. The measured panel rose by 486 B Brotli and 527 B gzip to 7,028 and 7,822 B. Erasure itself loads in a separate recovery view."
     },
     "lazy/src/hardware/models/geometryAsset.ts": {
-      "br": 764,
-      "gzip": 851,
-      "reason": "6266a54 adds the lossless decoder for exact float components. The extra decoder bytes reduce final model Brotli downloads by 18–34% while reproducing all previous geometry bytes."
+      "br": 1981,
+      "gzip": 2207,
+      "reason": "Final meshes store normals, texture coordinates and triangle indices against predictions from each geometry's own faces, positions and previous triangle, restoring every original bit. The decoder bytes reduce final model Brotli downloads by 19–47% (1.03 MB across the four models) and keep the float dictionaries from 6266a54."
     },
     "worker/src/hardware/models/geometry.worker.ts": {
-      "br": 1287,
-      "gzip": 1426,
-      "reason": "6266a54 adds the lossless decoder for exact float components. The extra decoder bytes reduce final model Brotli downloads by 18–34% while reproducing all previous geometry bytes."
+      "br": 2485,
+      "gzip": 2755,
+      "reason": "Final meshes store normals, texture coordinates and triangle indices against predictions from each geometry's own faces, positions and previous triangle, restoring every original bit. The decoder bytes reduce final model Brotli downloads by 19–47% (1.03 MB across the four models) and keep the float dictionaries from 6266a54."
     },
     "lazy/src/ui/GraphicsSettings.tsx": {
       "br": 1620,

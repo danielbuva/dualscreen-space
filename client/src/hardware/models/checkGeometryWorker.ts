@@ -37,6 +37,13 @@ export async function checkGeometryWorker(model: ConsoleModel, source: "baked" |
   if (actualBytes.length !== expectedBytes.length || !actualBytes.every((byte, i) => byte === expectedBytes[i])) {
     throw new Error(`${source} worker differs from the main thread for ${model}`);
   }
+  // Baked files store predicted attributes and float tables. Decoding must restore the procedural bytes.
+  if (source === "baked") {
+    const proceduralBytes = packGeometryAsset(await (await import("./modelGeometryParts")).makeModelShapes(model));
+    if (proceduralBytes.length !== actualBytes.length || !proceduralBytes.every((byte, i) => byte === actualBytes[i])) {
+      throw new Error(`baked worker differs from procedural geometry for ${model}`);
+    }
+  }
   return {
     model, source, bytesCompared: actualBytes.length, preparationMs: Math.round(end - start),
     workerMs: Math.round(result.duration), frames: intervals.length,
