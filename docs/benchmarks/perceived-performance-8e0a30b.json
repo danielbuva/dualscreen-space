@@ -1,0 +1,3071 @@
+{
+ "description": "Perceived-performance pass: alternating base/candidate production builds served by wrangler dev --local. Desktop simulation only, not physical-device acceptance.",
+ "environment": {
+  "browser": "Playwright Chromium, ANGLE Metal",
+  "host": "M2 Pro, macOS",
+  "viewport": "1280x800",
+  "cpuThrottling": "CDP Emulation.setCPUThrottlingRate",
+  "base": "b1fae4c",
+  "candidate": "8e0a30b"
+ },
+ "journey": {
+  "method": "scratch journey: open Menu, switch four models, colour, open and close six workspaces, power on, close menu, open lid, Flat view, 3D view. inp = Event Timing duration; worstFrameGap = longest rAF gap after the input; longestLoAF = longest Long Animation Frame in the step.",
+  "cpu1": {
+   "b1fae4c": [
+    [
+     {
+      "step": "open menu",
+      "inp": 224,
+      "worstFrameGap": 183,
+      "longestLoAF": 197
+     },
+     {
+      "step": "model DualScreen Lite",
+      "inp": 24,
+      "worstFrameGap": 67,
+      "longestLoAF": 87
+     },
+     {
+      "step": "model DualScreen Camera",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera XL",
+      "inp": 24,
+      "worstFrameGap": 33,
+      "longestLoAF": 57
+     },
+     {
+      "step": "model DualScreen",
+      "inp": 56,
+      "worstFrameGap": 33,
+      "longestLoAF": 56
+     },
+     {
+      "step": "colour Electric Blue",
+      "inp": 72,
+      "worstFrameGap": 50,
+      "longestLoAF": 72
+     },
+     {
+      "step": "open Accessories",
+      "inp": 48,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Accessories",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "power on",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "close menu",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open lid",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open menu 2",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "flat view",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "3d view",
+      "inp": 24,
+      "worstFrameGap": 33,
+      "longestLoAF": 60
+     }
+    ],
+    [
+     {
+      "step": "open menu",
+      "inp": 232,
+      "worstFrameGap": 183,
+      "longestLoAF": 210
+     },
+     {
+      "step": "model DualScreen Lite",
+      "inp": 24,
+      "worstFrameGap": 67,
+      "longestLoAF": 82
+     },
+     {
+      "step": "model DualScreen Camera",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera XL",
+      "inp": 24,
+      "worstFrameGap": 50,
+      "longestLoAF": 74
+     },
+     {
+      "step": "model DualScreen",
+      "inp": 64,
+      "worstFrameGap": 33,
+      "longestLoAF": 57
+     },
+     {
+      "step": "colour Electric Blue",
+      "inp": 72,
+      "worstFrameGap": 50,
+      "longestLoAF": 72
+     },
+     {
+      "step": "open Accessories",
+      "inp": 48,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Accessories",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Keybinds",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "power on",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "close menu",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open lid",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open menu 2",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "flat view",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "3d view",
+      "inp": 24,
+      "worstFrameGap": 50,
+      "longestLoAF": 71
+     }
+    ],
+    [
+     {
+      "step": "open menu",
+      "inp": 216,
+      "worstFrameGap": 167,
+      "longestLoAF": 193
+     },
+     {
+      "step": "model DualScreen Lite",
+      "inp": 24,
+      "worstFrameGap": 67,
+      "longestLoAF": 82
+     },
+     {
+      "step": "model DualScreen Camera",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera XL",
+      "inp": 16,
+      "worstFrameGap": 33,
+      "longestLoAF": 53
+     },
+     {
+      "step": "model DualScreen",
+      "inp": 48,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "colour Electric Blue",
+      "inp": 72,
+      "worstFrameGap": 50,
+      "longestLoAF": 72
+     },
+     {
+      "step": "open Accessories",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Accessories",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Theme",
+      "inp": 16,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Scrapbook",
+      "inp": 16,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "power on",
+      "inp": 48,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "close menu",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open lid",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open menu 2",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "flat view",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "3d view",
+      "inp": 24,
+      "worstFrameGap": 33,
+      "longestLoAF": 61
+     }
+    ]
+   ],
+   "8e0a30b": [
+    [
+     {
+      "step": "open menu",
+      "inp": 80,
+      "worstFrameGap": 33,
+      "longestLoAF": 51
+     },
+     {
+      "step": "model DualScreen Lite",
+      "inp": 24,
+      "worstFrameGap": 33,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera XL",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen",
+      "inp": 56,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "colour Electric Blue",
+      "inp": 56,
+      "worstFrameGap": 33,
+      "longestLoAF": 52
+     },
+     {
+      "step": "open Accessories",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Accessories",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Keybinds",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Scrapbook",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Games",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "power on",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "close menu",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open lid",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open menu 2",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "flat view",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "3d view",
+      "inp": 24,
+      "worstFrameGap": 67,
+      "longestLoAF": 85
+     }
+    ],
+    [
+     {
+      "step": "open menu",
+      "inp": 88,
+      "worstFrameGap": 33,
+      "longestLoAF": 55
+     },
+     {
+      "step": "model DualScreen Lite",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera XL",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen",
+      "inp": 56,
+      "worstFrameGap": 33,
+      "longestLoAF": 0
+     },
+     {
+      "step": "colour Electric Blue",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Accessories",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Accessories",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Graphics",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Scrapbook",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Games",
+      "inp": 16,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "power on",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "close menu",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open lid",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open menu 2",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "flat view",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "3d view",
+      "inp": 24,
+      "worstFrameGap": 50,
+      "longestLoAF": 68
+     }
+    ],
+    [
+     {
+      "step": "open menu",
+      "inp": 72,
+      "worstFrameGap": 33,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Lite",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera XL",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen",
+      "inp": 56,
+      "worstFrameGap": 33,
+      "longestLoAF": 0
+     },
+     {
+      "step": "colour Electric Blue",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Accessories",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Accessories",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Theme",
+      "inp": 16,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Keybinds",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Graphics",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Games",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "power on",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "close menu",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open lid",
+      "inp": 16,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open menu 2",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "flat view",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "3d view",
+      "inp": 32,
+      "worstFrameGap": 50,
+      "longestLoAF": 74
+     }
+    ]
+   ]
+  },
+  "cpu1Repeat": {
+   "b1fae4c": [
+    [
+     {
+      "step": "open menu",
+      "inp": 224,
+      "worstFrameGap": 183,
+      "longestLoAF": 199
+     },
+     {
+      "step": "model DualScreen Lite",
+      "inp": 24,
+      "worstFrameGap": 50,
+      "longestLoAF": 65
+     },
+     {
+      "step": "model DualScreen Camera",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera XL",
+      "inp": 24,
+      "worstFrameGap": 33,
+      "longestLoAF": 54
+     },
+     {
+      "step": "model DualScreen",
+      "inp": 64,
+      "worstFrameGap": 33,
+      "longestLoAF": 55
+     },
+     {
+      "step": "colour Electric Blue",
+      "inp": 64,
+      "worstFrameGap": 33,
+      "longestLoAF": 65
+     },
+     {
+      "step": "open Accessories",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Accessories",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "power on",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "close menu",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open lid",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open menu 2",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "flat view",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "3d view",
+      "inp": 24,
+      "worstFrameGap": 33,
+      "longestLoAF": 62
+     }
+    ],
+    [
+     {
+      "step": "open menu",
+      "inp": 224,
+      "worstFrameGap": 183,
+      "longestLoAF": 199
+     },
+     {
+      "step": "model DualScreen Lite",
+      "inp": 24,
+      "worstFrameGap": 50,
+      "longestLoAF": 80
+     },
+     {
+      "step": "model DualScreen Camera",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera XL",
+      "inp": 24,
+      "worstFrameGap": 33,
+      "longestLoAF": 63
+     },
+     {
+      "step": "model DualScreen",
+      "inp": 56,
+      "worstFrameGap": 33,
+      "longestLoAF": 56
+     },
+     {
+      "step": "colour Electric Blue",
+      "inp": 80,
+      "worstFrameGap": 50,
+      "longestLoAF": 75
+     },
+     {
+      "step": "open Accessories",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Accessories",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Keybinds",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "power on",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "close menu",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open lid",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open menu 2",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "flat view",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "3d view",
+      "inp": 24,
+      "worstFrameGap": 33,
+      "longestLoAF": 64
+     }
+    ],
+    [
+     {
+      "step": "open menu",
+      "inp": 208,
+      "worstFrameGap": 167,
+      "longestLoAF": 184
+     },
+     {
+      "step": "model DualScreen Lite",
+      "inp": 24,
+      "worstFrameGap": 50,
+      "longestLoAF": 69
+     },
+     {
+      "step": "model DualScreen Camera",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera XL",
+      "inp": 24,
+      "worstFrameGap": 33,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen",
+      "inp": 64,
+      "worstFrameGap": 33,
+      "longestLoAF": 56
+     },
+     {
+      "step": "colour Electric Blue",
+      "inp": 72,
+      "worstFrameGap": 50,
+      "longestLoAF": 71
+     },
+     {
+      "step": "open Accessories",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Accessories",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "power on",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "close menu",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open lid",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open menu 2",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "flat view",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "3d view",
+      "inp": 24,
+      "worstFrameGap": 33,
+      "longestLoAF": 62
+     }
+    ],
+    [
+     {
+      "step": "open menu",
+      "inp": 200,
+      "worstFrameGap": 150,
+      "longestLoAF": 173
+     },
+     {
+      "step": "model DualScreen Lite",
+      "inp": 24,
+      "worstFrameGap": 33,
+      "longestLoAF": 60
+     },
+     {
+      "step": "model DualScreen Camera",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera XL",
+      "inp": 24,
+      "worstFrameGap": 33,
+      "longestLoAF": 64
+     },
+     {
+      "step": "model DualScreen",
+      "inp": 48,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "colour Electric Blue",
+      "inp": 56,
+      "worstFrameGap": 33,
+      "longestLoAF": 55
+     },
+     {
+      "step": "open Accessories",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Accessories",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "power on",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "close menu",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open lid",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open menu 2",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "flat view",
+      "inp": 16,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "3d view",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     }
+    ]
+   ],
+   "8e0a30b": [
+    [
+     {
+      "step": "open menu",
+      "inp": 72,
+      "worstFrameGap": 33,
+      "longestLoAF": 51
+     },
+     {
+      "step": "model DualScreen Lite",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera XL",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen",
+      "inp": 48,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "colour Electric Blue",
+      "inp": 48,
+      "worstFrameGap": 33,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Accessories",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Accessories",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Keybinds",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Scrapbook",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Games",
+      "inp": 16,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "power on",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "close menu",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open lid",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open menu 2",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "flat view",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "3d view",
+      "inp": 24,
+      "worstFrameGap": 33,
+      "longestLoAF": 53
+     }
+    ],
+    [
+     {
+      "step": "open menu",
+      "inp": 80,
+      "worstFrameGap": 33,
+      "longestLoAF": 51
+     },
+     {
+      "step": "model DualScreen Lite",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera XL",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen",
+      "inp": 56,
+      "worstFrameGap": 33,
+      "longestLoAF": 53
+     },
+     {
+      "step": "colour Electric Blue",
+      "inp": 48,
+      "worstFrameGap": 33,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Accessories",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Accessories",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Scrapbook",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Games",
+      "inp": 16,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "power on",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "close menu",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open lid",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open menu 2",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "flat view",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "3d view",
+      "inp": 24,
+      "worstFrameGap": 33,
+      "longestLoAF": 62
+     }
+    ],
+    [
+     {
+      "step": "open menu",
+      "inp": 72,
+      "worstFrameGap": 33,
+      "longestLoAF": 51
+     },
+     {
+      "step": "model DualScreen Lite",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera XL",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen",
+      "inp": 56,
+      "worstFrameGap": 33,
+      "longestLoAF": 55
+     },
+     {
+      "step": "colour Electric Blue",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Accessories",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Accessories",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Keybinds",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Graphics",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Scrapbook",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Games",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "power on",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "close menu",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open lid",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open menu 2",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "flat view",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "3d view",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     }
+    ],
+    [
+     {
+      "step": "open menu",
+      "inp": 72,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Lite",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen Camera XL",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "model DualScreen",
+      "inp": 48,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "colour Electric Blue",
+      "inp": 48,
+      "worstFrameGap": 33,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Accessories",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Accessories",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Keybinds",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Keybinds",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Graphics",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Graphics",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Scrapbook",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Games",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "power on",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "close menu",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open lid",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open menu 2",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "flat view",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "3d view",
+      "inp": 24,
+      "worstFrameGap": 33,
+      "longestLoAF": 61
+     }
+    ]
+   ]
+  },
+  "cpu4": {
+   "b1fae4c": [
+    [
+     {
+      "step": "open menu",
+      "inp": 240,
+      "worstFrameGap": 200,
+      "longestLoAF": 216
+     },
+     {
+      "step": "model DualScreen Lite",
+      "inp": 32,
+      "worstFrameGap": 250,
+      "longestLoAF": 275
+     },
+     {
+      "step": "model DualScreen Camera",
+      "inp": 32,
+      "worstFrameGap": 83,
+      "longestLoAF": 94
+     },
+     {
+      "step": "model DualScreen Camera XL",
+      "inp": 32,
+      "worstFrameGap": 167,
+      "longestLoAF": 193
+     },
+     {
+      "step": "model DualScreen",
+      "inp": 80,
+      "worstFrameGap": 50,
+      "longestLoAF": 75
+     },
+     {
+      "step": "colour Electric Blue",
+      "inp": 88,
+      "worstFrameGap": 67,
+      "longestLoAF": 84
+     },
+     {
+      "step": "open Accessories",
+      "inp": 56,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Accessories",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Theme",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Theme",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Keybinds",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Keybinds",
+      "inp": 48,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Graphics",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Graphics",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Scrapbook",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Games",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "power on",
+      "inp": 48,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "close menu",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open lid",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open menu 2",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "flat view",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "3d view",
+      "inp": 16,
+      "worstFrameGap": 133,
+      "longestLoAF": 151
+     }
+    ],
+    [
+     {
+      "step": "open menu",
+      "inp": 256,
+      "worstFrameGap": 217,
+      "longestLoAF": 228
+     },
+     {
+      "step": "model DualScreen Lite",
+      "inp": 40,
+      "worstFrameGap": 250,
+      "longestLoAF": 267
+     },
+     {
+      "step": "model DualScreen Camera",
+      "inp": 32,
+      "worstFrameGap": 67,
+      "longestLoAF": 84
+     },
+     {
+      "step": "model DualScreen Camera XL",
+      "inp": 32,
+      "worstFrameGap": 167,
+      "longestLoAF": 184
+     },
+     {
+      "step": "model DualScreen",
+      "inp": 80,
+      "worstFrameGap": 50,
+      "longestLoAF": 76
+     },
+     {
+      "step": "colour Electric Blue",
+      "inp": 80,
+      "worstFrameGap": 67,
+      "longestLoAF": 79
+     },
+     {
+      "step": "open Accessories",
+      "inp": 48,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Accessories",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Theme",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Keybinds",
+      "inp": 32,
+      "worstFrameGap": 33,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Keybinds",
+      "inp": 48,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Graphics",
+      "inp": 32,
+      "worstFrameGap": 33,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Graphics",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Scrapbook",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Games",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "power on",
+      "inp": 48,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "close menu",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open lid",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open menu 2",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "flat view",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "3d view",
+      "inp": 16,
+      "worstFrameGap": 133,
+      "longestLoAF": 155
+     }
+    ],
+    [
+     {
+      "step": "open menu",
+      "inp": 232,
+      "worstFrameGap": 183,
+      "longestLoAF": 205
+     },
+     {
+      "step": "model DualScreen Lite",
+      "inp": 24,
+      "worstFrameGap": 217,
+      "longestLoAF": 233
+     },
+     {
+      "step": "model DualScreen Camera",
+      "inp": 32,
+      "worstFrameGap": 67,
+      "longestLoAF": 83
+     },
+     {
+      "step": "model DualScreen Camera XL",
+      "inp": 32,
+      "worstFrameGap": 167,
+      "longestLoAF": 184
+     },
+     {
+      "step": "model DualScreen",
+      "inp": 72,
+      "worstFrameGap": 50,
+      "longestLoAF": 71
+     },
+     {
+      "step": "colour Electric Blue",
+      "inp": 80,
+      "worstFrameGap": 67,
+      "longestLoAF": 82
+     },
+     {
+      "step": "open Accessories",
+      "inp": 48,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Accessories",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Theme",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Keybinds",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Keybinds",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Graphics",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Graphics",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Scrapbook",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Games",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "power on",
+      "inp": 56,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "close menu",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open lid",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open menu 2",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "flat view",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "3d view",
+      "inp": 16,
+      "worstFrameGap": 117,
+      "longestLoAF": 148
+     }
+    ]
+   ],
+   "8e0a30b": [
+    [
+     {
+      "step": "open menu",
+      "inp": 96,
+      "worstFrameGap": 50,
+      "longestLoAF": 68
+     },
+     {
+      "step": "model DualScreen Lite",
+      "inp": 24,
+      "worstFrameGap": 117,
+      "longestLoAF": 139
+     },
+     {
+      "step": "model DualScreen Camera",
+      "inp": 32,
+      "worstFrameGap": 67,
+      "longestLoAF": 88
+     },
+     {
+      "step": "model DualScreen Camera XL",
+      "inp": 32,
+      "worstFrameGap": 67,
+      "longestLoAF": 92
+     },
+     {
+      "step": "model DualScreen",
+      "inp": 72,
+      "worstFrameGap": 50,
+      "longestLoAF": 71
+     },
+     {
+      "step": "colour Electric Blue",
+      "inp": 48,
+      "worstFrameGap": 33,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Accessories",
+      "inp": 48,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Accessories",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Theme",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Keybinds",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Keybinds",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Graphics",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Graphics",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Scrapbook",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Scrapbook",
+      "inp": 32,
+      "worstFrameGap": 33,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Games",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Games",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "power on",
+      "inp": 48,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "close menu",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open lid",
+      "inp": 48,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open menu 2",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "flat view",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "3d view",
+      "inp": 24,
+      "worstFrameGap": 133,
+      "longestLoAF": 160
+     }
+    ],
+    [
+     {
+      "step": "open menu",
+      "inp": 80,
+      "worstFrameGap": 33,
+      "longestLoAF": 58
+     },
+     {
+      "step": "model DualScreen Lite",
+      "inp": 24,
+      "worstFrameGap": 117,
+      "longestLoAF": 140
+     },
+     {
+      "step": "model DualScreen Camera",
+      "inp": 32,
+      "worstFrameGap": 67,
+      "longestLoAF": 89
+     },
+     {
+      "step": "model DualScreen Camera XL",
+      "inp": 32,
+      "worstFrameGap": 83,
+      "longestLoAF": 110
+     },
+     {
+      "step": "model DualScreen",
+      "inp": 88,
+      "worstFrameGap": 67,
+      "longestLoAF": 82
+     },
+     {
+      "step": "colour Electric Blue",
+      "inp": 64,
+      "worstFrameGap": 33,
+      "longestLoAF": 61
+     },
+     {
+      "step": "open Accessories",
+      "inp": 56,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Accessories",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Theme",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Keybinds",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Keybinds",
+      "inp": 48,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Graphics",
+      "inp": 48,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Graphics",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Scrapbook",
+      "inp": 48,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Games",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "power on",
+      "inp": 64,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "close menu",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open lid",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open menu 2",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "flat view",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "3d view",
+      "inp": 24,
+      "worstFrameGap": 133,
+      "longestLoAF": 160
+     }
+    ],
+    [
+     {
+      "step": "open menu",
+      "inp": 88,
+      "worstFrameGap": 33,
+      "longestLoAF": 59
+     },
+     {
+      "step": "model DualScreen Lite",
+      "inp": 24,
+      "worstFrameGap": 133,
+      "longestLoAF": 148
+     },
+     {
+      "step": "model DualScreen Camera",
+      "inp": 32,
+      "worstFrameGap": 83,
+      "longestLoAF": 98
+     },
+     {
+      "step": "model DualScreen Camera XL",
+      "inp": 32,
+      "worstFrameGap": 83,
+      "longestLoAF": 106
+     },
+     {
+      "step": "model DualScreen",
+      "inp": 72,
+      "worstFrameGap": 50,
+      "longestLoAF": 71
+     },
+     {
+      "step": "colour Electric Blue",
+      "inp": 48,
+      "worstFrameGap": 33,
+      "longestLoAF": 51
+     },
+     {
+      "step": "open Accessories",
+      "inp": 48,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Accessories",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Theme",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Theme",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Keybinds",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Keybinds",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Graphics",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Graphics",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Scrapbook",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Scrapbook",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open Games",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "back Games",
+      "inp": 24,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "power on",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "close menu",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open lid",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "open menu 2",
+      "inp": 32,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "flat view",
+      "inp": 40,
+      "worstFrameGap": 17,
+      "longestLoAF": 0
+     },
+     {
+      "step": "3d view",
+      "inp": 24,
+      "worstFrameGap": 117,
+      "longestLoAF": 142
+     }
+    ]
+   ]
+  }
+ },
+ "coldStart": {
+  "method": "fresh context, load, 6 s observation of Long Animation Frames; three alternating samples",
+  "results": [
+   {
+    "build": "b1fae4c",
+    "condition": "cpu 1 default 0Mbps",
+    "medianLongestLoAF": 184,
+    "medianBlocking": 128,
+    "medianFCP": 104,
+    "loafDurationsPerSample": [
+     "204,54",
+     "172",
+     "184"
+    ]
+   },
+   {
+    "build": "8e0a30b",
+    "condition": "cpu 1 default 0Mbps",
+    "medianLongestLoAF": 91,
+    "medianBlocking": 35,
+    "medianFCP": 100,
+    "loafDurationsPerSample": [
+     "95",
+     "90",
+     "91"
+    ]
+   },
+   {
+    "build": "b1fae4c",
+    "condition": "cpu 4 default 0Mbps",
+    "medianLongestLoAF": 602,
+    "medianBlocking": 583,
+    "medianFCP": 208,
+    "loafDurationsPerSample": [
+     "61,74,612,98",
+     "63,58,54,573,90",
+     "59,78,602,93"
+    ]
+   },
+   {
+    "build": "8e0a30b",
+    "condition": "cpu 4 default 0Mbps",
+    "medianLongestLoAF": 336,
+    "medianBlocking": 329,
+    "medianFCP": 188,
+    "loafDurationsPerSample": [
+     "65,76,336,92",
+     "67,65,58,333,93",
+     "65,62,54,352,99"
+    ]
+   },
+   {
+    "build": "b1fae4c",
+    "condition": "cpu 4 dsixl 0Mbps",
+    "medianLongestLoAF": 423,
+    "medianBlocking": 398,
+    "medianFCP": 236,
+    "loafDurationsPerSample": [
+     "63,72,57,480,98",
+     "63,80,407,89",
+     "65,110,423,91"
+    ]
+   },
+   {
+    "build": "8e0a30b",
+    "condition": "cpu 4 dsixl 0Mbps",
+    "medianLongestLoAF": 325,
+    "medianBlocking": 287,
+    "medianFCP": 184,
+    "loafDurationsPerSample": [
+     "70,72,62,353,90",
+     "65,59,53,325,82",
+     "64,59,52,317,80"
+    ]
+   }
+  ]
+ },
+ "gameLaunch": {
+  "method": "homebrew test ROM (tests/fixtures/roms), tap on the menu card to app phase running, after Menu, import and insert; three alternating pairs each",
+  "ms": {
+   "1x": {
+    "b1fae4c": [
+     186,
+     228,
+     210
+    ],
+    "8e0a30b": [
+     196,
+     194,
+     188
+    ]
+   },
+   "1.5Mbps/150ms": {
+    "b1fae4c": [
+     418,
+     408,
+     425
+    ],
+    "8e0a30b": [
+     358,
+     346,
+     349
+    ]
+   },
+   "4x": {
+    "b1fae4c": [
+     184,
+     185,
+     184
+    ],
+    "8e0a30b": [
+     186,
+     168,
+     184
+    ]
+   }
+  },
+  "note": "Measured on the launch commit before its amend kept the mgba module's unused exports tree-shaken; the amend changes no launch code path."
+ }
+}
