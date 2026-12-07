@@ -111,7 +111,7 @@ function adoptIntent(model: ConsoleModel): DownloadGeometry | undefined {
 }
 
 /** Models with parts that are built rather than downloaded (see makeExtraShapes). */
-const EXTRA_SHAPES = new Set<ConsoleModel>(["lite", "phat"]);
+const EXTRA_SHAPES = new Set<ConsoleModel>(["lite", "phat", "dsixl"]);
 
 /** Build those parts in a worker; the main thread builds anything that does not arrive. */
 function buildExtrasInWorker(model: ConsoleModel, memo: Promise<typeof import("./models/persistentMemo")>) {

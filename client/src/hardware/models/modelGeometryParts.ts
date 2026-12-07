@@ -30,6 +30,7 @@ export const geometryModels = Object.keys(partsByModel) as ConsoleModel[];
 const extraPartsByModel: Partial<Record<ConsoleModel, () => Promise<{ id: string; create(preview?: boolean): unknown }[]>>> = {
   lite: async () => [(await import("./DSLite")).liteKnucklePart],
   phat: async () => [(await import("./originalDSUnderside")).originalTrayPart(lowerShellThickness(DS_DIMENSIONS.baseThickness, true))],
+  dsixl: async () => [(await import("./DSiXL")).deckPart],
 };
 
 export async function makeExtraShapes(model: ConsoleModel) {
