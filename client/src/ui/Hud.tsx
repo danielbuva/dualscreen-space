@@ -143,7 +143,7 @@ export function Hud({
               {visited && <ConsoleChoices modelPicker={modelPicker} />}
             </Suspense>
           </div>
-          {power === "off" && <button className="menu-root menu-power" type="button" data-testid="power-on" onClick={() => {
+          {power === "off" && <button className="menu-root menu-power" type="button" data-testid="power-on" data-menu-entry="" onClick={() => {
             system.powerOn();
             closeMenu();
           }}>Power on</button>}
