@@ -674,11 +674,11 @@ export class PictureChatApp implements App {
     this.dirty |= ScreenChange.Both;
   }
 
-  private railY(position: number, rail = HISTORY_RAIL) {
+  private railY(position: number) {
     const first = this.log[0]?.bottom ?? 0;
     const last = this.log.at(-1)?.bottom ?? 0;
     const progress = last > first ? Math.max(0, Math.min(1, (position - first) / (last - first))) : 1;
-    return rail.y + THUMB_H / 2 + progress * (rail.h - THUMB_H);
+    return HISTORY_RAIL.y + THUMB_H / 2 + progress * (HISTORY_RAIL.h - THUMB_H);
   }
 
   private scrubRail(y: number) {
@@ -1110,15 +1110,24 @@ export class PictureChatApp implements App {
     roomTile(c, 3, SCREEN_H - 19, ROOM_NAMES[this.chatRoom ?? 0], 16);
     rrect(c, SCROLLBAR.x, SCROLLBAR.y, SCROLLBAR.w, SCROLLBAR.h, PAL.paper, PAL.keyEdge);
     const messages = this.log.filter((entry) => entry.kind === "msg");
-    const intervals = messages.length - 1;
+    const lastIndex = Math.max(0, messages.length - 1);
     const bottom = SCROLLBAR.y + SCROLLBAR.h - THUMB_H / 2;
-    const pitch = Math.min(MESSAGE_TICK_PITCH, (SCROLLBAR.h - THUMB_H) / Math.max(1, intervals));
+    const pitch = Math.min(MESSAGE_TICK_PITCH, (SCROLLBAR.h - THUMB_H) / Math.max(1, lastIndex));
+    const tickY = (index: number) => Math.round(bottom - (lastIndex - index) * pitch);
     for (const [index, message] of messages.entries()) {
-      const y = Math.round(bottom - (intervals - index) * pitch);
+      const y = tickY(index);
       c.fillStyle = FAVORITE_COLORS[message.from.color];
       c.fillRect(SCROLLBAR.x + 2, y - 1, SCROLLBAR.w - 4, 2);
     }
-    const markerY = Math.round(this.railY(position, SCROLLBAR));
+    // Map the paper position to the packed message ticks, including during a drag or animation.
+    const next = messages.findIndex((message) => message.bottom > position);
+    let markerIndex = next < 0 ? lastIndex : 0;
+    if (next > 0) {
+      const previous = messages[next - 1].bottom;
+      const progress = (position - previous) / (messages[next].bottom - previous);
+      markerIndex = next - 1 + progress;
+    }
+    const markerY = tickY(markerIndex);
     c.fillStyle = PAL.tealDark;
     c.fillRect(SCROLLBAR.x - 4, markerY - 2, 2, 5);
     c.fillRect(SCROLLBAR.x - 2, markerY - 1, 1, 3);

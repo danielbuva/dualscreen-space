@@ -208,14 +208,16 @@ it("cycles only the pencil button's background and freezes its hue for reduced m
   }
 });
 
-it("packs message history ticks at the bottom of the upper rail", () => {
+it("packs the upper history ticks and follows them with the cursor", () => {
   let now = 1000;
   const clock = vi.spyOn(performance, "now").mockImplementation(() => now);
   vi.stubGlobal("document", { createElement: () => screen() });
   const app = new PictureChatApp();
   const ticks: [number, string][] = [];
+  let markerY: number | undefined;
   const top = screen((color, x, y, w, h) => {
     if (x === 8 && w === 6 && h === 2) ticks.push([y, color]);
+    if (color === PAL.tealDark && x === 2 && w === 2 && h === 5) markerY = y + 2;
   });
   const frame = () => {
     ticks.length = 0;
@@ -240,6 +242,27 @@ it("packs message history ticks at the bottom of the upper rail", () => {
     send(3, 7, 2);
     frame();
     expect(ticks).toEqual([[160, FAVORITE_COLORS[4]], [163, FAVORITE_COLORS[5]], [166, FAVORITE_COLORS[7]]]);
+    expect(markerY).toBe(167);
+
+    const { r: up } = TOOLS.find(({ id }) => id === "up")!;
+    for (let i = 0; i < 2; i++) {
+      app.touch({ phase: "down", x: up.x + 4, y: up.y + 4 });
+      app.touch({ phase: "up", x: up.x + 4, y: up.y + 4 });
+    }
+    frame();
+    expect(markerY).toBe(164);
+
+    const rail = HISTORY_RAIL;
+    const x = rail.x + 4;
+    app.touch({ phase: "down", x, y: rail.y });
+    frame();
+    expect(markerY).toBe(161);
+    app.touch({ phase: "move", x, y: rail.y + rail.h / 2 });
+    frame();
+    expect(markerY).toBe(163);
+    app.touch({ phase: "up", x, y: rail.y + rail.h - 1 });
+    frame();
+    expect(markerY).toBe(167);
   } finally {
     app.stop();
     clock.mockRestore();
