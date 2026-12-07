@@ -42,6 +42,20 @@ export function unlockAudio(event: Event) {
     const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
     if (session) session.type = "playback";
   } catch { /* Audio still works in the default session. */ }
+  if (!getAudioContext() && deferContextCreation()) {
+    // Chromium's first AudioContext blocks the main thread for about 130 ms
+    // while its audio service starts. Its autoplay policy honours sticky
+    // activation, so create the context after this gesture's frame instead of
+    // delaying the frame that answers it. The gesture's cue waits in pendingCue.
+    awaitingContext = true;
+    if (navigator.userActivation?.hasBeenActive) afterPaint(startAudio);
+    return;
+  }
+  startAudio();
+}
+
+function startAudio() {
+  awaitingContext = false;
   try {
     if (!getAudioContext()) {
       const ctx = new AudioContext();
@@ -61,7 +75,50 @@ export function unlockAudio(event: Event) {
   }
 }
 
+let awaitingContext = false;
+let paintQueued = false;
+
+/** Only Chromium exposes User-Agent Client Hints; WebKit and Gecko keep creating within the gesture. */
+function deferContextCreation() {
+  return typeof navigator !== "undefined" && "userAgentData" in navigator && typeof requestAnimationFrame === "function";
+}
+
+function afterPaint(fn: () => void) {
+  if (paintQueued) return;
+  paintQueued = true;
+  let done = false;
+  const run = () => {
+    if (done) return;
+    done = true;
+    paintQueued = false;
+    fn();
+  };
+  // The frame callback runs before that frame's paint; the next task follows it.
+  requestAnimationFrame(() => setTimeout(run, 0));
+  setTimeout(run, 100);
+}
+
+let prewarmed = false;
+
+/**
+ * Start Chromium's audio service while the page is idle, without creating an
+ * AudioContext before a gesture. Listing devices needs no permission, returns
+ * unlabelled entries that are discarded, and makes the later AudioContext
+ * construction take a few milliseconds instead of about 130 ms.
+ */
+function prewarmAudio() {
+  if (prewarmed || !deferContextCreation()) return;
+  prewarmed = true;
+  const warm = () => {
+    if (getAudioContext() || volume === 0) return;
+    void navigator.mediaDevices?.enumerateDevices?.().catch(() => {});
+  };
+  if (typeof requestIdleCallback === "function") requestIdleCallback(warm, { timeout: 2000 });
+  else setTimeout(warm, 1000);
+}
+
 export function installAudioUnlock() {
+  prewarmAudio();
   const onGesture = (event: Event) => {
     // Let the dedicated control complete activation through its own click.
     if (!(event.target as Element | null)?.closest?.(".sound-unlock")) unlockAudio(event);
@@ -167,7 +224,11 @@ export function sfx(name: SoundName) {
 }
 
 export function playNotes(notes: readonly Note[]) {
-  if (!ac || !master || volume === 0) return;
+  if (volume === 0) return;
+  if (!ac || !master) {
+    if (awaitingContext && performance.now() - gestureTime < duration.short) pendingCue = notes;
+    return;
+  }
   if (!audioRunning()) {
     // Keep the immediate input cue if the first resume completes a frame late.
     if (performance.now() - gestureTime < duration.short) pendingCue = notes;
