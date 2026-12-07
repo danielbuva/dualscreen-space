@@ -3,14 +3,17 @@ import { ROOM_NAMES } from "@dualscreen/shared";
 import { currentNet } from "../apps/picturechat/session";
 import { system } from "../os/System";
 import { MenuBranch } from "./MenuSurface";
+import { DelayedStatus } from "./DelayedStatus";
+import { chunk } from "./chunk";
 
 const subscribeToConsole = (listener: () => void) => system.subscribe(listener);
-const loadPeoplePanel = () => import("./PeoplePanel");
+const peoplePanel = chunk(() => import("./PeoplePanel"));
+const loadPeoplePanel = () => peoplePanel.load();
 
 /** Participant controls live outside the virtual console. */
 export function People() {
   const [, bump] = useReducer((n: number) => n + 1, 0);
-  const [Panel, setPanel] = useState<typeof import("./PeoplePanel").default>();
+  const [Panel, setPanel] = useState(() => peoplePanel.loaded?.default);
   const [failed, setFailed] = useState(false);
   const net = useSyncExternalStore(subscribeToConsole, currentNet);
   useEffect(() => {
@@ -29,6 +32,8 @@ export function People() {
   if (!net || net.room === null) return null;
   async function load() {
     if (Panel) return;
+    const ready = peoplePanel.loaded?.default;
+    if (ready) return setPanel(() => ready);
     setFailed(false);
     try {
       const { default: View } = await loadPeoplePanel();
@@ -43,6 +48,6 @@ export function People() {
   }}>
     {(open) => Panel ? <Panel net={net} open={open} /> : open && (failed
       ? <p role="alert">People controls could not load. <button onClick={() => void load()}>Retry</button></p>
-      : <p role="status">Loading room roster…</p>)}
+      : <DelayedStatus>Loading room roster…</DelayedStatus>)}
   </MenuBranch>;
 }

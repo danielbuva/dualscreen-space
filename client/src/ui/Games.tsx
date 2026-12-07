@@ -2,11 +2,21 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { HOME_SCREEN_HINT_KEY } from "../device/keys";
 import { useLibrary } from "../library/useLibrary";
+import { chunk } from "./chunk";
 import { MenuBranch } from "./MenuSurface";
+import { DelayedStatus } from "./DelayedStatus";
 
-const HomebrewCatalog = lazy(() => import("./HomebrewCatalog").catch(() => ({
+const gameCards = chunk(() => import("./GameCards"), { menu: true });
+const homebrew = chunk(() => import("./HomebrewCatalog"), { menu: true });
+const LazyHomebrewCatalog = lazy(() => homebrew.load().catch(() => ({
   default: () => <p className="games-note" role="alert">Couldn’t load free homebrew. Reconnect and reload.</p>,
 })));
+
+/** Render the warmed catalog directly; React.lazy would suspend for one retry even when it is ready. */
+function HomebrewCatalog() {
+  const Loaded = homebrew.loaded?.default;
+  return Loaded ? <Loaded /> : <LazyHomebrewCatalog />;
+}
 
 export interface InsertRequest {
   /** In 3D, play the physical insert animation; resolves through the shelf's onInsert. */
@@ -24,7 +34,7 @@ function canShowHomeScreenHint() {
 
 export function Games({ physical }: { physical: React.RefObject<InsertRequest | null> }) {
   const lib = useLibrary();
-  const [Cards, setCards] = useState<typeof import("./GameCards").default>();
+  const [Cards, setCards] = useState(() => gameCards.loaded?.default);
   const [failed, setFailed] = useState(false);
   const [homeScreenHint, setHomeScreenHint] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -65,9 +75,11 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
 
   const showCards = () => {
     setHomeScreenHint(false);
-    if (!Cards) {
+    const ready = gameCards.loaded?.default;
+    if (!Cards && ready) setCards(() => ready);
+    else if (!Cards) {
       setFailed(false);
-      void import("./GameCards").then(({ default: Panel }) => setCards(() => Panel), () => setFailed(true));
+      void gameCards.load().then(({ default: Panel }) => setCards(() => Panel), () => setFailed(true));
     }
   };
 
@@ -79,13 +91,13 @@ export function Games({ physical }: { physical: React.RefObject<InsertRequest | 
       </>,
     }}>
       {(open) => Cards ? <Cards physical={physical} open={open}>
-        <Suspense fallback={<p className="games-note" role="status">Loading free homebrew…</p>}>
+        <Suspense fallback={<DelayedStatus className="games-note">Loading free homebrew…</DelayedStatus>}>
           <HomebrewCatalog />
         </Suspense>
       </Cards> : open && (
         <div className="games-panel" role="dialog" aria-label="Your game cards">
           {failed ? <p role="alert">Couldn’t load your game cards. <button onClick={showCards}>Retry</button></p> :
-            <p role="status">Loading game cards…</p>}
+            <DelayedStatus>Loading game cards…</DelayedStatus>}
         </div>
       )}
     </MenuBranch>

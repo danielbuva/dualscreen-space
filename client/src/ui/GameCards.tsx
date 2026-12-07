@@ -6,6 +6,7 @@ import { seatedGameId, whenGameIdle } from "../library/seated";
 import { pendingShutdowns } from "../apps/game/shutdowns";
 
 import type { InsertRequest } from "./Games";
+import { DelayedStatus } from "./DelayedStatus";
 
 function fmtBytes(n: number) {
   if (n < 1024) return `${n} B`;
@@ -188,9 +189,9 @@ export default function GameCards({ physical, open, children }: {
           <p className="games-note">Import only game files (.nds or .gba) you have permission to use. Games and saves stay in this browser.</p>
           <button type="button" ref={controlsTrigger} onClick={openControls} aria-haspopup="dialog">Keybinds</button>{" "}
           <button type="button" onClick={(event) => openData(event.currentTarget)} aria-haspopup="dialog" disabled={dataOpen && !DataPanel}>Device data</button>
-          {showControls && !ControlsPanel && <p role="status">Loading keybinds…</p>}
+          {showControls && !ControlsPanel && <DelayedStatus>Loading keybinds…</DelayedStatus>}
           {controlsError && <p role="alert">Couldn’t load keybinds. Reconnect and reload to try again.</p>}
-          {dataOpen && !DataPanel && <p className="games-notice" role="status">Loading device data…</p>}
+          {dataOpen && !DataPanel && <DelayedStatus className="games-notice">Loading device data…</DelayedStatus>}
           {dataOpen && DataPanel && <DataPanel close={() => { setDataOpen(false); dataTrigger.current?.focus(); }} />}
           {lib.error && <p className="games-error">{lib.error}</p>}
           {lib.saveError && (
