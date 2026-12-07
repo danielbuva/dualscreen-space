@@ -161,7 +161,7 @@ export function Hud({
           <MenuBranch route="theme" button={{ children: "Theme" }}>
             {(open) => open && <Suspense fallback={<DelayedStatus>Loading theme…</DelayedStatus>}><ThemeMenu /></Suspense>}
           </MenuBranch>
-          <MenuBranch route="controls" button={{ children: "Keybinds" }}>
+          <MenuBranch route="controls" button={{ children: "Keybinds", onPointerEnter: warmKeybinds, onFocus: warmKeybinds }}>
             {(open) => open && <Suspense fallback={<DelayedStatus>Loading keybinds…</DelayedStatus>}><ControlsMenu /></Suspense>}
           </MenuBranch>
           {view === "3d" && webgl && <MenuBranch route="graphics" button={{ children: "Graphics" }}
@@ -207,6 +207,10 @@ export function Hud({
  * button, so the first open shows its full contents instead of a loading line.
  * Opening the menu signals navigation, so its destinations follow when idle.
  */
+function warmKeybinds() {
+  void preferences().then(({ warmControls }) => warmControls(), () => {});
+}
+
 function useWarmMenu(trigger: { current: HTMLButtonElement | null }) {
   useEffect(() => {
     const button = trigger.current;

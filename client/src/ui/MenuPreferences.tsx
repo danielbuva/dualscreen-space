@@ -6,7 +6,11 @@ import "./panelMotion";
 import { chunk } from "./chunk";
 import { DelayedStatus } from "./DelayedStatus";
 
-const controlsPanel = chunk(() => import("./Controls"), { menu: true });
+// Keybinds code stays out of the menu-wide warm-up: it loads when Keybinds is pointed at, focused or opened.
+const controlsPanel = chunk(() => import("./Controls"));
+export function warmControls() {
+  void controlsPanel.load().catch(() => {});
+}
 
 export { ConsoleChoices } from "./ShellSwatches";
 
