@@ -18,8 +18,10 @@ view adds the Stage and the selected model dependency graph, the geometry
 worker, both mesh downloads and the largest matching stock poster. Shared
 files count once per view. The 3D totals budget a cold load that downloads
 both meshes. The runtime may skip the poster, cancel the preview or use
-cached geometry. The updated DS Lite baseline is 2,106,792 B Brotli and
-2,441,154 B gzip, down from 2,928,478 B and 3,099,108 B. The flat reference
+cached geometry. The DS Lite baseline is 1,718,303 B Brotli and
+1,910,890 B gzip after [predicted mesh attributes](#predicted-attributes-in-the-high-models),
+down from 2,106,792 B and 2,441,154 B, and from 2,928,478 B and 3,099,108 B
+before that. The flat reference
 remains 114,678 B Brotli and 134,064 B gzip. An early preview build with
 install metadata measured 118,828 B Brotli and 139,207 B gzip.
 
@@ -675,8 +677,9 @@ The touch bridge presents after applying the coalesced samples in each pointer b
 
 ## Optimisation priorities
 
-1. Benchmark a lower render DPR and cheaper shadows for software rendering. Profile screen uploads while drawing and test updating only the screen whose pixels changed.
-2. Compare RLE with a packed 4-bit palette representation for high-entropy drawings. The two-colour checkerboard exercises short runs, which inflate both the RLE and Base64 sizes.
+1. Benchmark a lower render DPR and cheaper shadows for software rendering. Profile screen uploads while drawing and test updating only the screen whose pixels changed. *Status:* the [graphics presets](#graphics-presets) cover software rendering. Each screen texture uploads only after that screen presents, at most once per rendered frame.
+2. Compare RLE with a packed 4-bit palette representation for high-entropy drawings. The two-colour checkerboard exercises short runs, which inflate both the RLE and Base64 sizes. *Status:* deferred. Typical drawings encode to a few hundred bytes. A new message encoding also needs protocol negotiation, because offline-cached clients must still decode relayed messages.
+3. Positions are now the largest part of each final mesh, for example about 480 KB of the DS Lite. Whole-word deltas for positions and indices saved under 3% in a December 2026 trial. Further savings need a topology-aware predictor or quantization, and quantization would change the rendered pixels.
 
 ## Touch and reconnect checkpoint (2026-12-03)
 
@@ -834,6 +837,59 @@ Each final mesh stores repeating float components in per-axis dictionaries when 
 | DSi XL | 1,071,879 | 711,172 | 33.7% |
 
 All four decompressed models reproduced the preceding build’s complete geometry bytes. On desktop Chromium with Metal the four frozen-clock front views also reproduced every pixel. The baked and procedural worker checks passed for all four models on Chromium and WebKit.
+
+### Predicted attributes in the High models
+
+Each final mesh now also stores normals, texture coordinates and triangle
+indices against predictions that the geometry worker recomputes exactly.
+
+- **Normals.** Area-weighted face normals use the same float32 steps as
+  three.js `computeVertexNormals`, so they reproduce its output bit for bit.
+  A geometry can add a per-vertex mask of exact matches, 32-bit differences
+  from the face prediction, or a z component predicted from unit length with
+  its sign bit kept.
+- **Texture coordinates.** Each component is a least-squares linear map of
+  one position axis. The file stores 32-bit differences from the float32
+  prediction.
+- **Indices.** Each index is the next unused vertex, a corner of the previous
+  triangle, or a zigzag offset from the next unused vertex.
+
+The build chooses the smallest form for each geometry. It keeps that form
+only when the saved bytes would take longer to arrive on a 25 Mbps link than
+the measured cold decode time. Geometries with non-finite values keep their
+original arrays. The build still compares the complete decoded model with its
+procedural source, byte for byte.
+
+| Final download, Brotli bytes | Before | After | Reduction |
+| --- | ---: | ---: | ---: |
+| DS Lite | 1,502,374 | 1,222,282 | 18.6% |
+| Original DS | 1,219,648 | 980,157 | 19.6% |
+| DSi | 413,423 | 241,056 | 41.7% |
+| DSi XL | 731,816 | 391,404 | 46.5% |
+
+Together the four final meshes are 1,032,362 B smaller. The gzip variants
+fall by 22.2–44.0%. The lightweight previews now use Brotli quality 11
+instead of 6, which saves another 5.8–7.1%. For example, the DS Lite preview
+goes from 57,955 to 54,552 B. Cold 3D first views fall by 14.0–27.9% in
+Brotli. The decoder adds 1,259 B Brotli to the geometry worker.
+
+The baked worker check now also requires the decoded baked geometry to match
+the browser's own procedural build. All four models passed in Chromium 159
+and WebKit 27.2. Eight frozen-clock Metal renders of the front and underside
+of each model matched the previous build's PNG files byte for byte.
+
+Six alternating pairs per engine measured the worker cost on loopback, where
+the transfer is free. The median DS Lite preparation went from 37 to 47.5 ms
+in Chromium and from 30.5 to 43 ms in WebKit. The DSi XL changed by 1 ms in
+Chromium and by 5.5 ms in WebKit. No sample had a main-thread long task.
+Returning visits read decoded shapes from IndexedDB and skip this decode.
+
+Paired fresh starts compared the DS Lite in the High preset with 30 ms RTT
+and Metal. The final-model median changed by −1 to 0 ms at 1× CPU, −15 to
+0 ms at 4× CPU and −76 to +6.5 ms at 6× CPU across 300, 25 and 10 Mbps.
+On this desktop the procedural build often wins the startup race on slower
+links, so the smaller download mainly saves transfer.
+[Measurements](benchmarks/mesh-prediction-7cb4a43.json)
 
 ### Geometry worker
 

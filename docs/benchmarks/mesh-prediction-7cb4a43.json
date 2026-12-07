@@ -1,0 +1,1150 @@
+{
+  "revision": "7cb4a43",
+  "baseline": "d8f6abb",
+  "node": "v26.11.0",
+  "host": "Apple M2 Pro, macOS",
+  "method": {
+    "downloads": "scripts/check-downloads.mjs --measure; before values come from the default build of d8f6abb; candidate values are the maxima of the default, GitHub-feedback/analytics and production-analytics builds",
+    "decode": "Six alternating pairs per engine of window.__checkGeometryWorker(model, 'baked') in fresh pages of VITE_SCENE_HOOK builds served from loopback. workerMs includes the loopback fetch.",
+    "exactness": "scripts/geometry-worker-check.mjs: baked worker output equals the main-thread decode and the in-browser procedural build, byte for byte",
+    "renders": "scripts/model-views.mjs --views plan,outerBottom --gpu --freeze-clock with shared camera files; PNG bytes compared",
+    "startup": "Fresh 1100x760 contexts, High preset, CDP network throttling with 30 ms RTT, ANGLE Metal; alternating build order per round; scene-benchmark.mjs marks"
+  },
+  "downloads": {
+    "model/lite/final": {
+      "before": {
+        "br": 1502374,
+        "gzip": 1725076
+      },
+      "after": {
+        "br": 1222282,
+        "gzip": 1338080
+      },
+      "brotliChange": "-18.6%"
+    },
+    "model/lite/preview": {
+      "before": {
+        "br": 57955,
+        "gzip": 59202
+      },
+      "after": {
+        "br": 54552,
+        "gzip": 59202
+      },
+      "brotliChange": "-5.9%"
+    },
+    "model/phat/final": {
+      "before": {
+        "br": 1219648,
+        "gzip": 1403188
+      },
+      "after": {
+        "br": 980157,
+        "gzip": 1091703
+      },
+      "brotliChange": "-19.6%"
+    },
+    "model/phat/preview": {
+      "before": {
+        "br": 60156,
+        "gzip": 61647
+      },
+      "after": {
+        "br": 56541,
+        "gzip": 61647
+      },
+      "brotliChange": "-6.0%"
+    },
+    "model/dsi/final": {
+      "before": {
+        "br": 413423,
+        "gzip": 504362
+      },
+      "after": {
+        "br": 241056,
+        "gzip": 296300
+      },
+      "brotliChange": "-41.7%"
+    },
+    "model/dsi/preview": {
+      "before": {
+        "br": 46159,
+        "gzip": 47022
+      },
+      "after": {
+        "br": 42864,
+        "gzip": 47022
+      },
+      "brotliChange": "-7.1%"
+    },
+    "model/dsixl/final": {
+      "before": {
+        "br": 731816,
+        "gzip": 849843
+      },
+      "after": {
+        "br": 391404,
+        "gzip": 475816
+      },
+      "brotliChange": "-46.5%"
+    },
+    "model/dsixl/preview": {
+      "before": {
+        "br": 50258,
+        "gzip": 51272
+      },
+      "after": {
+        "br": 47339,
+        "gzip": 51272
+      },
+      "brotliChange": "-5.8%"
+    },
+    "first-view/3d/lite": {
+      "before": {
+        "br": 2000437,
+        "gzip": 2296297
+      },
+      "after": {
+        "br": 1718303,
+        "gzip": 1910952
+      },
+      "brotliChange": "-14.1%"
+    },
+    "first-view/3d/phat": {
+      "before": {
+        "br": 1726194,
+        "gzip": 1983975
+      },
+      "after": {
+        "br": 1484487,
+        "gzip": 1674140
+      },
+      "brotliChange": "-14.0%"
+    },
+    "first-view/3d/dsi": {
+      "before": {
+        "br": 899826,
+        "gzip": 1063987
+      },
+      "after": {
+        "br": 725557,
+        "gzip": 857578
+      },
+      "brotliChange": "-19.4%"
+    },
+    "first-view/3d/dsixl": {
+      "before": {
+        "br": 1226916,
+        "gzip": 1418644
+      },
+      "after": {
+        "br": 884938,
+        "gzip": 1046270
+      },
+      "brotliChange": "-27.9%"
+    }
+  },
+  "decode": {
+    "chromium lite": {
+      "base": [39, 37, 37, 36, 37, 37],
+      "candidate": [49, 47, 48, 47, 55, 47],
+      "medianBase": 37,
+      "medianCandidate": 47.5
+    },
+    "chromium phat": {
+      "base": [33, 32, 32, 33, 33, 32],
+      "candidate": [46, 46, 45, 45, 52, 44],
+      "medianBase": 32.5,
+      "medianCandidate": 45.5
+    },
+    "chromium dsi": {
+      "base": [23, 21, 21, 19, 21, 22],
+      "candidate": [25, 25, 25, 25, 31, 26],
+      "medianBase": 21,
+      "medianCandidate": 25
+    },
+    "chromium dsixl": {
+      "base": [33, 31, 31, 30, 31, 31],
+      "candidate": [32, 32, 31, 32, 37, 31],
+      "medianBase": 31,
+      "medianCandidate": 32
+    },
+    "webkit lite": {
+      "base": [31, 31, 29, 25, 30, 31],
+      "candidate": [44, 47, 41, 45, 42, 42],
+      "medianBase": 30.5,
+      "medianCandidate": 43
+    },
+    "webkit phat": {
+      "base": [24, 22, 20, 22, 22, 20],
+      "candidate": [34, 34, 35, 35, 38, 37],
+      "medianBase": 22,
+      "medianCandidate": 35
+    },
+    "webkit dsi": {
+      "base": [19, 17, 17, 18, 18, 17],
+      "candidate": [24, 23, 24, 23, 23, 23],
+      "medianBase": 17.5,
+      "medianCandidate": 23
+    },
+    "webkit dsixl": {
+      "base": [26, 21, 22, 24, 23, 22],
+      "candidate": [27, 29, 27, 27, 30, 29],
+      "medianBase": 22.5,
+      "medianCandidate": 28
+    }
+  },
+  "exactness": [
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "model": "lite",
+      "source": "baked",
+      "bytesCompared": 6292504,
+      "preparationMs": 60,
+      "workerMs": 48,
+      "frames": 2,
+      "maxFrameGapMs": 17,
+      "longTasks": 0
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "model": "phat",
+      "source": "baked",
+      "bytesCompared": 5076384,
+      "preparationMs": 51,
+      "workerMs": 44,
+      "frames": 2,
+      "maxFrameGapMs": 17,
+      "longTasks": 0
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "model": "dsi",
+      "source": "baked",
+      "bytesCompared": 4499904,
+      "preparationMs": 29,
+      "workerMs": 26,
+      "frames": 1,
+      "maxFrameGapMs": 17,
+      "longTasks": 0
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "model": "dsixl",
+      "source": "baked",
+      "bytesCompared": 7336968,
+      "preparationMs": 35,
+      "workerMs": 32,
+      "frames": 1,
+      "maxFrameGapMs": 17,
+      "longTasks": 0
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "model": "lite",
+      "source": "procedural",
+      "bytesCompared": 6292504,
+      "preparationMs": 277,
+      "workerMs": 273,
+      "frames": 15,
+      "maxFrameGapMs": 17,
+      "longTasks": 0
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "model": "phat",
+      "source": "procedural",
+      "bytesCompared": 5076384,
+      "preparationMs": 158,
+      "workerMs": 155,
+      "frames": 9,
+      "maxFrameGapMs": 17,
+      "longTasks": 0
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "model": "dsi",
+      "source": "procedural",
+      "bytesCompared": 4499904,
+      "preparationMs": 88,
+      "workerMs": 84,
+      "frames": 5,
+      "maxFrameGapMs": 17,
+      "longTasks": 0
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "model": "dsixl",
+      "source": "procedural",
+      "bytesCompared": 7336968,
+      "preparationMs": 135,
+      "workerMs": 132,
+      "frames": 7,
+      "maxFrameGapMs": 17,
+      "longTasks": 0
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "model": "lite",
+      "source": "baked",
+      "bytesCompared": 6292504,
+      "preparationMs": 76,
+      "workerMs": 61,
+      "frames": 4,
+      "maxFrameGapMs": 22,
+      "longTasks": null
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "model": "phat",
+      "source": "baked",
+      "bytesCompared": 5076384,
+      "preparationMs": 42,
+      "workerMs": 37,
+      "frames": 1,
+      "maxFrameGapMs": 18,
+      "longTasks": null
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "model": "dsi",
+      "source": "baked",
+      "bytesCompared": 4499904,
+      "preparationMs": 28,
+      "workerMs": 25,
+      "frames": 2,
+      "maxFrameGapMs": 15,
+      "longTasks": null
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "model": "dsixl",
+      "source": "baked",
+      "bytesCompared": 7336968,
+      "preparationMs": 31,
+      "workerMs": 29,
+      "frames": 1,
+      "maxFrameGapMs": 17,
+      "longTasks": null
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "model": "lite",
+      "source": "procedural",
+      "bytesCompared": 6292504,
+      "preparationMs": 326,
+      "workerMs": 322,
+      "frames": 19,
+      "maxFrameGapMs": 18,
+      "longTasks": null
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "model": "phat",
+      "source": "procedural",
+      "bytesCompared": 5076384,
+      "preparationMs": 197,
+      "workerMs": 194,
+      "frames": 11,
+      "maxFrameGapMs": 18,
+      "longTasks": null
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "model": "dsi",
+      "source": "procedural",
+      "bytesCompared": 4499904,
+      "preparationMs": 117,
+      "workerMs": 113,
+      "frames": 6,
+      "maxFrameGapMs": 18,
+      "longTasks": null
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "model": "dsixl",
+      "source": "procedural",
+      "bytesCompared": 7336968,
+      "preparationMs": 152,
+      "workerMs": 150,
+      "frames": 8,
+      "maxFrameGapMs": 17,
+      "longTasks": null
+    }
+  ],
+  "renders": {
+    "dsi-outerBottom.png": {
+      "identical": true,
+      "sha256": "223d703686d00c73"
+    },
+    "dsi-plan.png": {
+      "identical": true,
+      "sha256": "3295b2c49af585c9"
+    },
+    "dsixl-outerBottom.png": {
+      "identical": true,
+      "sha256": "2c7c8173df2d47e2"
+    },
+    "dsixl-plan.png": {
+      "identical": true,
+      "sha256": "19fd043ff479115a"
+    },
+    "lite-outerBottom.png": {
+      "identical": true,
+      "sha256": "b0ab670f8c0e3252"
+    },
+    "lite-plan.png": {
+      "identical": true,
+      "sha256": "d89c5b64dcf08349"
+    },
+    "phat-outerBottom.png": {
+      "identical": true,
+      "sha256": "dbf712af9dcde92e"
+    },
+    "phat-plan.png": {
+      "identical": true,
+      "sha256": "cfa7c6dbe73eeb97"
+    }
+  },
+  "startup": {
+    "cpu 1x, 300 Mbps": {
+      "base": [
+        {
+          "round": 0,
+          "fcp": 140,
+          "firstConsole": 621,
+          "finalModel": 621,
+          "longTaskMs": 160
+        },
+        {
+          "round": 1,
+          "fcp": 120,
+          "firstConsole": 587,
+          "finalModel": 621,
+          "longTaskMs": 139
+        },
+        {
+          "round": 2,
+          "fcp": 120,
+          "firstConsole": 585,
+          "finalModel": 618,
+          "longTaskMs": 145
+        },
+        {
+          "round": 3,
+          "fcp": 124,
+          "firstConsole": 603,
+          "finalModel": 603,
+          "longTaskMs": 152
+        },
+        {
+          "round": 4,
+          "fcp": 120,
+          "firstConsole": 602,
+          "finalModel": 602,
+          "longTaskMs": 152
+        }
+      ],
+      "candidate": [
+        {
+          "round": 0,
+          "fcp": 120,
+          "firstConsole": 588,
+          "finalModel": 621,
+          "longTaskMs": 141
+        },
+        {
+          "round": 1,
+          "fcp": 124,
+          "firstConsole": 604,
+          "finalModel": 604,
+          "longTaskMs": 148
+        },
+        {
+          "round": 2,
+          "fcp": 120,
+          "firstConsole": 603,
+          "finalModel": 603,
+          "longTaskMs": 150
+        },
+        {
+          "round": 3,
+          "fcp": 124,
+          "firstConsole": 604,
+          "finalModel": 604,
+          "longTaskMs": 148
+        },
+        {
+          "round": 4,
+          "fcp": 124,
+          "firstConsole": 605,
+          "finalModel": 605,
+          "longTaskMs": 152
+        }
+      ],
+      "medianFinalModelMs": {
+        "base": 618,
+        "candidate": 604
+      },
+      "pairedMedianFinalModelDeltaMs": 0,
+      "medianFirstConsoleMs": {
+        "base": 602,
+        "candidate": 604
+      }
+    },
+    "cpu 1x, 25 Mbps": {
+      "base": [
+        {
+          "round": 0,
+          "fcp": 260,
+          "firstConsole": 703,
+          "finalModel": 736,
+          "longTaskMs": 137
+        },
+        {
+          "round": 1,
+          "fcp": 252,
+          "firstConsole": 722,
+          "finalModel": 722,
+          "longTaskMs": 140
+        },
+        {
+          "round": 2,
+          "fcp": 264,
+          "firstConsole": 723,
+          "finalModel": 723,
+          "longTaskMs": 140
+        },
+        {
+          "round": 3,
+          "fcp": 248,
+          "firstConsole": 721,
+          "finalModel": 721,
+          "longTaskMs": 141
+        },
+        {
+          "round": 4,
+          "fcp": 264,
+          "firstConsole": 720,
+          "finalModel": 720,
+          "longTaskMs": 144
+        }
+      ],
+      "candidate": [
+        {
+          "round": 0,
+          "fcp": 264,
+          "firstConsole": 722,
+          "finalModel": 756,
+          "longTaskMs": 138
+        },
+        {
+          "round": 1,
+          "fcp": 248,
+          "firstConsole": 721,
+          "finalModel": 721,
+          "longTaskMs": 143
+        },
+        {
+          "round": 2,
+          "fcp": 248,
+          "firstConsole": 720,
+          "finalModel": 720,
+          "longTaskMs": 144
+        },
+        {
+          "round": 3,
+          "fcp": 248,
+          "firstConsole": 721,
+          "finalModel": 754,
+          "longTaskMs": 139
+        },
+        {
+          "round": 4,
+          "fcp": 244,
+          "firstConsole": 719,
+          "finalModel": 719,
+          "longTaskMs": 141
+        }
+      ],
+      "medianFinalModelMs": {
+        "base": 722,
+        "candidate": 721
+      },
+      "pairedMedianFinalModelDeltaMs": -1,
+      "medianFirstConsoleMs": {
+        "base": 721,
+        "candidate": 721
+      }
+    },
+    "cpu 1x, 10 Mbps": {
+      "base": [
+        {
+          "round": 0,
+          "fcp": 488,
+          "firstConsole": 1036,
+          "finalModel": 1119,
+          "longTaskMs": 144
+        },
+        {
+          "round": 1,
+          "fcp": 488,
+          "firstConsole": 1038,
+          "finalModel": 1138,
+          "longTaskMs": 147
+        },
+        {
+          "round": 2,
+          "fcp": 484,
+          "firstConsole": 1039,
+          "finalModel": 1105,
+          "longTaskMs": 145
+        },
+        {
+          "round": 3,
+          "fcp": 488,
+          "firstConsole": 1038,
+          "finalModel": 1155,
+          "longTaskMs": 147
+        },
+        {
+          "round": 4,
+          "fcp": 480,
+          "firstConsole": 1036,
+          "finalModel": 1103,
+          "longTaskMs": 148
+        }
+      ],
+      "candidate": [
+        {
+          "round": 0,
+          "fcp": 508,
+          "firstConsole": 1039,
+          "finalModel": 1139,
+          "longTaskMs": 148
+        },
+        {
+          "round": 1,
+          "fcp": 500,
+          "firstConsole": 1037,
+          "finalModel": 1137,
+          "longTaskMs": 147
+        },
+        {
+          "round": 2,
+          "fcp": 504,
+          "firstConsole": 1037,
+          "finalModel": 1104,
+          "longTaskMs": 144
+        },
+        {
+          "round": 3,
+          "fcp": 480,
+          "firstConsole": 1038,
+          "finalModel": 1105,
+          "longTaskMs": 154
+        },
+        {
+          "round": 4,
+          "fcp": 496,
+          "firstConsole": 1039,
+          "finalModel": 1138,
+          "longTaskMs": 149
+        }
+      ],
+      "medianFinalModelMs": {
+        "base": 1119,
+        "candidate": 1137
+      },
+      "pairedMedianFinalModelDeltaMs": -1,
+      "medianFirstConsoleMs": {
+        "base": 1038,
+        "candidate": 1038
+      }
+    },
+    "cpu 4x, 300 Mbps": {
+      "base": [
+        {
+          "round": 0,
+          "fcp": 220,
+          "firstConsole": 1156,
+          "finalModel": 1156,
+          "longTaskMs": 690
+        },
+        {
+          "round": 1,
+          "fcp": 228,
+          "firstConsole": 1174,
+          "finalModel": 1174,
+          "longTaskMs": 702
+        },
+        {
+          "round": 2,
+          "fcp": 220,
+          "firstConsole": 1173,
+          "finalModel": 1173,
+          "longTaskMs": 705
+        },
+        {
+          "round": 3,
+          "fcp": 228,
+          "firstConsole": 1174,
+          "finalModel": 1174,
+          "longTaskMs": 702
+        },
+        {
+          "round": 4,
+          "fcp": 228,
+          "firstConsole": 1176,
+          "finalModel": 1176,
+          "longTaskMs": 700
+        }
+      ],
+      "candidate": [
+        {
+          "round": 0,
+          "fcp": 228,
+          "firstConsole": 1174,
+          "finalModel": 1174,
+          "longTaskMs": 709
+        },
+        {
+          "round": 1,
+          "fcp": 232,
+          "firstConsole": 1176,
+          "finalModel": 1176,
+          "longTaskMs": 704
+        },
+        {
+          "round": 2,
+          "fcp": 228,
+          "firstConsole": 1157,
+          "finalModel": 1157,
+          "longTaskMs": 691
+        },
+        {
+          "round": 3,
+          "fcp": 224,
+          "firstConsole": 1159,
+          "finalModel": 1159,
+          "longTaskMs": 695
+        },
+        {
+          "round": 4,
+          "fcp": 228,
+          "firstConsole": 1159,
+          "finalModel": 1159,
+          "longTaskMs": 695
+        }
+      ],
+      "medianFinalModelMs": {
+        "base": 1174,
+        "candidate": 1159
+      },
+      "pairedMedianFinalModelDeltaMs": -15,
+      "medianFirstConsoleMs": {
+        "base": 1174,
+        "candidate": 1159
+      }
+    },
+    "cpu 4x, 25 Mbps": {
+      "base": [
+        {
+          "round": 0,
+          "fcp": 340,
+          "firstConsole": 1342,
+          "finalModel": 1625,
+          "longTaskMs": 688
+        },
+        {
+          "round": 1,
+          "fcp": 344,
+          "firstConsole": 1359,
+          "finalModel": 1642,
+          "longTaskMs": 695
+        },
+        {
+          "round": 2,
+          "fcp": 340,
+          "firstConsole": 1341,
+          "finalModel": 1625,
+          "longTaskMs": 691
+        },
+        {
+          "round": 3,
+          "fcp": 336,
+          "firstConsole": 1341,
+          "finalModel": 1625,
+          "longTaskMs": 691
+        },
+        {
+          "round": 4,
+          "fcp": 336,
+          "firstConsole": 1359,
+          "finalModel": 1625,
+          "longTaskMs": 699
+        }
+      ],
+      "candidate": [
+        {
+          "round": 0,
+          "fcp": 344,
+          "firstConsole": 1343,
+          "finalModel": 1626,
+          "longTaskMs": 691
+        },
+        {
+          "round": 1,
+          "fcp": 344,
+          "firstConsole": 1342,
+          "finalModel": 1626,
+          "longTaskMs": 691
+        },
+        {
+          "round": 2,
+          "fcp": 336,
+          "firstConsole": 1342,
+          "finalModel": 1626,
+          "longTaskMs": 705
+        },
+        {
+          "round": 3,
+          "fcp": 340,
+          "firstConsole": 1341,
+          "finalModel": 1625,
+          "longTaskMs": 696
+        },
+        {
+          "round": 4,
+          "fcp": 340,
+          "firstConsole": 1342,
+          "finalModel": 1625,
+          "longTaskMs": 692
+        }
+      ],
+      "medianFinalModelMs": {
+        "base": 1625,
+        "candidate": 1626
+      },
+      "pairedMedianFinalModelDeltaMs": 0,
+      "medianFirstConsoleMs": {
+        "base": 1342,
+        "candidate": 1342
+      }
+    },
+    "cpu 4x, 10 Mbps": {
+      "base": [
+        {
+          "round": 0,
+          "fcp": 564,
+          "firstConsole": 1659,
+          "finalModel": 2126,
+          "longTaskMs": 711
+        },
+        {
+          "round": 1,
+          "fcp": 556,
+          "firstConsole": 1643,
+          "finalModel": 2109,
+          "longTaskMs": 700
+        },
+        {
+          "round": 2,
+          "fcp": 560,
+          "firstConsole": 1642,
+          "finalModel": 2109,
+          "longTaskMs": 701
+        },
+        {
+          "round": 3,
+          "fcp": 560,
+          "firstConsole": 1643,
+          "finalModel": 2109,
+          "longTaskMs": 702
+        },
+        {
+          "round": 4,
+          "fcp": 556,
+          "firstConsole": 1642,
+          "finalModel": 2109,
+          "longTaskMs": 697
+        }
+      ],
+      "candidate": [
+        {
+          "round": 0,
+          "fcp": 560,
+          "firstConsole": 1626,
+          "finalModel": 2109,
+          "longTaskMs": 705
+        },
+        {
+          "round": 1,
+          "fcp": 564,
+          "firstConsole": 1641,
+          "finalModel": 2108,
+          "longTaskMs": 711
+        },
+        {
+          "round": 2,
+          "fcp": 568,
+          "firstConsole": 1642,
+          "finalModel": 2109,
+          "longTaskMs": 701
+        },
+        {
+          "round": 3,
+          "fcp": 564,
+          "firstConsole": 1644,
+          "finalModel": 2110,
+          "longTaskMs": 701
+        },
+        {
+          "round": 4,
+          "fcp": 564,
+          "firstConsole": 1626,
+          "finalModel": 2109,
+          "longTaskMs": 701
+        }
+      ],
+      "medianFinalModelMs": {
+        "base": 2109,
+        "candidate": 2109
+      },
+      "pairedMedianFinalModelDeltaMs": 0,
+      "medianFirstConsoleMs": {
+        "base": 1643,
+        "candidate": 1641
+      }
+    },
+    "cpu 6x, 300 Mbps": {
+      "base": [
+        {
+          "round": 0,
+          "fcp": 344,
+          "firstConsole": 1730,
+          "finalModel": 1730,
+          "longTaskMs": 1135
+        },
+        {
+          "round": 1,
+          "fcp": 324,
+          "firstConsole": 1694,
+          "finalModel": 1694,
+          "longTaskMs": 1113
+        },
+        {
+          "round": 2,
+          "fcp": 320,
+          "firstConsole": 1795,
+          "finalModel": 1795,
+          "longTaskMs": 1255
+        },
+        {
+          "round": 3,
+          "fcp": 320,
+          "firstConsole": 1710,
+          "finalModel": 1710,
+          "longTaskMs": 1129
+        }
+      ],
+      "candidate": [
+        {
+          "round": 0,
+          "fcp": 324,
+          "firstConsole": 1694,
+          "finalModel": 1694,
+          "longTaskMs": 1115
+        },
+        {
+          "round": 1,
+          "fcp": 316,
+          "firstConsole": 1693,
+          "finalModel": 1693,
+          "longTaskMs": 1107
+        },
+        {
+          "round": 2,
+          "fcp": 320,
+          "firstConsole": 1693,
+          "finalModel": 1693,
+          "longTaskMs": 1118
+        },
+        {
+          "round": 3,
+          "fcp": 324,
+          "firstConsole": 1694,
+          "finalModel": 1694,
+          "longTaskMs": 1114
+        }
+      ],
+      "medianFinalModelMs": {
+        "base": 1720,
+        "candidate": 1693.5
+      },
+      "pairedMedianFinalModelDeltaMs": -26,
+      "medianFirstConsoleMs": {
+        "base": 1720,
+        "candidate": 1693.5
+      }
+    },
+    "cpu 6x, 25 Mbps": {
+      "base": [
+        {
+          "round": 0,
+          "fcp": 412,
+          "firstConsole": 1828,
+          "finalModel": 2095,
+          "longTaskMs": 1093
+        },
+        {
+          "round": 1,
+          "fcp": 412,
+          "firstConsole": 1798,
+          "finalModel": 2082,
+          "longTaskMs": 1068
+        },
+        {
+          "round": 2,
+          "fcp": 416,
+          "firstConsole": 1832,
+          "finalModel": 2115,
+          "longTaskMs": 1102
+        },
+        {
+          "round": 3,
+          "fcp": 420,
+          "firstConsole": 1798,
+          "finalModel": 2082,
+          "longTaskMs": 1078
+        }
+      ],
+      "candidate": [
+        {
+          "round": 0,
+          "fcp": 408,
+          "firstConsole": 1809,
+          "finalModel": 2109,
+          "longTaskMs": 1099
+        },
+        {
+          "round": 1,
+          "fcp": 424,
+          "firstConsole": 1834,
+          "finalModel": 2117,
+          "longTaskMs": 1143
+        },
+        {
+          "round": 2,
+          "fcp": 416,
+          "firstConsole": 1814,
+          "finalModel": 2098,
+          "longTaskMs": 1089
+        },
+        {
+          "round": 3,
+          "fcp": 416,
+          "firstConsole": 1814,
+          "finalModel": 2081,
+          "longTaskMs": 1086
+        }
+      ],
+      "medianFinalModelMs": {
+        "base": 2088.5,
+        "candidate": 2103.5
+      },
+      "pairedMedianFinalModelDeltaMs": 6.5,
+      "medianFirstConsoleMs": {
+        "base": 1813,
+        "candidate": 1814
+      }
+    },
+    "cpu 6x, 10 Mbps": {
+      "base": [
+        {
+          "round": 0,
+          "fcp": 620,
+          "firstConsole": 2067,
+          "finalModel": 2550,
+          "longTaskMs": 1083
+        },
+        {
+          "round": 1,
+          "fcp": 640,
+          "firstConsole": 2101,
+          "finalModel": 2617,
+          "longTaskMs": 1095
+        },
+        {
+          "round": 2,
+          "fcp": 632,
+          "firstConsole": 2116,
+          "finalModel": 2633,
+          "longTaskMs": 1106
+        },
+        {
+          "round": 3,
+          "fcp": 632,
+          "firstConsole": 2201,
+          "finalModel": 2701,
+          "longTaskMs": 1240
+        }
+      ],
+      "candidate": [
+        {
+          "round": 0,
+          "fcp": 636,
+          "firstConsole": 2099,
+          "finalModel": 2582,
+          "longTaskMs": 1149
+        },
+        {
+          "round": 1,
+          "fcp": 632,
+          "firstConsole": 2065,
+          "finalModel": 2531,
+          "longTaskMs": 1066
+        },
+        {
+          "round": 2,
+          "fcp": 640,
+          "firstConsole": 2101,
+          "finalModel": 2567,
+          "longTaskMs": 1105
+        },
+        {
+          "round": 3,
+          "fcp": 640,
+          "firstConsole": 2105,
+          "finalModel": 2589,
+          "longTaskMs": 1106
+        }
+      ],
+      "medianFinalModelMs": {
+        "base": 2625,
+        "candidate": 2574.5
+      },
+      "pairedMedianFinalModelDeltaMs": -76,
+      "medianFirstConsoleMs": {
+        "base": 2108.5,
+        "candidate": 2100
+      }
+    }
+  }
+}
