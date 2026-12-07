@@ -31,19 +31,19 @@
       "gzip": 1788
     },
     "first-view/3d/dsi": {
-      "br": 728811,
+      "br": 725557,
       "gzip": 857512
     },
     "first-view/3d/dsixl": {
-      "br": 887802,
+      "br": 884938,
       "gzip": 1046204
     },
     "first-view/3d/lite": {
-      "br": 1721635,
+      "br": 1718303,
       "gzip": 1910890
     },
     "first-view/3d/phat": {
-      "br": 1488038,
+      "br": 1484487,
       "gzip": 1674078
     },
     "first-view/flat": {
@@ -255,7 +255,7 @@
       "gzip": 296300
     },
     "model/dsi/preview": {
-      "br": 45788,
+      "br": 42864,
       "gzip": 46799
     },
     "model/dsixl/code": {
@@ -267,8 +267,8 @@
       "gzip": 475816
     },
     "model/dsixl/preview": {
-      "br": 51072,
-      "gzip": 52196
+      "br": 47339,
+      "gzip": 51272
     },
     "model/lite/code": {
       "br": 19282,
@@ -279,8 +279,8 @@
       "gzip": 1338080
     },
     "model/lite/preview": {
-      "br": 63546,
-      "gzip": 64608
+      "br": 54552,
+      "gzip": 59202
     },
     "model/phat/code": {
       "br": 26409,
@@ -291,8 +291,8 @@
       "gzip": 1091703
     },
     "model/phat/preview": {
-      "br": 61702,
-      "gzip": 63344
+      "br": 56541,
+      "gzip": 61647
     },
     "poster/dsi-1100x760-wk.webp": {
       "br": 14664,
