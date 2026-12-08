@@ -62,6 +62,10 @@
       "br": 1889,
       "gzip": 2067
     },
+    "lazy/sha256": {
+      "br": 1308,
+      "gzip": 1467
+    },
     "lazy/src/apps/picturechat/keyboard.ts": {
       "br": 2712,
       "gzip": 3220
