@@ -12,6 +12,10 @@ export type CreatorShelf = "flipnotes" | "favorites";
 export interface CreatorRef {
   id: string;
   name: string;
+  /** The account name profile pages are addressed by, when the source gives one. */
+  username?: string;
+  /** The profile page the source gave, if any. */
+  url?: string;
 }
 
 export interface FlipnoteSummary {

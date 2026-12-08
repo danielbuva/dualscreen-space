@@ -137,7 +137,13 @@ function readCreatorRef(value: unknown): CreatorRef | undefined {
   const o = obj(value);
   const id = str(o, "public_id", "id", "username");
   if (!id) return undefined;
-  return { id, name: str(o, "display_name", "name", "username", "nickname") ?? id };
+  const ref: CreatorRef = { id, name: str(o, "display_name", "name", "username", "nickname") ?? id };
+  // Kept apart from the display name: profile links need the real username.
+  const username = str(o, "username");
+  const url = str(o, "url", "web_url", "profile_url");
+  if (username) ref.username = username;
+  if (url) ref.url = url;
+  return ref;
 }
 
 function readSummary(value: unknown): FlipnoteSummary | undefined {
@@ -147,6 +153,7 @@ function readSummary(value: unknown): FlipnoteSummary | undefined {
   const creator = readCreatorRef(o.creator ?? o.author ?? o.user) ?? {
     id: str(o, "creator_public_id", "author_public_id", "creator_id") ?? "",
     name: str(o, "creator_name", "author_name", "creator_username") ?? "Unknown creator",
+    ...(str(o, "creator_username") ? { username: str(o, "creator_username") } : {}),
   };
   return {
     id,
@@ -454,7 +461,7 @@ export class RexiMemoSource implements FlipbookSource {
       followers: num(o, "follower_count", "followers_count", "followers"),
       following: num(o, "following_count", "following"),
       followed: this.signedIn ? bool(viewer, "following", "follows", "is_following") ?? bool(o, "is_following") ?? false : undefined,
-      webUrl: this.#webUrl(str(o, "url", "web_url", "profile_url"), this.#creatorPath(creator, str(o, "username"))),
+      webUrl: this.#webUrl(str(o, "url", "web_url", "profile_url"), this.#creatorPath(creator)),
     };
   }
 
@@ -494,12 +501,13 @@ export class RexiMemoSource implements FlipbookSource {
   }
 
   creatorUrl(creator: CreatorRef) {
-    return this.#webUrl(undefined, this.#creatorPath(creator));
+    return this.#webUrl(creator.url, this.#creatorPath(creator));
   }
 
-  #creatorPath(creator: CreatorRef, username?: string) {
-    // Profile pages use the username. A public ID alone opens the home page instead of a wrong profile.
-    const name = username ?? (creator.name !== creator.id ? creator.name : undefined);
+  #creatorPath(creator: CreatorRef) {
+    // Profile pages use the username, never the display name. Without one the
+    // home page opens instead of a wrong profile.
+    const name = creator.username;
     return name && /^[^\s/?#]+$/.test(name) ? `/user/@${encodeURIComponent(name)}` : "/";
   }
 

@@ -162,3 +162,17 @@ test("reads RexiMemo's login code format with or without hyphens", () => {
   expect(normalizeLoginCode("ABCDEFGHJKLM")).toBe("RM-ABCD-EFGH-JKLM");
   expect(normalizeLoginCode("RM-ABCD")).toBeNull();
 });
+
+test("profile links use the creator's username, never their display name", async () => {
+  const { fetch } = relay();
+  const source = new RexiMemoSource({ fetch });
+  const page = await source.browse("new", 1, signal());
+  const pip = page.items.find((item) => item.creator.id === "u_pip")!.creator;
+  // Display name "Pencil Pip" differs from username "PencilPip"; the link must not depend on the profile loading.
+  expect(pip.name).toBe("Pencil Pip");
+  expect(source.creatorUrl(pip)).toBe("https://reximemo.net/user/@PencilPip");
+  // A name alone, with no username, opens the home page rather than guessing.
+  expect(source.creatorUrl({ id: "u_x", name: "Kettle" })).toBe("https://reximemo.net/");
+  // A profile URL off RexiMemo is never followed.
+  expect(source.creatorUrl({ id: "u_x", name: "x", url: "https://example.com/u" })).toBe("https://reximemo.net/");
+});
