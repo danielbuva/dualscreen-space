@@ -603,9 +603,9 @@
       "reason": "The loader cancels speculative High geometry on software Auto. The Worker client build changes generated import references, adding 17 B Brotli in the default package. It also builds the original DS battery tray and DS Lite hinge knuckles in the geometry worker while the preview downloads. Baking them instead would add 447 kB and 220 kB to those models' downloads. On desktop Chromium with Metal, the longest cold-start frame fell from 196 to 100 ms at 1x CPU and from 640 to 362 ms at 4x CPU, for about 165 B Brotli."
     },
     "lazy/src/ui/GameCards.tsx": {
-      "br": 2779,
-      "gzip": 3123,
-      "reason": "The merged Advance shelf accepts a second cartridge format and shows its model compatibility. Before direct downloads, the integrated build already measured 2,719 B Brotli and 3,066 B gzip."
+      "br": 2918,
+      "gzip": 3282,
+      "reason": "The merged Advance shelf accepts a second cartridge format and shows its model compatibility. Before direct downloads, the integrated build already measured 2,719 B Brotli and 3,066 B gzip. The perceived-performance pass adds a delayed loading line: the production deploy build (public rooms, feedback and analytics) measured 3,125 B gzip with Node 22.23.5, and 2,776 B Brotli / 3,122 B gzip locally. The limits allow 5% headroom."
     },
     "lazy/src/publicRooms/PublicRoomDiscovery.tsx": {
       "br": 891,
