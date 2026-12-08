@@ -122,7 +122,7 @@ export function ControlsMenu() {
   const [failed, setFailed] = useState(false);
 
   function load() {
-    if (controlsPanel.loaded) return;
+    if (Controls) return;
     setFailed(false);
     void controlsPanel.load().then(
       ({ default: Panel }) => setControls(() => Panel),

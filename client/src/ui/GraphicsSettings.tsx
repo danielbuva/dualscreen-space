@@ -38,7 +38,8 @@ export default function GraphicsSettings({ open, close }: { open: boolean; close
   const evenLighting = useRoom(state => state.evenLighting);
   const zoomSpeed = useZoomSpeed(state => state.speed);
   const profile = PROFILES[prefs.preset === "auto" ? automatic : prefs.preset];
-  useEffect(() => { if (!environmentControls.loaded) void openEnvironments(); }, []);
+  // A chunk that finished after the first render still has to reach state.
+  useEffect(() => { if (!Controls) void openEnvironments(); }, []);
   useEffect(() => { if (open) dismiss.current?.focus(); }, [open]);
   return <section className="graphics-dialog shell-section with-header" role="dialog" aria-labelledby="graphics-title"
     data-state={open ? "open" : "closed"} inert={!open}>
