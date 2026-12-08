@@ -10,7 +10,7 @@ import type { CartridgeSlotGeometry, CartridgeSlots, ConsoleModelDefinition, Con
 import { FacePrint, Indicators } from "./details";
 import { useModelMaterials } from "./modelMaterials";
 import { geometryPart, persistentCache, useGeometryPart } from "./persistentMemo";
-import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS, shoulderProfiles, type ClamshellDimensions } from "./dimensions";
+import { DS_DIMENSIONS, DSI_DIMENSIONS, DSI_XL_DIMENSIONS, shoulderProfiles, lowerShellThickness, type ClamshellDimensions } from "./dimensions";
 import { DPad, FaceButton, NO_RAYCAST, ScreenAssembly, ScreenMesh, ShoulderButton, usePointerTracking, type Press } from "./parts";
 import { FacePower, FrontVolumeSlider, SideVolumeButtons } from "./Switches";
 
@@ -125,7 +125,7 @@ export function createHandheld<Model extends keyof ModelParts>(variant: Model, p
     const lidDepth = lidFront - lidRear;
     const lidCentre = (lidFront + lidRear) / 2;
     const baseCentre = depth / 2 - r;
-    const lower = baseThickness * (original ? 0.74 : 0.64);
+    const lower = lowerShellThickness(baseThickness, original);
     const baseWallHeight = lower - (xl ? XL_PAN_HEIGHT : dsi ? DSI_PAN_HEIGHT : 0);
     const socketX = width * 0.38;
     const socketHeight = 0.435; // Above the XL base floor.

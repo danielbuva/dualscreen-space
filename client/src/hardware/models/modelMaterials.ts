@@ -31,9 +31,25 @@ export function useModelMaterials<T>(model: string, colors: object, create: () =
     const entries = rendererMaterials(renderer);
     const previous = entries.get(model);
     entries.set(model, entry);
-    if (previous !== entry) previous?.dispose();
+    if (previous && previous !== entry) disposeAfterRender(renderer, previous);
   }, [renderer, model, entry]);
   return entry.materials as T;
+}
+
+/**
+ * Three.js deletes a shader program when its last material is disposed. A new
+ * colour usually needs the same programs, so release the old set only after
+ * the renderer has drawn the replacement and taken its own program references.
+ */
+function disposeAfterRender(renderer: WebGLRenderer, entry: Entry) {
+  const frame = renderer.info.render.frame;
+  let waited = 0;
+  const check = () => {
+    // A hidden page or a stopped loop never renders; dispose within about a second regardless.
+    if (renderer.info.render.frame !== frame || ++waited > 60) entry.dispose();
+    else requestAnimationFrame(check);
+  };
+  requestAnimationFrame(check);
 }
 
 export function disposeModelMaterials(renderer: WebGLRenderer) {

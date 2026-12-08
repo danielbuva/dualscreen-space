@@ -82,6 +82,8 @@ test("private code reveal and feedback fit in a single mobile menu", async ({ br
     const privateCode = page.getByTestId("session-code");
     await expect(privateCode).toHaveCount(0);
     await session.getByRole("button", { name: "Show private session code" }).scrollIntoViewIfNeeded();
+    // The menu content scales in from 0.96; measure once it has settled.
+    await settleConsoleMenu(page);
     const before = (await session.boundingBox())!.height;
     await session.getByRole("button", { name: "Show private session code" }).tap();
     await expect(privateCode).toHaveText(code);

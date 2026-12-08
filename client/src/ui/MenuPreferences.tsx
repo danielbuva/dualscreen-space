@@ -3,6 +3,14 @@ import { useStore, type FlatLayout } from "../store/profile";
 import { useThemeMode, type Appearance } from "./theme";
 import { moveRadio } from "./moveRadio";
 import "./panelMotion";
+import { chunk } from "./chunk";
+import { DelayedStatus } from "./DelayedStatus";
+
+// Keybinds code stays out of the menu-wide warm-up: it loads when Keybinds is pointed at, focused or opened.
+const controlsPanel = chunk(() => import("./Controls"));
+export function warmControls() {
+  void controlsPanel.load().catch(() => {});
+}
 
 export { ConsoleChoices } from "./ShellSwatches";
 
@@ -110,12 +118,13 @@ export function ThemeMenu() {
 }
 
 export function ControlsMenu() {
-  const [Controls, setControls] = useState<typeof import("./Controls").default>();
+  const [Controls, setControls] = useState(() => controlsPanel.loaded?.default);
   const [failed, setFailed] = useState(false);
 
   function load() {
+    if (Controls) return;
     setFailed(false);
-    void import("./Controls").then(
+    void controlsPanel.load().then(
       ({ default: Panel }) => setControls(() => Panel),
       () => setFailed(true),
     );
@@ -125,6 +134,6 @@ export function ControlsMenu() {
   return <section id="menu-controls" aria-label="Keybinds">
     {Controls ? <Controls /> : failed
       ? <p role="alert">Couldn’t open keybinds. <button onClick={load}>Retry</button></p>
-      : <p role="status">Loading keybinds…</p>}
+      : <DelayedStatus>Loading keybinds…</DelayedStatus>}
   </section>;
 }

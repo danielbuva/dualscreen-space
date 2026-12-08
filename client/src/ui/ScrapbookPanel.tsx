@@ -4,6 +4,7 @@ import { drawMessage } from "../apps/picturechat/ui";
 import { SCRAPBOOK_LIMIT, ScrapbookFullError, addDrawing, listDrawings, removeDrawing, type SavedDrawing } from "../scrapbook/storage";
 import { canShareFile, shareFile } from "./fileShare";
 import "./scrapbook-panel.css";
+import { DelayedStatus } from "./DelayedStatus";
 
 async function renderPng({ from, bmp }: DrawingCard) {
   const canvas = document.createElement("canvas");
@@ -118,7 +119,7 @@ export function ScrapbookPanel({ selection, open, onClose }: { selection: Scrapb
           </div>
         )}
         {message && <p className="scrapbook-note" role={message.error ? "alert" : "status"}>{message.text}</p>}
-        {!drawings && !message && <p className="scrapbook-note" role="status">Loading drawings…</p>}
+        {!drawings && !message && <DelayedStatus className="scrapbook-note">Loading drawings…</DelayedStatus>}
         {drawings?.length === 0 && <p className="scrapbook-note">No saved drawings yet.{!draft && !selected && " Draw a draft or select a message in PictureChat to save it here."}</p>}
         {!!drawings?.length && (
           <ul className="scrapbook-drawings" aria-label="Saved drawings">
