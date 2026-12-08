@@ -2,7 +2,7 @@
  * Flipbook's own data model and the provider boundary. Screens never see a
  * provider's JSON: a provider maps its responses into these shapes, so wiring
  * a community in (or changing how it is reached) never touches the screens.
- * No provider ships yet; see `community.ts` and docs/FLIPBOOK.md.
+ * The shipped provider is `reximemo.ts`; see docs/FLIPBOOK.md.
  */
 
 /** Browse orders the interface offers. Each adapter maps them to its own names. */

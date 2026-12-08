@@ -15,10 +15,12 @@ import { PublicRooms } from "./PublicRooms";
 import { STUDIO_INTEREST_NAME, STUDIO_NETWORK_HEADER, StudioInterest } from "./StudioInterest";
 import { STUDIO_INTEREST_PATH, STUDIO_VOTER_HEADER } from "../../shared/src/studioInterest";
 import { drainPublicAlerts, publicNetwork, type PublicBindings } from "./publicServices";
+import { CommunityGate, routeCommunity, type CommunityBindings } from "./community";
+import { COMMUNITY_API_PATH } from "../../shared/src/community";
 
-export { HealthAlert, PrivateRoom, PublicRooms, StudioInterest };
+export { CommunityGate, HealthAlert, PrivateRoom, PublicRooms, StudioInterest };
 
-interface RelayEnvironment extends HealthEnvironment, DiagnosticReportBindings, PublicBindings {
+interface RelayEnvironment extends HealthEnvironment, DiagnosticReportBindings, PublicBindings, CommunityBindings {
   ASSETS: Fetcher;
   PRIVATE_ROOMS: DurableObjectNamespace<PrivateRoom>;
   RELAY_IP_LIMIT: RateLimit;
@@ -195,6 +197,7 @@ export default {
     if (url.pathname.startsWith("/assets/console-")) return serveMesh(request, env.ASSETS);
     if (PUBLIC_METHODS.has(url.pathname)) return routePublic(request, url, env);
     if (url.pathname === STUDIO_INTEREST_PATH) return studioInterest(request, url, env);
+    if (url.pathname.startsWith(`${COMMUNITY_API_PATH}/`)) return routeCommunity(request, url, env, (req) => allowOrigin(req, url, env));
     const previewFeedback = url.pathname === PREVIEW_FEEDBACK_PREPARE || url.pathname === PREVIEW_FEEDBACK_SUBMIT;
     if (previewFeedback || url.pathname === FEEDBACK_PREPARE || url.pathname === FEEDBACK_SUBMIT) {
       if (request.method !== "POST") return json({ status: "invalid" }, 405, "POST");

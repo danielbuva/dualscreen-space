@@ -1,9 +1,34 @@
 import { expect, test, type Page } from "./test";
 import { closeConsoleMenu, tap } from "./helpers";
+import { COMMUNITY_API_PATH } from "../../shared/src/community";
+import { createReximemoFixture, FIXTURE_KEY, FIXTURE_LOGIN_CODE } from "../fixtures/flipbook/reximemo";
 
-// The shipped app has no community provider yet: it opens on its "not here
-// yet" post and must not contact any community service. Community screens
-// are covered by tests/unit/apps/flipbook.test.ts with an in-memory provider.
+// Flipbook reaches RexiMemo only through the site's own relay. Here the relay's
+// path is answered in the browser by the local RexiMemo fixture (original
+// generated animations, made-up creators), so no request leaves this machine.
+// The relay itself is covered by tests/worker/community.test.ts.
+async function fakeRelay(page: Page) {
+  const fixture = createReximemoFixture();
+  const seen: { path: string; method: string; authorization?: string }[] = [];
+  await page.route(`**${COMMUNITY_API_PATH}/**`, async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    seen.push({ path: url.pathname.slice(COMMUNITY_API_PATH.length) + url.search, method: request.method(), authorization: request.headers().authorization });
+    const answer = await fixture.handle({ method: request.method(), url: url.href, headers: request.headers(), body: request.postData() });
+    await route.fulfill({ status: answer.status, headers: answer.headers, body: Buffer.from(answer.body) });
+  });
+  return { fixture, seen };
+}
+
+function captureLinks(page: Page) {
+  return page.addInitScript(() => {
+    window.open = (url) => {
+      if (url) document.documentElement.dataset.flipbookOpened = String(url);
+      return null;
+    };
+  });
+}
+
 function watchRequests(page: Page) {
   const external: string[] = [];
   page.on("request", (request) => {
@@ -70,60 +95,58 @@ async function studioReply(page: Page, method: "GET" | "POST") {
 const button = (panel: ReturnType<Page["locator"]>, name: string | RegExp) =>
   panel.getByRole("button", { name, exact: typeof name === "string" });
 
-test("Flipbook opens on its coming-soon post, links out and counts Studio interest", async ({ page }) => {
-  await page.addInitScript(() => {
-    window.open = (url) => {
-      if (url) document.documentElement.dataset.flipbookOpened = String(url);
-      return null;
-    };
-  });
+test("Flipbook browses RexiMemo through the relay, plays, links to the original and joins in after sign-in", async ({ page }) => {
+  await captureLinks(page);
+  const relay = await fakeRelay(page);
   const external = watchRequests(page);
   await boot(page, "lite");
   await tap(page, 73, 178);
   await settled(page, "flipbook");
-  let panel = await controls(page);
+  const panel = await controls(page);
   await expect(panel.getByRole("heading")).toHaveText("Flipbook");
-  await expect(panel.getByRole("status")).toHaveText(/^Coming soon: watching community flipbooks from RexiMemo\./);
-  await expect(panel.getByRole("button")).toHaveText(["Studio: would you make flipbooks?", "Watch now on RexiMemo", "Back"]);
+  await expect(button(panel, "Run by Fig & Ink")).toBeVisible();
+  expect(relay.seen[0]).toEqual({ path: "/flipnotes?page=1&per_page=24&sort=new", method: "GET", authorization: undefined });
+  await expect(panel.getByRole("status")).toHaveText(/^Page 1/);
 
-  await button(panel, "Watch now on RexiMemo").click();
-  await expect(page.locator("html")).toHaveAttribute("data-flipbook-opened", "https://reximemo.net/");
+  // Play: the decoder loads only now, and the original page is one tap away.
+  await button(panel, "Run by Fig & Ink").click();
+  await expect(panel.getByRole("heading")).toHaveText("Run by Fig & Ink");
+  await expect(button(panel, "Pause")).toBeVisible();
+  expect(await page.evaluate(() => performance.getEntriesByType("resource").some((entry) => /PpmParser/.test(entry.name)))).toBe(true);
+  expect(relay.seen.map(({ path }) => path)).toEqual(expect.arrayContaining(["/flipnotes/f_fixture029", "/flipnotes/f_fixture029/file.ppm"]));
+  await expect(button(panel, "Creator: Fig & Ink")).toBeVisible();
+  await button(panel, "Open on RexiMemo").click();
+  await expect(page.locator("html")).toHaveAttribute("data-flipbook-opened", "https://reximemo.net/watch/f_fixture029");
 
-  await button(panel, "Studio: would you make flipbooks?").click();
-  const status = panel.getByRole("status");
-  await expect(status).toHaveText(/^\d+ (person wants|people want) to make Flipbooks\.$/);
-  expect(await page.evaluate(() => localStorage.getItem("dualscreen:studio-interest"))).toBeNull();
-  // The count is shared with tests running in parallel, so the screen is checked
-  // against the Worker's own reply rather than a number read earlier.
-  const vote = studioReply(page, "POST");
-  await button(panel, "I'd like to make Flipbooks!").click();
-  const voted = await vote;
-  expect(voted.interested).toBe(true);
-  await expect(status).toHaveText(new RegExp(`^${voted.count} (person wants|people want) to make Flipbooks\\. You're one of them\\.$`));
-  await button(panel, "Back").click();
-  await expect(panel.getByRole("status")).toHaveText(/^Coming soon/);
+  // A star needs the person's own sign-in, from a one-time login code.
+  await button(panel, /^Give a star/).click();
+  await expect(panel.getByRole("heading")).toHaveText("Sign in");
+  await button(panel, "Enter login code").click();
+  await panel.getByRole("textbox").fill(FIXTURE_LOGIN_CODE.toLowerCase());
+  await button(panel, "OK").click();
+  await expect(panel.getByRole("heading")).toHaveText("Run by Fig & Ink");
+  await button(panel, /^Give a star/).click();
+  await expect.poll(() => relay.fixture.state.stars.get("f_fixture029")).toBe(1);
+  const star = relay.seen.find(({ path, method }) => method === "POST" && path === "/flipnotes/f_fixture029/stars")!;
+  expect(star.authorization).toBe(`Bearer ${FIXTURE_KEY}`);
+  // The login-code exchange and public lists carry no credential; the person's never appears in a URL.
+  expect(relay.seen.find(({ path }) => path === "/auth/login-code")!.authorization).toBeUndefined();
+  expect(relay.seen.filter(({ path }) => /thumbnail\.png$/.test(path)).every(({ authorization }) => !authorization)).toBe(true);
+  expect(relay.seen.every(({ path }) => !path.includes(FIXTURE_KEY))).toBe(true);
+  await button(panel, "Add to favourites").click();
+  await expect.poll(() => relay.fixture.state.favorites.has("f_fixture029")).toBe(true);
 
-  // Back leaves for the menu and takes the controls with it; reopening starts fresh.
-  await button(panel, "Back").click();
+  // B steps back to browsing, then to the menu, and the controls go with the app.
+  await press(page, "B");
+  await expect(panel.getByRole("heading")).toHaveText("Flipbook");
+  await press(page, "B");
   await settled(page, "menu");
   await expect(page.locator(".flipbook-controls")).toHaveCount(0);
-  await tap(page, 73, 178);
-  await settled(page, "flipbook");
-  panel = await controls(page);
-  await button(panel, "Studio: would you make flipbooks?").click();
-  await expect(panel.getByRole("status")).toContainText("You're one of them.");
-  const withdrawal = studioReply(page, "POST");
-  await button(panel, "Take back my interest").click();
-  const withdrawn = await withdrawal;
-  expect(withdrawn.interested).toBe(false);
-  await expect(panel.getByRole("status")).toHaveText(new RegExp(`^${withdrawn.count} (person wants|people want) to make Flipbooks\\.$`));
-
-  // Nothing but the app's own origin was contacted, and the decoder never loaded.
   expect(external).toEqual([]);
-  expect(await page.evaluate(() => performance.getEntriesByType("resource").some((entry) => /PpmParser/.test(entry.name)))).toBe(false);
 });
 
-test("Flipbook opens from the Camera carousel and keeps a Studio vote across reloads", async ({ page }) => {
+test("Flipbook opens from the Camera carousel and keeps a sign-in and a Studio vote across reloads", async ({ page }) => {
+  const relay = await fakeRelay(page);
   const external = watchRequests(page);
   await boot(page, "dsi");
   await expect.poll(() => page.evaluate(() => (window as any).__dualscreen.app?.menuSelection?.())).toBe("picturechat");
@@ -132,11 +155,23 @@ test("Flipbook opens from the Camera carousel and keeps a Studio vote across rel
   await press(page, "A");
   await settled(page, "flipbook");
   const panel = await controls(page);
-  await expect(panel.getByRole("status")).toHaveText(/^Coming soon/);
-  await button(panel, "Studio: would you make flipbooks?").click();
+  await expect(button(panel, "Run by Fig & Ink")).toBeVisible();
+
+  await button(panel, "Sign in").click();
+  await button(panel, "Enter login code").click();
+  await panel.getByRole("textbox").fill(FIXTURE_LOGIN_CODE);
+  await button(panel, "OK").click();
+  // Signing in returns to browsing, now signed in.
+  await expect(button(panel, "Me")).toBeVisible();
+  await button(panel, "Studio").click();
   await expect(panel.getByRole("status")).toHaveText(/people? want/);
+  // The count is shared with tests running in parallel, so the screen is checked
+  // against the Worker's own reply rather than a number read earlier.
+  const vote = studioReply(page, "POST");
   await button(panel, "I'd like to make Flipbooks!").click();
-  await expect(panel.getByRole("status")).toContainText("You're one of them.");
+  const voted = await vote;
+  expect(voted.interested).toBe(true);
+  await expect(panel.getByRole("status")).toHaveText(new RegExp(`^${voted.count} (person wants|people want) to make Flipbooks\\. You're one of them\\.$`));
 
   await page.reload();
   await page.waitForFunction(() => Boolean((window as any).__dualscreen));
@@ -149,14 +184,17 @@ test("Flipbook opens from the Camera carousel and keeps a Studio vote across rel
   await page.evaluate(() => (window as any).__dualscreen.system.launch("flipbook"));
   await settled(page, "flipbook");
   const again = await controls(page);
-  await button(again, "Studio: would you make flipbooks?").click();
+  await expect(button(again, "Me")).toBeVisible();
+  await button(again, "Studio").click();
   await expect(again.getByRole("status")).toContainText("You're one of them.");
+  const withdrawal = studioReply(page, "POST");
   await button(again, "Take back my interest").click();
-  await expect(again.getByRole("status")).not.toContainText("You're one of them.");
-  // B steps back to the post, then to the menu.
+  const withdrawn = await withdrawal;
+  expect(withdrawn.interested).toBe(false);
+  await expect(again.getByRole("status")).toHaveText(new RegExp(`^${withdrawn.count} (person wants|people want) to make Flipbooks\\.$`));
   await press(page, "B");
-  await expect(again.getByRole("status")).toHaveText(/^Coming soon/);
   await press(page, "B");
   await settled(page, "menu");
+  expect(relay.seen.filter(({ path }) => path === "/me").every(({ authorization }) => authorization === `Bearer ${FIXTURE_KEY}`)).toBe(true);
   expect(external).toEqual([]);
 });

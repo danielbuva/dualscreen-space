@@ -302,11 +302,11 @@ export function failureNotice(error: FlipbookError, noun = "flipbooks", source =
     case "offline": return { title: "You're offline", body: `Reconnect to the internet to see ${noun}.` };
     case "unreachable": return {
       title: `Can't reach ${source}`,
-      body: `${source} didn't answer this console. It may not accept connections from this console yet, or the connection dropped.`,
+      body: `Flipbook couldn't reach ${source} just now. The connection may have dropped. Try again soon.`,
     };
     case "signin": return { title: "Sign in to continue", body: `${source} asks for a signed-in account to show ${noun}.` };
     case "expired": return { title: "Signed out", body: `Your ${source} sign-in expired or was revoked. Sign in again to continue.` };
-    case "forbidden": return { title: "Not available", body: `${source} doesn't allow this account to see these ${noun}.` };
+    case "forbidden": return { title: "Not available", body: `${source} doesn't make ${noun} available here.` };
     case "missing": return { title: "Not found", body: `These ${noun} were removed or never existed.` };
     case "rate": return {
       title: "Taking a short break",

@@ -4,7 +4,7 @@ import type { Button } from "../../../os/types";
 import type { Rect } from "../../../os/ui/nav";
 import { drawText, measure } from "../../../screens/font";
 import { failureOf, isAbort, type FlipbookError, type FlipnoteDetail, type FlipnoteSummary } from "../api/types";
-import { failureNotice, failureSentence, needsSignIn } from "../collection";
+import { failureNotice, needsSignIn } from "../collection";
 import type { Control, Host, Page } from "../host";
 import { drawFit } from "../images";
 import { FlipnotePlayer } from "../player";
@@ -332,9 +332,21 @@ export class FlipnotePage implements Page {
 
   status() {
     if (this.#toast) return this.#toast.text;
-    if (this.#fileError) return this.#fileError === "format" ? "This file can't be played." : failureSentence(this.#fileError, "this flipbook", this.#host.source.name);
+    if (this.#fileError) {
+      if (this.#fileError === "format") return "This file can't be played.";
+      const { title, body } = this.#fileNotice(this.#fileError);
+      return `${title}. ${body}`;
+    }
     if (!this.#player) return "Loading";
     return this.#player.playing ? "Playing" : `Paused, frame ${this.#player.frame + 1} of ${this.#player.frameCount}`;
+  }
+
+  /** A refused file is usually the creator's download setting, which Flipbook respects. */
+  #fileNotice(error: FlipbookError) {
+    const source = this.#host.source.name;
+    return error.kind === "forbidden"
+      ? { title: "Can't play here", body: `This flipbook can't be played outside ${source}, perhaps because of its creator's settings. Open it on ${source} to watch.` }
+      : failureNotice(error, "this flipbook", source);
   }
 
   // ---- drawing ------------------------------------------------------------------------
@@ -354,7 +366,7 @@ export class FlipnotePage implements Page {
     if (this.#fileError) {
       const notice = this.#fileError === "format"
         ? { title: "Can't play this file", body: "The animation file isn't in a format Flipbook can play." }
-        : failureNotice(this.#fileError, "this flipbook", this.#host.source.name);
+        : this.#fileNotice(this.#fileError);
       noteCard(c, { x: 24, y: 40, w: 208, h: 100 }, notice, this.#fileError !== "format" && needsSignIn(this.#fileError) ? "lock" : "torn");
       return;
     }
