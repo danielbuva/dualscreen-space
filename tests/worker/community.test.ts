@@ -149,14 +149,23 @@ test("limits each visitor to about 30 requests a minute", async () => {
   expect((await call("/me", { ip: "203.0.113.201", token: PERSON })).status).toBe(200);
 });
 
-test("keeps the shared key under RexiMemo's limit across all visitors", async () => {
+test("keeps the shared key under RexiMemo's limit in any 60 seconds, across all visitors", async () => {
   const seen = upstream();
+  let now = Date.UTC(2026, 11, 8, 12);
+  vi.spyOn(Date, "now").mockImplementation(() => now);
   const statuses: number[] = [];
   // Every request comes from a different visitor; the gate still holds the key's pace.
-  for (let i = 0; i < 25; i++) statuses.push((await call("/flipnotes/f_1/thumbnail.png")).status);
-  expect(statuses.filter((status) => status === 200)).toHaveLength(20);
-  expect(statuses.slice(20).every((status) => status === 429)).toBe(true);
-  expect(seen).toHaveLength(20);
+  for (let i = 0; i < 111; i++) statuses.push((await call("/flipnotes/f_1/thumbnail.png")).status);
+  expect(statuses.filter((status) => status === 200)).toHaveLength(110);
+  const refused = await call("/flipnotes/f_1/thumbnail.png");
+  expect(refused.status).toBe(429);
+  expect(refused.headers.get("Retry-After")).toBe("60");
+  // A full burst, then nothing new until its first request is a minute old: no minute admits more than 110.
+  now += 59_000;
+  expect((await call("/flipnotes/f_1/thumbnail.png")).status).toBe(429);
+  now += 1_000;
+  expect((await call("/flipnotes/f_1/thumbnail.png")).status).toBe(200);
+  expect(seen).toHaveLength(111);
 });
 
 test("after RexiMemo answers 429, every visitor waits out its Retry-After", async () => {

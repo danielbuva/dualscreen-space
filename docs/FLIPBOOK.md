@@ -55,9 +55,9 @@ For local development against the real API, put `REXIMEMO_API_KEY` in an untrack
 - **Only our pages.** A request with an `Origin` must be the site's own, and a `Sec-Fetch-Site` other than `same-origin` is refused. `POST` bodies must be JSON objects of at most 2 KB.
 - **Limits.**
   - Each visitor (by connection address) gets 30 requests a minute through the `COMMUNITY_VISITOR_LIMIT` binding.
-  - Shared-key requests also pass `CommunityGate`, one Durable Object for every visitor and location. Its token bucket allows 110 a minute with bursts of 20, under RexiMemo's 120.
+  - Shared-key requests also pass `CommunityGate`, one Durable Object for every visitor and location. It lets through at most 110 in any rolling 60 seconds, under RexiMemo's 120.
   - When RexiMemo answers `429`, the gate pauses every shared-key request for its `Retry-After` (30 s if none), and the relay passes `Retry-After` on.
-  - The gate holds only those two numbers, in memory.
+  - The gate holds only those times, in memory.
 - **Nothing kept.** Responses are streamed through with `Cache-Control: no-store`. Only `Content-Type` and `Retry-After` are passed on, never cookies. Redirects and network failures become `502`. Nothing about the request is logged.
 - **Sent upstream:** the method, the path, the cleaned query, the JSON body, `Accept`, the key, and `User-Agent: DualScreenSpace-Flipbook/1.0 (+https://dualscreen.space; unofficial client)`. No address, cookie or browser header is forwarded.
 

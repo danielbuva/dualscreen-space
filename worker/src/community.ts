@@ -186,24 +186,25 @@ export async function routeCommunity(
 
 /**
  * One gate for DualScreen Space's key across every visitor and location. It
- * holds only two numbers in memory: a token bucket under RexiMemo's 120
- * requests a minute, and the time until which RexiMemo asked us to pause.
+ * holds only times, in memory: when each request of the last minute went out
+ * (at most 110, under RexiMemo's 120 in any minute), and the time until which
+ * RexiMemo asked us to pause.
  */
 export class CommunityGate extends DurableObject {
+  /** Under RexiMemo's 120, in any 60 seconds. */
   static readonly PER_MINUTE = 110;
-  static readonly BURST = 20;
-  #tokens = CommunityGate.BURST;
-  #filledAt = Date.now();
+  /** When each request in the last minute was let through, oldest first. */
+  #admitted: number[] = [];
   #pausedUntil = 0;
 
   /** 0 to go ahead, or seconds to wait. */
   acquire(): number {
     const now = Date.now();
     if (this.#pausedUntil > now) return Math.ceil((this.#pausedUntil - now) / 1000);
-    this.#tokens = Math.min(CommunityGate.BURST, this.#tokens + (now - this.#filledAt) * CommunityGate.PER_MINUTE / 60_000);
-    this.#filledAt = now;
-    if (this.#tokens < 1) return Math.ceil((1 - this.#tokens) * 60 / CommunityGate.PER_MINUTE);
-    this.#tokens -= 1;
+    // A rolling window: no 60 seconds, however they line up, admit more than PER_MINUTE.
+    while (this.#admitted.length && this.#admitted[0] <= now - 60_000) this.#admitted.shift();
+    if (this.#admitted.length >= CommunityGate.PER_MINUTE) return Math.max(1, Math.ceil((this.#admitted[0] + 60_000 - now) / 1000));
+    this.#admitted.push(now);
     return 0;
   }
 
