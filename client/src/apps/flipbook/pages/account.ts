@@ -156,7 +156,9 @@ export class AccountPage implements Page {
       y = drawLines(c, wrapLines(
         `Flipbook uses your ${source.name} account. On ${source.name}, open Settings and make a one-time login code, then enter it here.`,
         212), 28, y, color.ink, 6) + 6;
-      drawLines(c, wrapLines("Your sign-in stays in this browser and lasts up to 30 days. Revoke it any time in Settings.", 212), 28, y, color.muted, 4);
+      drawLines(c, wrapLines(
+        `Your sign-in stays in this browser for up to 30 days and is used only for your own actions. Flipbook is unofficial and isn't affiliated with ${source.name}.`,
+        212), 28, y, color.muted, 5);
       return;
     }
     const account = this.#account;

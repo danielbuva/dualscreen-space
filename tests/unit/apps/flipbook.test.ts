@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PpmParser } from "flipnote.js/PpmParser";
 import { FlipbookApp } from "../../../client/src/apps/flipbook/FlipbookApp";
 import type { Page } from "../../../client/src/apps/flipbook/host";
+import type { FlipbookSource } from "../../../client/src/apps/flipbook/api/types";
+import { RexiMemoSource } from "../../../client/src/apps/flipbook/api/reximemo";
+import { COMMUNITY_API_PATH } from "../../../shared/src/community";
+import { createReximemoFixture } from "../../fixtures/flipbook/reximemo";
 import { ScreenChange, type AppContext } from "../../../client/src/os/types";
 import { encodePpm, PPM_W, tone } from "../../fixtures/flipbook/ppm";
 import { createFixtureSource, FIXTURE_SIGN_IN_CODE, fixtureFrames, normalizeFixtureCode } from "../../fixtures/flipbook/source";
@@ -30,7 +34,7 @@ function context() {
   return { screens: { top: { ctx: canvas() }, bottom: { ctx: canvas() } }, sound: vi.fn(), launch: vi.fn(), transition: vi.fn() };
 }
 
-function open(source?: ReturnType<typeof createFixtureSource>) {
+function open(source: FlipbookSource) {
   const ctx = context();
   const app = new FlipbookApp(undefined, { source });
   app.start(ctx as unknown as AppContext);
@@ -84,35 +88,48 @@ describe("fixture animations", () => {
   });
 });
 
-describe("Flipbook without a community provider", () => {
-  it("opens on the coming-soon post, requests nothing and only links out to the community's own site", async () => {
-    const { app, ctx } = open();
-    expect(app.connected).toBe(false);
-    expect(page(app).constructor.name).toBe("ComingSoonPage");
-    expect(ids(app)).toEqual(["studio", "watch", "back"]);
-    expect(page(app).status?.()).toMatch(/^Coming soon/);
-    for (let t = 0; t < 3000; t += 250) app.frame(0.25, t);
+describe("Flipbook on RexiMemo", () => {
+  it("opens on browsing through the relay, says it's unofficial and only links out to RexiMemo", async () => {
+    const fixture = createReximemoFixture();
+    const relay = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+      const answer = await fixture.handle({
+        method: init.method ?? "GET", url: new URL(String(input), "https://dualscreen.test").href,
+        headers: Object.fromEntries(new Headers(init.headers)), body: typeof init.body === "string" ? init.body : null,
+      });
+      return new Response(answer.body as BodyInit, { status: answer.status, headers: answer.headers });
+    });
+    const { app } = open(new RexiMemoSource({ fetch: relay }));
+    expect(page(app).status?.()).toMatch(/unofficial client\. DualScreen Space isn't affiliated with RexiMemo\.$/);
+    await settle(app);
+    expect(page(app).constructor.name).toBe("HomePage");
+    // One list, then thumbnails for the six flipbooks on screen only.
+    const urls = relay.mock.calls.map(([url]) => String(url));
+    expect(urls[0]).toBe(`${COMMUNITY_API_PATH}/flipnotes?page=1&per_page=24&sort=new`);
+    expect(urls.slice(1)).toHaveLength(6);
+    expect(urls.slice(1).every((url) => /\/flipnotes\/f_fixture\d+\/thumbnail\.png$/.test(url))).toBe(true);
+    expect(labels(app)).toContain("Run by Fig & Ink");
 
-    await run(app, "watch");
-    expect(window.open).toHaveBeenCalledWith("https://reximemo.net/", "_blank", "noopener,noreferrer");
+    app.openExternal("https://reximemo.net/watch/f_fixture000");
     app.openExternal("https://example.com/");
     app.openExternal("http://reximemo.net/");
     expect(window.open).toHaveBeenCalledTimes(1);
+    expect(window.open).toHaveBeenCalledWith("https://reximemo.net/watch/f_fixture000", "_blank", "noopener,noreferrer");
+    // Nothing went anywhere but the relay.
     expect(fetch).not.toHaveBeenCalled();
-
-    await run(app, "back");
-    expect(ctx.transition).toHaveBeenCalledWith("menu");
     app.stop();
   });
+});
 
-  it("reaches Studio from the post and back again", async () => {
-    const { app } = open();
+describe("Studio", () => {
+  it("opens from the home bar and back again", async () => {
+    const { app } = open(createFixtureSource());
+    await settle(app);
     await run(app, "studio");
     expect(page(app).title).toBe("Flipbook Studio");
     // Studio's count is the app's own Worker route, not the community.
     expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).toEqual(["/api/studio-interest"]);
     await run(app, "back");
-    expect(page(app).constructor.name).toBe("ComingSoonPage");
+    expect(page(app).constructor.name).toBe("HomePage");
     app.stop();
   });
 
@@ -121,7 +138,8 @@ describe("Flipbook without a community provider", () => {
     vi.stubGlobal("document", { createElement: () => ({ getContext: () => canvas() }) });
     const pending = () => new Promise<Response>(() => {});
     vi.mocked(fetch).mockImplementation(pending);
-    const { app } = open();
+    const { app } = open(createFixtureSource());
+    await settle(app);
     await run(app, "studio");
     // Before the first count, only the "Counting…" riffle moves: about every 120 ms.
     let repaints = 0;

@@ -48,6 +48,7 @@ export function flipbookControls(onToggle: () => void, onText: (value: string) =
   syncVisibility();
   const runs = new Map<string, () => void>();
   let shown = "";
+  let shownText: string | undefined;
 
   return {
     get open() { return details.open; },
@@ -66,8 +67,12 @@ export function flipbookControls(onToggle: () => void, onText: (value: string) =
       form.hidden = !text;
       if (text) {
         field.setAttribute("aria-label", text.label);
-        if (document.activeElement !== field) field.value = text.value;
-      }
+        // Only the page's own changes (typing on the console keyboard, a cleared
+        // field) replace what's in the box. A repaint while someone moves to OK
+        // must not overwrite what they typed here.
+        if (text.value !== shownText) field.value = text.value;
+        shownText = text.value;
+      } else shownText = undefined;
       // Buttons always run the latest control, and are rebuilt only when what they
       // show changes, so a repaint can't remove a button between press and release.
       runs.clear();

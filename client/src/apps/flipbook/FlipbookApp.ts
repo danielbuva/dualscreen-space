@@ -6,10 +6,10 @@ import { inRect, spatialNext, type Dir } from "../../os/ui/nav";
 import type { ConsoleModel } from "../../store/profile";
 import { COMMUNITY } from "./api/community";
 import type { FlipbookSource } from "./api/types";
+import { RexiMemoSource } from "./api/reximemo";
 import { flipbookControls } from "./controls";
 import type { Control, Host, Page } from "./host";
 import { ImageShelf } from "./images";
-import { ComingSoonPage } from "./pages/comingSoon";
 import { HomePage } from "./pages/home";
 import { button as drawButton, color, focus as drawFocus } from "./theme";
 
@@ -25,17 +25,14 @@ interface Transition {
 
 /** Overridable for tests and local fixtures; production always uses RexiMemo. */
 export interface FlipbookOptions {
-  /**
-   * The community provider. None ships yet: without one Flipbook opens on its
-   * "not here yet" post and makes no community requests at all.
-   */
-  source?: FlipbookSource;
+  /** The community provider. */
+  source: FlipbookSource;
 }
 
 export class FlipbookApp implements App, Host {
   readonly id = "flipbook";
   readonly images = new ImageShelf(() => this.invalidate(true, true));
-  readonly #source?: FlipbookSource;
+  readonly source: FlipbookSource;
   #ctx!: AppContext;
   #stack: Page[] = [];
   #focus = "";
@@ -52,18 +49,8 @@ export class FlipbookApp implements App, Host {
   #scratch?: CanvasRenderingContext2D;
   #active = false;
 
-  constructor(_model?: ConsoleModel, options: FlipbookOptions = {}) {
-    this.#source = options.source;
-  }
-
-  /** Community pages only open when a provider exists, so this never throws for them. */
-  get source(): FlipbookSource {
-    if (!this.#source) throw new Error("Flipbook has no community provider");
-    return this.#source;
-  }
-
-  get connected() {
-    return !!this.#source;
+  constructor(_model: ConsoleModel | undefined, options: FlipbookOptions) {
+    this.source = options.source;
   }
 
   get time() {
@@ -87,7 +74,7 @@ export class FlipbookApp implements App, Host {
     this.#ctx = ctx;
     this.#active = true;
     this.#mirror = flipbookControls(() => this.#syncMirror(), (value) => this.#mirrorText(value));
-    this.#open(this.#source ? new HomePage() : new ComingSoonPage());
+    this.#open(new HomePage());
   }
 
   stop() {
@@ -179,7 +166,7 @@ export class FlipbookApp implements App, Host {
 
   openExternal(url: string) {
     const parsed = URL.parse(url);
-    if (!parsed || parsed.protocol !== "https:" || ![new URL(COMMUNITY.site).origin, this.#source && new URL(this.#source.home).origin].includes(parsed.origin)) return;
+    if (!parsed || parsed.protocol !== "https:" || ![new URL(COMMUNITY.site).origin, new URL(this.source.home).origin].includes(parsed.origin)) return;
     window.open(parsed.href, "_blank", "noopener,noreferrer");
   }
 
@@ -419,15 +406,16 @@ export class FlipbookApp implements App, Host {
 }
 
 /**
- * Open Flipbook for the menu route. No community provider ships yet. In
- * development only, `?flipbook=fixture` (or `fixture-auth`) plugs in the
- * in-memory test provider; production builds drop that branch entirely.
+ * Open Flipbook for the menu route, on RexiMemo through DualScreen Space's
+ * relay. In development only, `?flipbook=fixture` (or `fixture-auth`) plugs in
+ * the in-memory test provider; production builds drop that branch entirely.
  */
 export async function openFlipbook(model?: ConsoleModel) {
-  let source: FlipbookSource | undefined;
   if (import.meta.env.DEV) {
     const mode = new URLSearchParams(location.search).get("flipbook");
-    if (mode === "fixture" || mode === "fixture-auth") source = (await import("./devFixture")).fixtureSource(mode);
+    if (mode === "fixture" || mode === "fixture-auth") {
+      return new FlipbookApp(model, { source: (await import("./devFixture")).fixtureSource(mode) });
+    }
   }
-  return new FlipbookApp(model, { source });
+  return new FlipbookApp(model, { source: new RexiMemoSource() });
 }

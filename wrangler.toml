@@ -230,3 +230,54 @@ simple = { limit = 30, period = 60 }
 name = "PUBLIC_IP_LIMIT"
 namespace_id = "50142"
 simple = { limit = 24, period = 60 }
+
+# Flipbook's community relay (worker/src/community.ts). REXIMEMO_API_KEY is a
+# Worker secret the owner sets in Cloudflare; without it the relay answers 503.
+[[migrations]]
+tag = "v5"
+new_sqlite_classes = ["CommunityGate"]
+
+[[durable_objects.bindings]]
+name = "COMMUNITY_GATE"
+class_name = "CommunityGate"
+
+[[ratelimits]]
+name = "COMMUNITY_VISITOR_LIMIT"
+namespace_id = "50102"
+simple = { limit = 30, period = 60 }
+
+[[env.preview.durable_objects.bindings]]
+name = "COMMUNITY_GATE"
+class_name = "CommunityGate"
+
+[[env.preview.ratelimits]]
+name = "COMMUNITY_VISITOR_LIMIT"
+namespace_id = "50112"
+simple = { limit = 30, period = 60 }
+
+[[env.production.durable_objects.bindings]]
+name = "COMMUNITY_GATE"
+class_name = "CommunityGate"
+
+[[env.production.ratelimits]]
+name = "COMMUNITY_VISITOR_LIMIT"
+namespace_id = "50124"
+simple = { limit = 30, period = 60 }
+
+[[env.test.durable_objects.bindings]]
+name = "COMMUNITY_GATE"
+class_name = "CommunityGate"
+
+[[env.test.ratelimits]]
+name = "COMMUNITY_VISITOR_LIMIT"
+namespace_id = "50133"
+simple = { limit = 30, period = 60 }
+
+[[env.public-preview.durable_objects.bindings]]
+name = "COMMUNITY_GATE"
+class_name = "CommunityGate"
+
+[[env.public-preview.ratelimits]]
+name = "COMMUNITY_VISITOR_LIMIT"
+namespace_id = "50143"
+simple = { limit = 30, period = 60 }
