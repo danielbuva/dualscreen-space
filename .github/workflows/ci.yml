@@ -133,7 +133,14 @@ jobs:
           WRANGLER_SEND_METRICS: "false"
         run: npm run build
       - name: Install the Playwright browser
-        run: npx playwright install --with-deps ${{ matrix.browser }}
+        # A runner's apt mirror is sometimes briefly out of date ("Unable to locate package"):
+        # refresh the package lists and try once more before failing.
+        run: |
+          npx playwright install --with-deps ${{ matrix.browser }} || {
+            sleep 15
+            sudo apt-get update
+            npx playwright install --with-deps ${{ matrix.browser }}
+          }
       - name: End-to-end tests on the local Workers runtime
         run: npm run test:e2e -- --project=${{ matrix.browser }} --workers=1 --shard=${{ matrix.shard }}/4
         env:
@@ -167,7 +174,14 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install the Playwright browser
-        run: npx playwright install --with-deps ${{ matrix.browser }}
+        # A runner's apt mirror is sometimes briefly out of date ("Unable to locate package"):
+        # refresh the package lists and try once more before failing.
+        run: |
+          npx playwright install --with-deps ${{ matrix.browser }} || {
+            sleep 15
+            sudo apt-get update
+            npx playwright install --with-deps ${{ matrix.browser }}
+          }
       - name: Verify GitHub feedback and apex analytics with local fixtures
         env:
           CI: "1"
