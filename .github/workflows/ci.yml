@@ -35,11 +35,16 @@ jobs:
     outputs:
       checks: ${{ steps.scope.outputs.checks }}
       browser: ${{ steps.scope.outputs.browser }}
+      playwright: ${{ steps.playwright.outputs.version }}
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
           persist-credentials: false
+      # Browser jobs run in Microsoft's Playwright image for the locked version, which ships the
+      # browsers and their system packages: no apt downloads from the runner's mirror.
+      - id: playwright
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
       - id: scope
         env:
           GH_TOKEN: ${{ github.token }}
@@ -113,6 +118,9 @@ jobs:
     if: needs.changes.outputs.browser == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.changes.outputs.playwright }}-noble
+      options: --ipc=host
     strategy:
       fail-fast: false
       matrix:
@@ -132,15 +140,6 @@ jobs:
           VITE_GITHUB_FEEDBACK: "false"
           WRANGLER_SEND_METRICS: "false"
         run: npm run build
-      - name: Install the Playwright browser
-        # A runner's apt mirror is sometimes briefly out of date ("Unable to locate package"):
-        # refresh the package lists and try once more before failing.
-        run: |
-          npx playwright install --with-deps ${{ matrix.browser }} || {
-            sleep 15
-            sudo apt-get update
-            npx playwright install --with-deps ${{ matrix.browser }}
-          }
       - name: End-to-end tests on the local Workers runtime
         run: npm run test:e2e -- --project=${{ matrix.browser }} --workers=1 --shard=${{ matrix.shard }}/4
         env:
@@ -161,6 +160,9 @@ jobs:
     if: needs.changes.outputs.browser == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.changes.outputs.playwright }}-noble
+      options: --ipc=host
     strategy:
       fail-fast: false
       matrix:
@@ -173,15 +175,6 @@ jobs:
           node-version: "22.23.5"
           cache: npm
       - run: npm ci
-      - name: Install the Playwright browser
-        # A runner's apt mirror is sometimes briefly out of date ("Unable to locate package"):
-        # refresh the package lists and try once more before failing.
-        run: |
-          npx playwright install --with-deps ${{ matrix.browser }} || {
-            sleep 15
-            sudo apt-get update
-            npx playwright install --with-deps ${{ matrix.browser }}
-          }
       - name: Verify GitHub feedback and apex analytics with local fixtures
         env:
           CI: "1"
@@ -220,6 +213,9 @@ jobs:
     if: needs.changes.outputs.checks == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.changes.outputs.playwright }}-noble
+      options: --ipc=host
     permissions:
       contents: read
     steps:
@@ -231,7 +227,7 @@ jobs:
           node-version: "22.23.5"
           cache: npm
       - name: Public production build and browser tests
-        run: node scripts/test-public-browser.mjs --install-browsers
+        run: node scripts/test-public-browser.mjs
       - name: Upload public Playwright traces on failure
         if: failure()
         uses: actions/upload-artifact@v6
