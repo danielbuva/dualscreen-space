@@ -2,7 +2,9 @@
 
 Open a virtual 3D handheld, play your own games, and draw with friends in private PictureChat rooms. The production address is [dualscreen.space](https://dualscreen.space/).
 
-![Two stacked rectangles forming a square on warm paper, with pixel eyes on the top one and a pixel smile on the bottom one](client/public/social/dualscreen-space-card.png)
+[![A cursor hand picks a handheld up off a desk, flicks it open and turns it, the console changing model and colour with each turn; it powers on, draws a tic-tac-toe win in PictureChat, takes a game card, plays to GAME OVER and closes the lid back on the desk](docs/media/showreel/dualscreen-space-film-preview.webp)](docs/media/showreel/dualscreen-space-film-1080p.mp4)
+
+*The 18.7-second product film. Click for the 1080p video. The game shown is [Anguna](http://www.tolberts.net/anguna) by Nathan Tolbert, with art by Chris Hildenbrand, used with permission.*
 
 > **DualScreen Space is independently developed and unaffiliated with Nintendo.** The project uses original models, glyphs and sound effects.
 
