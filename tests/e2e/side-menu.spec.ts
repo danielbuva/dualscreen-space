@@ -106,6 +106,8 @@ test("private code reveal and feedback fit in a single mobile menu", async ({ br
 });
 
 test("the product link opens About with source, author and attribution links", async ({ page }) => {
+  // About doesn't need the full 3D scene, which on a software renderer can block the page for seconds.
+  await useLowGraphics(page);
   await page.goto("/");
   await openConsoleMenu(page);
   const about = page.getByRole("button", { name: "About DualScreen Space" });
@@ -117,8 +119,10 @@ test("the product link opens About with source, author and attribution links", a
   await expect(panel.getByRole("link", { name: "github", exact: true })).toHaveAttribute("href", "https://github.com/danielbuva");
   await expect(panel.getByRole("link", { name: "licences and attribution" })).toHaveAttribute("href", "/licenses/index.html");
   await page.keyboard.press("Escape");
-  await expect(panel).toBeHidden();
+  // Focus returns at once; the exit then finishes on the page's next free frames, which a busy
+  // software-rendered page (Linux WebKit on CI) can delay well past the default 5 s.
   await expect(about).toBeFocused();
+  await expect(panel).toBeHidden({ timeout: 20_000 });
 });
 
 test("flat layouts independently reorder screens and switch the visible single screen", async ({ page }) => {
