@@ -22,6 +22,11 @@ const TABS: { id: Tab; label: string; section: string }[] = [
   { id: "channels", label: "Channels", section: "Channels" },
 ];
 
+/** Who the flipbooks come from, and that Flipbook isn't theirs. */
+export function unofficial(community: string) {
+  return `Flipbooks from ${community}, shown by an unofficial client. DualScreen Space isn't affiliated with ${community}.`;
+}
+
 /** Browse: the front cover of Flipbook. */
 export class HomePage implements Page {
   readonly title = "Flipbook";
@@ -129,7 +134,7 @@ export class HomePage implements Page {
   status() {
     const shelf = this.#shelf;
     if (shelf.error) return failureSentence(shelf.error, this.#tab === "channels" ? "channels" : "flipbooks", this.#host.source.name);
-    if (shelf.loading && !shelf.items.length) return "Loading";
+    if (shelf.loading && !shelf.items.length) return `Loading. ${unofficial(this.#host.source.name)}`;
     return shelf.items.length ? `Page ${shelf.pageLabel}` : "";
   }
 
@@ -152,7 +157,7 @@ export class HomePage implements Page {
       return;
     }
     drawFlipnotePreview(c, this.#host, section, (this.#shelf as Collection<FlipnoteSummary>).focused, {
-      title: "Welcome to Flipbook", body: "Watch flipbooks made by the community. Choose one on the touch screen.",
+      title: "Welcome to Flipbook", body: unofficial(this.#host.source.name),
     });
   }
 

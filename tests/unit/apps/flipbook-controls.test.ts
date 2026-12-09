@@ -72,3 +72,26 @@ test("the mirror keeps its buttons across repaints that change nothing, and runs
   expect(buttons()[1].disabled).toBe(true);
   mirror.remove();
 });
+
+test("a repaint doesn't overwrite what someone typed in the text field", async () => {
+  const { flipbookControls } = await import("../../../client/src/apps/flipbook/controls");
+  const submitted: string[] = [];
+  const mirror = flipbookControls(() => {}, (value) => submitted.push(value));
+  const details = body.children[0];
+  details.open = true;
+  const find = (node: FakeElement, tag: string): FakeElement | undefined =>
+    node.tag === tag ? node : node.children.map((child) => find(child, tag)).find(Boolean);
+  const field = find(details, "input") as FakeElement & { value: string };
+  const text = (value: string) => ({ label: "Login code", value });
+
+  mirror.render("Login code", "", [], text(""));
+  expect(field.value).toBe("");
+  // Typed in the box, then focus moves to OK (as WebKit on Linux does on click) and a frame repaints.
+  field.value = "rm-test-code-0001";
+  mirror.render("Login code", "", [], text(""));
+  expect(field.value).toBe("rm-test-code-0001");
+  // The console keyboard changing the page's text still shows up.
+  mirror.render("Login code", "", [], text("RM-"));
+  expect(field.value).toBe("RM-");
+  mirror.remove();
+});

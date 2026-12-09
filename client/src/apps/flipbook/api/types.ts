@@ -2,7 +2,7 @@
  * Flipbook's own data model and the provider boundary. Screens never see a
  * provider's JSON: a provider maps its responses into these shapes, so wiring
  * a community in (or changing how it is reached) never touches the screens.
- * No provider ships yet; see `community.ts` and docs/FLIPBOOK.md.
+ * The shipped provider is `reximemo.ts`; see docs/FLIPBOOK.md.
  */
 
 /** Browse orders the interface offers. Each adapter maps them to its own names. */
@@ -12,6 +12,10 @@ export type CreatorShelf = "flipnotes" | "favorites";
 export interface CreatorRef {
   id: string;
   name: string;
+  /** The account name profile pages are addressed by, when the source gives one. */
+  username?: string;
+  /** The profile page the source gave, if any. */
+  url?: string;
 }
 
 export interface FlipnoteSummary {
