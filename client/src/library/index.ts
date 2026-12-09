@@ -1,4 +1,4 @@
-import { sha256Hex } from "../util/sha256";
+import { sha256Hex } from "../util/digest";
 import { uuid } from "../util/uuid";
 import { artworkBlob } from "./artwork";
 import { hasErrorName } from "./backend";

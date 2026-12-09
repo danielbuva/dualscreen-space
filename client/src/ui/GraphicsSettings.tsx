@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { OPTIONS, PRESETS, PROFILES, type Graphics, type Preset } from "../graphics/policy";
 import { saveGraphics, useGraphics } from "../graphics/store";
 import "./graphics.css";
+import { chunk } from "./chunk";
+import { DelayedStatus } from "./DelayedStatus";
 
 const labels: Record<keyof Graphics, string> = {
   detail: "Model detail", shadows: "Shadows", dpr: "Pixel ratio limit", reflections: "Reflection resolution",
@@ -19,13 +21,15 @@ function optionLabel(key: keyof Graphics, value: Graphics[keyof Graphics]) {
   return title(String(value));
 }
 
+const environmentControls = chunk(() => import("../environments/EnvironmentControls"), { menu: true });
+
 export default function GraphicsSettings({ open, close }: { open: boolean; close(): void }) {
-  const [Controls, setControls] = useState<typeof import("../environments/EnvironmentControls").default>();
+  const [Controls, setControls] = useState(() => environmentControls.loaded?.default);
   const dismiss = useRef<HTMLButtonElement>(null);
   const [roomError, setRoomError] = useState(false);
   async function openEnvironments() {
     try {
-      const { default: Panel } = await import("../environments/EnvironmentControls");
+      const { default: Panel } = await environmentControls.load();
       setControls(() => Panel);
       setRoomError(false);
     } catch { setRoomError(true); }
@@ -34,7 +38,8 @@ export default function GraphicsSettings({ open, close }: { open: boolean; close
   const evenLighting = useRoom(state => state.evenLighting);
   const zoomSpeed = useZoomSpeed(state => state.speed);
   const profile = PROFILES[prefs.preset === "auto" ? automatic : prefs.preset];
-  useEffect(() => { void openEnvironments(); }, []);
+  // A chunk that finished after the first render still has to reach state.
+  useEffect(() => { if (!Controls) void openEnvironments(); }, []);
   useEffect(() => { if (open) dismiss.current?.focus(); }, [open]);
   return <section className="graphics-dialog shell-section with-header" role="dialog" aria-labelledby="graphics-title"
     data-state={open ? "open" : "closed"} inert={!open}>
@@ -45,7 +50,7 @@ export default function GraphicsSettings({ open, close }: { open: boolean; close
       </select></label>
       {prefs.preset === "auto" && <p role="status">Auto is using {title(automatic)}.</p>}
       <div className="graphics-group">
-        {Controls ? <Controls /> : roomError ? <p role="alert">Environment settings could not load. <button onClick={() => void openEnvironments()}>Retry</button></p> : <p role="status">Loading…</p>}
+        {Controls ? <Controls /> : roomError ? <p role="alert">Environment settings could not load. <button onClick={() => void openEnvironments()}>Retry</button></p> : <DelayedStatus>Loading…</DelayedStatus>}
         <label>Even lighting <input type="checkbox" checked={evenLighting}
           onChange={(event) => setRoom({ evenLighting: event.target.checked })} /></label>
       </div>

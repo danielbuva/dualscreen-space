@@ -118,7 +118,9 @@ export function MenuSurface({ trigger, label, children }: {
     if (nav.open) {
       deck.scrollTop = nav.route ? 0 : rootScroll.current;
       if (first.key?.getClientRects().length) first.key.focus({ preventScroll: true });
-      else if (first.focusEntry) deck.querySelector<HTMLButtonElement>("button:not([hidden] *):not(:disabled)")?.focus();
+      // An item can claim the entry (Power on while the console is off); otherwise the first button.
+      else if (first.focusEntry) (deck.querySelector<HTMLButtonElement>("[data-menu-entry]:not([hidden] *)")
+        ?? deck.querySelector<HTMLButtonElement>("button:not([hidden] *):not(:disabled)"))?.focus();
     }
     transition.current!.play(first.snapshot, scene(nav), first.key);
     if (!nav.route) branchKey.current = null;

@@ -5,7 +5,7 @@ import { attachKeyboard } from "../../client/src/input/keyboard";
 import type { System } from "../../client/src/os/System";
 import { MenuSurface } from "../../client/src/ui/MenuSurface";
 import { People } from "../../client/src/ui/People";
-import type PeoplePanel from "../../client/src/ui/PeoplePanel";
+import PeoplePanel from "../../client/src/ui/PeoplePanel";
 
 const me = { id: "alice001", nickname: "Alice", color: 1 };
 const other = { id: "bob00001", nickname: "Bob", color: 2 };
@@ -61,7 +61,7 @@ function renderLauncher() {
 
 function panelElement(launcher: Launcher) {
   const panel = launcher.props.children(true, () => {});
-  return isValidElement(panel) && typeof panel.type === "function" ? panel as PanelElement : undefined;
+  return isValidElement(panel) && panel.type === PeoplePanel ? panel as PanelElement : undefined;
 }
 
 function renderPanel(launcher = renderLauncher()) {

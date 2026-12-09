@@ -7,6 +7,7 @@ import type { DownloadedTitle } from "../../library/types";
 import { downloadedIcon, shopIcon, SHOP_COLOR } from "../../apps/shop/icon";
 import { flipbookIcon, FLIPBOOK_COLOR, FLIPBOOK_NAME } from "../../apps/flipbook/icon";
 import { cancelDownloadedLaunch, prepareDownloadedLaunch } from "../../apps/shop/routes";
+import { warmGameLaunch } from "../../apps/game";
 import { system } from "../System";
 import { pad2 } from "../time";
 import { MenuAlarm } from "../ui/menuAlarm";
@@ -311,6 +312,8 @@ export class DSiMenuApp implements App {
     const entry = this.#entries[this.#selection];
     if (!entry) return;
     prepareDownloadedLaunch(this, entry.downloaded);
+    if (entry.downloaded) warmGameLaunch("nds");
+    else if (entry.id === "game") warmGameLaunch();
     this.#ctx.sound("open");
     this.#ctx.transition(entry.downloaded ? "game" : entry.id);
   }

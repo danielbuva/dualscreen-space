@@ -83,7 +83,8 @@ export function warmModelPicker(current: ConsoleModel, target: ConsoleModel) {
     download: downloadGeometryInWorker(url, asset.size, controller.signal, (count) => entry.report?.(count)) };
   intent = entry;
   const memo = import("./models/persistentMemo");
-  void Promise.all([code, entry.download, memo]).then(([definition, shapes, { installModelGeometry }]) => {
+  const extras = buildExtrasInWorker(target, memo);
+  void Promise.all([code, entry.download, memo, extras]).then(([definition, shapes, { installModelGeometry }]) => {
     if (intent !== entry || loading.has(target)) return;
     intent = undefined;
     if (!shapes) return;
@@ -107,6 +108,18 @@ function adoptIntent(model: ConsoleModel): DownloadGeometry | undefined {
     entry.report = progress;
     return entry.download;
   };
+}
+
+/** Models with parts that are built rather than downloaded (see makeExtraShapes). */
+const EXTRA_SHAPES = new Set<ConsoleModel>(["lite", "phat", "dsixl"]);
+
+/** Build those parts in a worker; the main thread builds anything that does not arrive. */
+function buildExtrasInWorker(model: ConsoleModel, memo: Promise<typeof import("./models/persistentMemo")>) {
+  if (!EXTRA_SHAPES.has(model)) return Promise.resolve();
+  return prepareGeometry({ kind: "extras", model }, AbortSignal.timeout(3000))
+    .then(async (result) => {
+      if (result) (await memo).installModelGeometry({ procedural: result.shapes });
+    }, () => {});
 }
 
 const lowAvailable = new Map<ConsoleModel, AvailableModel>();
@@ -171,14 +184,17 @@ export function loadModel(model: ConsoleModel, detail: Graphics["detail"], stage
   const controller = new AbortController();
   const digest = previewAssets[model];
   let onCacheMiss: (() => void) | undefined;
+  let extras: Promise<void> | undefined;
   const previewReady = new Promise<void>((resolve) => {
     if (!digest) return;
     onCacheMiss = async () => {
+      // Nothing is stored locally, so build the unbaked parts while the preview downloads.
+      extras ??= buildExtrasInWorker(model, memo);
       try {
         const url = new URL(`${import.meta.env.BASE_URL}assets/console-preview-${model}-${digest}.meshbin`, document.baseURI).href;
         const result = await prepareGeometry({ kind: "baked", url, size: 0 }, controller.signal);
         if (!result) return;
-        const [definition, { decodeBodyPreview }] = await Promise.all([importsReady, memo]);
+        const [definition, { decodeBodyPreview }] = await Promise.all([importsReady, memo, extras]);
         if (controller.signal.aborted) return;
         const preview = { definition, preview: decodeBodyPreview(result.shapes) };
         available.set(model, preview);
@@ -198,6 +214,7 @@ export function loadModel(model: ConsoleModel, detail: Graphics["detail"], stage
       ? readStartupGeometry(model, importsReady, onCacheMiss, download, startupCancel)
       : readSwitchGeometry(model, onCacheMiss, download, (signal) => buildInWorker(model, signal)));
   const final: Promise<void> = Promise.all([importsReady, geometry, memo]).then(async ([definition, result, { installModelGeometry }]) => {
+    await extras;
     if (startupCancel?.aborted) return;
     const fallback = !stored.has(model) && !result?.asset && !result?.procedural && !result?.cache?.hasModelGeometry;
     const procedural = fallback ? await buildInWorker(model, startupCancel) : undefined;

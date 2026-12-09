@@ -16,6 +16,7 @@ scope.onmessage = async ({ data }) => {
       case "preloaded-stream": shapes = await readStream(data.body, data.size); break;
       case "preloaded-bytes": shapes = unpackGeometryAsset(data.bytes); break;
       case "procedural": shapes = await (await import("./modelGeometryParts")).makeModelShapes(data.model); break;
+      case "extras": shapes = await (await import("./modelGeometryParts")).makeExtraShapes(data.model); break;
     }
     if (!shapes) return scope.postMessage({ kind: "unavailable" });
     const buffers = new Set<ArrayBuffer>();

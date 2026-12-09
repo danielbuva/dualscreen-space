@@ -1,4 +1,4 @@
-import { createGameApp, GameApp } from "../game";
+import { createGameApp, GameApp, hostModule } from "../game";
 import { getLibrary, type DownloadedTitle } from "../../library";
 import { useLibrary } from "../../library/useLibrary";
 import { system } from "../../os/System";
@@ -37,8 +37,11 @@ function createDownloadedGame(title: DownloadedTitle): App & Pick<GameApp, "flus
     // The emulator uses this record for its label and game/save identity only.
     cartridge: () => ({ cartridgeId: title.gameId, gameId: title.gameId, label: title.label }),
     library: async () => getLibrary(),
-    createCore: () => import("../../emu/melonds").then((m) => m.createMelonDS()),
-    createHost: (core, ctx) => import("../../emu/GameHost").then((m) => new m.GameHost(core, ctx.screens)),
+    createCore: () => {
+      void hostModule().catch(() => {});
+      return import("../../emu/melonds").then((m) => m.createMelonDS());
+    },
+    createHost: (core, ctx) => hostModule().then((m) => new m.GameHost(core, ctx.screens)),
     watchConsole(fn) {
       let lidOpen = system.lidOpen;
       fn({ lidOpen });

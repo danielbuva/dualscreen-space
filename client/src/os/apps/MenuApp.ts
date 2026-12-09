@@ -5,6 +5,7 @@ import { CHAT_NAME } from "../../brand";
 import { useStore, type ConsoleModel } from "../../store/profile";
 import { system } from "../System";
 import { prepareDownloadedLaunch, registerShopRoutes } from "../../apps/shop/routes";
+import { warmGameLaunch } from "../../apps/game";
 import { shopIcon, SHOP_COLOR } from "../../apps/shop/icon";
 import { flipbookIcon, FLIPBOOK_COLOR, FLIPBOOK_NAME } from "../../apps/flipbook/icon";
 import { registerFlipbookRoute } from "../../apps/flipbook/route";
@@ -344,7 +345,10 @@ export class MenuApp implements App {
     }
     const target = it.id === "card" ? (system.cartridge && system.hasApp("game") ? "game" : undefined) : LAUNCH[it.id];
     if (!target) return; // empty slot: the firmware simply does nothing
-    if (target === "game") prepareDownloadedLaunch(this);
+    if (target === "game") {
+      prepareDownloadedLaunch(this);
+      warmGameLaunch();
+    }
     lastSel = i;
     this.#ctx.sound("open");
     this.#ctx.transition(target);

@@ -110,4 +110,84 @@ describe("page audio unlock", () => {
     sound.sfx("tap");
     expect(ctx.start).toHaveBeenCalledTimes(1);
   });
+
+  it("creates Chromium's context after the gesture's frame and keeps its cue", async () => {
+    vi.useFakeTimers();
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => frames.push(fn));
+    vi.stubGlobal("navigator", { audioSession, userAgentData: {}, userActivation: { hasBeenActive: false } });
+    try {
+      const sound = await import("../../client/src/os/sound");
+      const dispose = sound.installAudioUnlock();
+      // A touch pointerdown precedes activation: wait for the release.
+      target.dispatchEvent(gesture("pointerdown"));
+      sound.sfx("tap");
+      expect(TestAudioContext.instances).toHaveLength(0);
+      expect(audioSession.type).toBe("playback");
+
+      (navigator as unknown as { userActivation: { hasBeenActive: boolean } }).userActivation.hasBeenActive = true;
+      target.dispatchEvent(gesture("pointerup"));
+      target.dispatchEvent(gesture("click"));
+      expect(TestAudioContext.instances).toHaveLength(0);
+      expect(frames).toHaveLength(1);
+
+      frames[0](0);
+      vi.advanceTimersByTime(0);
+      expect(TestAudioContext.instances).toHaveLength(1);
+      const [ctx] = TestAudioContext.instances;
+      expect(ctx.resume).toHaveBeenCalledTimes(1);
+      ctx.setState("running");
+      expect(ctx.start).toHaveBeenCalledTimes(1);
+
+      // The fallback timer cannot create a second context.
+      vi.advanceTimersByTime(200);
+      expect(TestAudioContext.instances).toHaveLength(1);
+      dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("warms Chromium's audio service once while idle without creating a context", async () => {
+    vi.useFakeTimers();
+    const enumerateDevices = vi.fn(() => Promise.resolve([]));
+    vi.stubGlobal("requestAnimationFrame", () => 0);
+    vi.stubGlobal("navigator", { audioSession, userAgentData: {}, mediaDevices: { enumerateDevices } });
+    try {
+      const sound = await import("../../client/src/os/sound");
+      const dispose = sound.installAudioUnlock();
+      sound.installAudioUnlock()();
+      expect(enumerateDevices).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1000);
+      expect(enumerateDevices).toHaveBeenCalledTimes(1);
+      expect(TestAudioContext.instances).toHaveLength(0);
+      expect(audioSession.type).toBe("auto");
+      dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not warm audio outside Chromium or while muted", async () => {
+    vi.useFakeTimers();
+    const enumerateDevices = vi.fn(() => Promise.resolve([]));
+    vi.stubGlobal("requestAnimationFrame", () => 0);
+    vi.stubGlobal("navigator", { audioSession, mediaDevices: { enumerateDevices } });
+    try {
+      let sound = await import("../../client/src/os/sound");
+      sound.installAudioUnlock()();
+      vi.advanceTimersByTime(3000);
+      expect(enumerateDevices).not.toHaveBeenCalled();
+
+      vi.resetModules();
+      vi.stubGlobal("navigator", { audioSession, userAgentData: {}, mediaDevices: { enumerateDevices } });
+      sound = await import("../../client/src/os/sound");
+      sound.setVolume(0);
+      sound.installAudioUnlock()();
+      vi.advanceTimersByTime(3000);
+      expect(enumerateDevices).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

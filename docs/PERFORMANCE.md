@@ -18,8 +18,10 @@ view adds the Stage and the selected model dependency graph, the geometry
 worker, both mesh downloads and the largest matching stock poster. Shared
 files count once per view. The 3D totals budget a cold load that downloads
 both meshes. The runtime may skip the poster, cancel the preview or use
-cached geometry. The updated DS Lite baseline is 2,106,792 B Brotli and
-2,441,154 B gzip, down from 2,928,478 B and 3,099,108 B. The flat reference
+cached geometry. The DS Lite baseline is 1,718,303 B Brotli and
+1,910,890 B gzip after [predicted mesh attributes](#predicted-attributes-in-the-high-models),
+down from 2,106,792 B and 2,441,154 B, and from 2,928,478 B and 3,099,108 B
+before that. The flat reference
 remains 114,678 B Brotli and 134,064 B gzip. An early preview build with
 install metadata measured 118,828 B Brotli and 139,207 B gzip.
 
@@ -675,8 +677,9 @@ The touch bridge presents after applying the coalesced samples in each pointer b
 
 ## Optimisation priorities
 
-1. Benchmark a lower render DPR and cheaper shadows for software rendering. Profile screen uploads while drawing and test updating only the screen whose pixels changed.
-2. Compare RLE with a packed 4-bit palette representation for high-entropy drawings. The two-colour checkerboard exercises short runs, which inflate both the RLE and Base64 sizes.
+1. Benchmark a lower render DPR and cheaper shadows for software rendering. Profile screen uploads while drawing and test updating only the screen whose pixels changed. *Status:* the [graphics presets](#graphics-presets) cover software rendering. Each screen texture uploads only after that screen presents, at most once per rendered frame.
+2. Compare RLE with a packed 4-bit palette representation for high-entropy drawings. The two-colour checkerboard exercises short runs, which inflate both the RLE and Base64 sizes. *Status:* deferred. Typical drawings encode to a few hundred bytes. A new message encoding also needs protocol negotiation, because offline-cached clients must still decode relayed messages.
+3. Positions are now the largest part of each final mesh, for example about 480 KB of the DS Lite. Whole-word deltas for positions and indices saved under 3% in a December 2026 trial. Further savings need a topology-aware predictor or quantization, and quantization would change the rendered pixels.
 
 ## Touch and reconnect checkpoint (2026-12-03)
 
@@ -834,6 +837,59 @@ Each final mesh stores repeating float components in per-axis dictionaries when 
 | DSi XL | 1,071,879 | 711,172 | 33.7% |
 
 All four decompressed models reproduced the preceding build’s complete geometry bytes. On desktop Chromium with Metal the four frozen-clock front views also reproduced every pixel. The baked and procedural worker checks passed for all four models on Chromium and WebKit.
+
+### Predicted attributes in the High models
+
+Each final mesh now also stores normals, texture coordinates and triangle
+indices against predictions that the geometry worker recomputes exactly.
+
+- **Normals.** Area-weighted face normals use the same float32 steps as
+  three.js `computeVertexNormals`, so they reproduce its output bit for bit.
+  A geometry can add a per-vertex mask of exact matches, 32-bit differences
+  from the face prediction, or a z component predicted from unit length with
+  its sign bit kept.
+- **Texture coordinates.** Each component is a least-squares linear map of
+  one position axis. The file stores 32-bit differences from the float32
+  prediction.
+- **Indices.** Each index is the next unused vertex, a corner of the previous
+  triangle, or a zigzag offset from the next unused vertex.
+
+The build chooses the smallest form for each geometry. It keeps that form
+only when the saved bytes would take longer to arrive on a 25 Mbps link than
+the measured cold decode time. Geometries with non-finite values keep their
+original arrays. The build still compares the complete decoded model with its
+procedural source, byte for byte.
+
+| Final download, Brotli bytes | Before | After | Reduction |
+| --- | ---: | ---: | ---: |
+| DS Lite | 1,502,374 | 1,222,282 | 18.6% |
+| Original DS | 1,219,648 | 980,157 | 19.6% |
+| DSi | 413,423 | 241,056 | 41.7% |
+| DSi XL | 731,816 | 391,404 | 46.5% |
+
+Together the four final meshes are 1,032,362 B smaller. The gzip variants
+fall by 22.2–44.0%. The lightweight previews now use Brotli quality 11
+instead of 6, which saves another 5.8–7.1%. For example, the DS Lite preview
+goes from 57,955 to 54,552 B. Cold 3D first views fall by 14.0–27.9% in
+Brotli. The decoder adds 1,259 B Brotli to the geometry worker.
+
+The baked worker check now also requires the decoded baked geometry to match
+the browser's own procedural build. All four models passed in Chromium 159
+and WebKit 27.2. Eight frozen-clock Metal renders of the front and underside
+of each model matched the previous build's PNG files byte for byte.
+
+Six alternating pairs per engine measured the worker cost on loopback, where
+the transfer is free. The median DS Lite preparation went from 37 to 47.5 ms
+in Chromium and from 30.5 to 43 ms in WebKit. The DSi XL changed by 1 ms in
+Chromium and by 5.5 ms in WebKit. No sample had a main-thread long task.
+Returning visits read decoded shapes from IndexedDB and skip this decode.
+
+Paired fresh starts compared the DS Lite in the High preset with 30 ms RTT
+and Metal. The final-model median changed by −1 to 0 ms at 1× CPU, −15 to
+0 ms at 4× CPU and −76 to +6.5 ms at 6× CPU across 300, 25 and 10 Mbps.
+On this desktop the procedural build often wins the startup race on slower
+links, so the smaller download mainly saves transfer.
+[Measurements](benchmarks/mesh-prediction-7cb4a43.json)
 
 ### Geometry worker
 
@@ -1057,3 +1113,123 @@ A Chromium/Metal comparison used a 900 × 700 viewport, High detail, reduced mot
 On Node 22 the production Flat first view measured 120,335 B Brotli and 141,067 B gzip, up 17 B and 214 B from `1d88f24`. Connecting a gamepad loads another 2,349 B Brotli or 2,719 B gzip for page navigation, including styles and button names. The worker caches those files after connection for offline use and carries a complete cached group through a staged upgrade. The integrated controller and moderation build measured 121,628 B Brotli / 142,548 B gzip for default Flat and 121,726 B / 142,766 B for opt-in Flat. Its opt-in controller group measured 2,353 B / 2,721 B. The opt-in public build measured 120,457 B Brotli and 141,298 B gzip for Flat. [Download checks](../scripts/check-downloads.mjs), [controller workflows](../tests/e2e/controller-page.spec.ts).
 
 Six alternating headless Chromium pairs with ANGLE Metal on the M2 Pro compared `acb9183` with `3a42cba`. All six startup metrics stayed within 5% by paired median. Cold first console measured 332 → 322 ms. Returning first console was 114 ms on both revisions. The production High scene also ran the repository's `stress-3d.nds` homebrew at 88.17 fps unthrottled in a separate sample. Median drawing and gameplay frame interval was 16.7 ms, with actual LCD texture uploads. [Startup pairs](benchmarks/startup-input-acb9183.json) · [Metal workload sample](benchmarks/runtime-metal-acb9183.json)
+
+## Perceived performance pass (2026-12-07)
+
+Every comparison below alternated production builds of `b1fae4c` (base) and the
+branch, served locally by `wrangler dev`, in Playwright Chromium with ANGLE
+Metal on an M2 Pro at 1280 × 800. CPU slowdown used CDP throttling. These are
+desktop simulations, not physical-device acceptance; phone coverage remains in
+[DEVICE_CHECKLIST.md](DEVICE_CHECKLIST.md). Each sample is in
+[perceived-performance-8e0a30b.json](benchmarks/perceived-performance-8e0a30b.json),
+and the tables give medians.
+
+### Adopted
+
+**First sound without a frozen frame (`113db20`).** Chromium's first
+`AudioContext` blocks the main thread for 130–150 ms while it starts the audio
+service. The unlock gesture now paints its response first and creates the
+context after that paint. An idle `enumerateDevices()` call, which needs no
+permission, warms the service earlier, and creation then takes about 5 ms.
+A cue requested in the meantime plays once the context exists, if it arrives
+within `duration.short` of the gesture. WebKit, whose constructor costs 2 ms,
+keeps the synchronous path.
+
+**Menu destinations ready before they are opened (`85ef885`, `7de5506`).**
+Pointing at, focusing or opening Menu loads the preferences chunk, and the
+remaining destinations load in an idle callback after the first open. A loaded
+chunk renders synchronously on the frame that opens it, without React.lazy's
+first suspension and its roughly 300 ms fallback throttle. Loading lines appear
+only after `duration.short` (133 ms), inserted rather than revealed so screen
+readers still announce them. Keybinds stays out of the menu-wide warm-up
+because its code is meant to download only when that workspace is wanted. It
+loads when Keybinds is pointed at, focused or opened.
+
+| Step (1× / 4× CPU) | INP base → branch | Longest frame base → branch |
+| --- | ---: | ---: |
+| First Menu open | 224 → 80 / 240 → 88 ms | 183 → 33 / 200 → 33 ms |
+| Colour swatch | 72 → 40 / 80 → 48 ms | 50 → 17 / 67 → 33 ms |
+| Open a workspace (Accessories, Theme, Keybinds, Graphics, Scrapbook, Games) | +0–8 ms | unchanged (17 ms) |
+
+Base builds showed a loading line for 10–350 ms on each workspace's first open,
+including the 4× CPU, 1.5 Mbps / 150 ms profile. The branch showed none in either
+profile. Opening a workspace now costs up to one more 8 ms INP bucket, because
+its complete content renders on the opening frame. That is the accepted trade:
+the finished content arrives 300 ms or more sooner. The model picker became
+visible 42 ms after the first Menu click, against 489–840 ms before.
+
+Rendering the picker on the first open also changed which button receives
+focus. Keyboard and controller opens focus the first button, which on base was
+Power on only because the picker was still loading. While the console is off,
+Power on now claims that entry explicitly (`8e0a30b`), so a controller without
+a D-pad can still reach it.
+
+**Colour and model changes without recompiling shaders (`48d9347`).** Replaced
+materials are disposed only after the renderer has drawn a frame with their
+successors. Programs the next frame shares therefore keep a non-zero use count
+instead of being deleted and compiled again.
+
+**Model parts built in the geometry worker (`79f144e`, `f136973`).** The
+original DS tray, DS Lite knuckles and DSi XL deck were procedural parts built
+on the main thread after the baked model arrived. The worker now builds them
+next to the baked decode, with a 3 s timeout and the main-thread path as the
+fallback. The worker output matched the main-thread bytes for all three parts.
+
+| Cold start, longest Long Animation Frame | Base | Branch |
+| --- | ---: | ---: |
+| Default model, 1× CPU | 184 ms (204, 172, 184) | 91 ms (95, 90, 91) |
+| Default model, 4× CPU | 602 ms (612, 573, 602) | 336 ms (336, 333, 352) |
+| DSi XL, 4× CPU | 423 ms (480, 407, 423) | 325 ms (353, 325, 317) |
+
+Median blocking time fell from 128 to 35 ms at 1×, 583 to 329 ms at 4×, and 398
+to 287 ms for the DSi XL. First contentful paint was not later in any
+condition (1×: 104 → 100 ms; 4×: 208 → 188 ms). At 4× CPU the longest frame of a
+model switch fell from 250 to 117 ms for DS Lite and from 167 to 83 ms for the
+DSi XL. The Camera and original DS switches were unchanged (67 and 50 ms).
+
+**Emulator code during the launch cover (`3abbc0c`).** Tapping a game starts
+importing the core glue and the game renderer while the 83 ms white cover plays,
+and the renderer loads alongside the core instead of after it. The core's WASM
+is still fetched only when the game app starts, so inserting a cartridge still
+downloads no core. Tap to running, three pairs each:
+
+| Profile | Base | Branch |
+| --- | ---: | ---: |
+| 1× CPU, local network | 186, 228, 210 ms | 196, 194, 188 ms |
+| 1.5 Mbps / 150 ms RTT | 418, 408, 425 ms | 358, 346, 349 ms |
+| 4× CPU | 184, 185, 184 ms | 186, 168, 184 ms |
+
+### Checked and left alone
+
+- **Pen to ink in PictureChat** already draws in the same frame from coalesced
+  pointer events. The benchmark's 31 ms is about two frames of measurement
+  overhead. PictureChat's flat journey (power, home, open, join, draw, send) had
+  no long frames even at 4× CPU. Its durations are authored animations.
+- **Returning to 3D from Flat view** costs 117–133 ms at 4× CPU, mostly shader
+  compilation in a new WebGL context. Keeping the renderer alive in Flat view
+  would hold GPU memory and power in a view that does not need it. The first
+  1× round suggested the branch was about 10 ms slower here. A four-pair repeat
+  and isolated profiles showed no difference: across seven samples the longest
+  frame had a 62 ms median on both builds.
+
+### Rejected
+
+- **Baking the tray and knuckles into the shipped models.** This removed the
+  main-thread build but added 447 KB to the original DS download and 220 KB to
+  DS Lite, past the download budgets. Building the parts in the worker gets the
+  same main-thread saving without the bytes.
+- **Fetching the emulator core when a cartridge is inserted.** This would save
+  most of a first launch's wait, but it spends megabytes on an insertion that
+  may never be launched. `game.spec.ts` keeps insertion free of core requests.
+
+### Deferred
+
+- **Underside label textures.** The DS Lite markings canvas (2048 × 1138) costs
+  about 58 ms at 4× CPU when uploaded. Deferring it needs a placeholder texture
+  that keeps the same shader program, plus a render invalidation.
+- **Precompiling the next model's shaders.** First switches to a model still
+  compile its programs.
+
+Download budgets pass in all three CI configurations. Exceptions that sat at an
+exact limit now have 5% headroom (`b744e9e`), and the `loadModel` exception
+grew by the worker-parts glue (`79f144e`).
