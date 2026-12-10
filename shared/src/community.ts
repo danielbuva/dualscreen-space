@@ -6,8 +6,13 @@
  */
 export const COMMUNITY_API_PATH = "/api/community/v1";
 
-/** A RexiMemo bearer credential: the shared key, or a person's own sign-in. */
-export const REXIMEMO_KEY = /^rxm_[A-Za-z0-9_-]{8,200}$/;
+/**
+ * A RexiMemo bearer credential: the shared key, or a person's own sign-in.
+ * RexiMemo documents only the `rxm_` prefix, not the characters or length, so
+ * this accepts any visible ASCII. It keeps out empty values, whitespace and
+ * anything that couldn't travel in a header; RexiMemo decides what's valid.
+ */
+export const REXIMEMO_KEY = /^[\x21-\x7e]{8,1024}$/;
 
 /** Shown to RexiMemo on every relayed request. */
 export const COMMUNITY_USER_AGENT = "DualScreenSpace-Flipbook/1.0 (+https://dualscreen.space; unofficial client)";
