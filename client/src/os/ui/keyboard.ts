@@ -57,6 +57,9 @@ const UPPER = build(
   INDENTS,
 );
 
+/** Caps lock: capital letters, the number row and punctuation as they are. */
+const CAPS = LOWER.map((k) => (/^[a-z]$/.test(k.key) ? { ...k, key: k.key.toUpperCase(), label: k.label.toUpperCase() } : k));
+
 export const OSK_W = 12 * UNIT;
 export const OSK_H = 5 * ROW_H;
 
@@ -69,7 +72,8 @@ export class Osk {
   ) {}
 
   get keys(): OskKey[] {
-    return this.shift !== this.caps ? UPPER : LOWER;
+    if (this.shift) return this.caps ? LOWER : UPPER;
+    return this.caps ? CAPS : LOWER;
   }
 
   hit(px: number, py: number): OskKey | null {

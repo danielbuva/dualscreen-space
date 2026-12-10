@@ -1,24 +1,37 @@
 import { SCREEN_H, SCREEN_W } from "@dualscreen/shared";
-import { drawBold, fitLabel, panel } from "../../../os/ui/draw";
+import { drawBold, drawTextScaled, fitLabel, mix, panel, rrectFill } from "../../../os/ui/draw";
 import type { Button } from "../../../os/types";
 import type { Rect } from "../../../os/ui/nav";
 import { drawText, measure } from "../../../screens/font";
-import { failureOf, isAbort, type FlipbookError, type FlipnoteDetail, type FlipnoteSummary } from "../api/types";
-import { failureNotice, needsSignIn } from "../collection";
+import { failureOf, isAbort, type Comment, type FlipbookError, type FlipnoteDetail, type FlipnoteSummary } from "../api/types";
+import { failureNotice, failureSentence, needsSignIn } from "../collection";
 import type { Control, Host, Page } from "../host";
+import { backItem, barControls, type BarItem } from "./common";
 import { drawFit } from "../images";
 import { FlipnotePlayer } from "../player";
 import {
-  color, drawLines, header, iconHeart, iconLink, iconLoop, iconPause, iconPlay, iconStar, iconStart, noteCard, paper, riffle, shortDate,
+  bigTile, color, compactNumber, drawLines, iconHeart, iconLink, iconLoop, iconPause, iconPlay, iconStart, noteCard, paper, riffle, shortDate,
   wrapLines,
 } from "../theme";
 import { AccountPage } from "./account";
 import { CommentsPage } from "./comments";
 import { CreatorPage } from "./creator";
+import { StudioPage } from "./studio";
 
 type C = CanvasRenderingContext2D;
 
-const SCRUB: Rect = { x: 8, y: 44, w: 240, h: 22 };
+/** Touch-screen layout: creator row, frame bar, then the star and Play side by side. */
+const CREATOR: Rect = { x: 8, y: 18, w: 208, h: 20 };
+const HEART: Rect = { x: 222, y: 18, w: 26, h: 20 };
+const SCRUB: Rect = { x: 8, y: 43, w: 240, h: 14 };
+const STAR: Rect = { x: 8, y: 63, w: 104, h: 44 };
+const PLAY: Rect = { x: 118, y: 63, w: 78, h: 44 };
+const LOOP: Rect = { x: 202, y: 63, w: 46, h: 20 };
+const FIRST: Rect = { x: 202, y: 87, w: 46, h: 20 };
+const OPEN: Rect = { x: 234, y: 1, w: 16, h: 13 };
+const TALK_AT = { x: 8, w: 240, h: 24 } as const;
+/** Press and hold the star: after HOLD_MS, one more every STEP_MS, at most MAX_STARS a visit. */
+const HOLD_MS = 300, STEP_MS = 150, MAX_STARS = 10;
 const TOAST_MS = 2600;
 
 interface Toast {
@@ -37,16 +50,23 @@ export class FlipnotePage implements Page {
   #player?: FlipnotePlayer;
   #fileError?: FlipbookError | "format";
   #controller = new AbortController();
-  #info = false;
+  #paused = false;
   #toast?: Toast;
   #starPop = -Infinity;
+  #holdAt?: number;
+  #held = 0;
+  #given = 0;
+  #burst?: { n: number; until: number };
+  #latest?: Comment;
   #busy = new Set<string>();
   #wasPlaying = false;
   /** Another page covers this one; a load finishing now must not start sound. */
   #covered = false;
 
-  constructor(summary: FlipnoteSummary) {
+  /** `details` opens paused on the first frame, as Details in the shelf does. */
+  constructor(summary: FlipnoteSummary, options: { details?: boolean } = {}) {
     this.#summary = summary;
+    this.#paused = !!options.details;
   }
 
   get title() {
@@ -85,7 +105,7 @@ export class FlipnotePage implements Page {
       if (signal.aborted) return this.#player?.dispose();
       this.#fileError = undefined;
       // Autoplay only on screen. If another page covers this one, wait paused on the first frame.
-      if (this.#covered) return;
+      if (this.#covered || this.#paused) return;
       this.#player.play();
       this.#host.announce("Playing");
     }, (error: unknown) => {
@@ -94,7 +114,10 @@ export class FlipnotePage implements Page {
         this.#host.sound("error");
       }
     }).finally(() => this.#host.invalidate(true, true));
-    await Promise.all([detail, file]);
+    const talk = this.#host.source.comments(id, 1, signal).then((page) => {
+      this.#latest = page.items[0];
+    }, () => {}).finally(() => this.#host.invalidate(false, true));
+    await Promise.all([detail, file, talk]);
   }
 
   #retry() {
@@ -163,16 +186,44 @@ export class FlipnotePage implements Page {
     }
   }
 
-  #star() {
+  #star(quiet = false) {
     if (this.#needsAccount("give stars")) return;
+    if (this.#given >= MAX_STARS) {
+      this.#say(`That's ${MAX_STARS} stars from you this visit. Thank you!`);
+      return;
+    }
+    this.#given++;
+    // Counted on the spot, so the number keeps up with the hold; a refusal takes it back.
+    const item = this.#detail ?? this.#summary;
+    if (item.stars !== undefined) item.stars++;
+    this.#starPop = this.#host.time;
+    this.#host.sound("send");
+    this.#host.invalidate(false, true);
     const color = this.#host.source.capabilities.starColors[0];
-    void this.#act("star", (signal) => this.#host.source.giveStar(this.#summary.id, color, signal), () => {
-      const item = this.#detail ?? this.#summary;
-      if (item.stars !== undefined) item.stars++;
-      this.#starPop = this.#host.time;
-      this.#host.sound("send");
-      this.#say("You gave a star.");
+    void this.#act(`star-${this.#given}`, (signal) => this.#host.source.giveStar(this.#summary.id, color, signal), () => {
+      if (!quiet) this.#say("You gave a star.");
+    }, () => {
+      this.#given--;
+      const now = this.#detail ?? this.#summary;
+      if (now.stars !== undefined) now.stars--;
     });
+  }
+
+  /** Holding the star adds more, one at a time, with a +1 each. */
+  #starDrag(phase: "down" | "move" | "up") {
+    if (phase === "down") {
+      if (this.#needsAccount("give stars")) return;
+      this.#holdAt = this.#host.time;
+      this.#held = 0;
+      return;
+    }
+    if (phase !== "up" || this.#holdAt === undefined) return;
+    this.#holdAt = undefined;
+    if (this.#held === 0) this.#star();
+    else {
+      this.#burst = { n: this.#held, until: this.#host.time + 600 };
+      this.#host.announce(`You gave ${this.#held} stars.`);
+    }
   }
 
   #favorite() {
@@ -206,7 +257,7 @@ export class FlipnotePage implements Page {
   #seekTo(x: number) {
     const player = this.#player;
     if (!player) return;
-    const k = Math.max(0, Math.min(1, (x - SCRUB.x - 4) / (SCRUB.w - 8)));
+    const k = Math.max(0, Math.min(1, (x - SCRUB.x - 3) / (SCRUB.w - 6)));
     player.seek(k * (player.frameCount - 1));
   }
 
@@ -218,15 +269,9 @@ export class FlipnotePage implements Page {
     const creator = this.#item.creator;
     const out: Control[] = [
       {
-        id: "creator", label: `Creator: ${creator.name}`, rect: { x: 8, y: 18, w: 240, h: 20 },
+        id: "creator", label: `Creator: ${creator.name}`, rect: CREATOR,
         run: () => host.push(new CreatorPage(creator)),
-        draw: (c, look) => {
-          const y = 18 + (look.pressed ? 1 : 0);
-          panel(c, 8, 18, 240, 20, 2, look.focused ? color.accentSoft : color.paper, look.focused ? color.accentDark : color.paper);
-          drawText(c, "by", 12, y + 4, color.muted);
-          drawBold(c, fitLabel(creator.name, 196), 12 + measure("by "), y + 4, color.accentDark);
-          drawText(c, "►", 236, y + 4, color.muted);
-        },
+        draw: (c, look) => this.#drawCreator(c, look.pressed, look.focused),
       },
       {
         id: "scrub", label: player ? `Frame ${player.frame + 1} of ${player.frameCount}` : "Frames", rect: SCRUB,
@@ -243,71 +288,78 @@ export class FlipnotePage implements Page {
         },
         draw: (c, look) => this.#drawScrub(c, look.focused),
       },
-      { id: "start", label: "Back to the first frame", short: "", icon: iconStart, rect: { x: 8, y: 74, w: 40, h: 26 }, disabled: !player, run: () => { player?.seek(0); host.sound("cursor"); } },
       {
-        id: "play", label: player?.playing ? "Pause" : "Play", icon: player?.playing ? iconPause : iconPlay, kind: "primary",
-        rect: { x: 54, y: 74, w: 96, h: 26 }, disabled: !player, run: () => this.#toggle(),
+        id: "play", label: player?.playing ? "Pause" : "Play", rect: PLAY, disabled: !player, run: () => this.#toggle(),
+        draw: (c, look) => bigTile(c, PLAY, player?.playing ? "Pause" : "Play", { ...look, disabled: !player }, (c, x, y, ink) => (player?.playing ? iconPause : iconPlay)(c, x, y, ink)),
       },
       {
         id: "loop", label: player?.loop ? "Loop on" : "Loop off", short: "Loop", icon: iconLoop, current: !!player?.loop,
-        rect: { x: 156, y: 74, w: 52, h: 26 }, disabled: !player,
+        rect: LOOP, disabled: !player,
         run: () => {
           if (!player) return;
           player.loop = !player.loop;
           host.sound(player.loop ? "select" : "back");
         },
       },
-      { id: "info", label: this.#info ? "Show animation" : "Show details", short: "Info", current: this.#info, rect: { x: 214, y: 74, w: 34, h: 26 }, run: () => this.#toggleInfo() },
+      { id: "start", label: "Back to the first frame", short: "First", icon: iconStart, rect: FIRST, disabled: !player, run: () => { player?.seek(0); host.sound("cursor"); } },
     ];
     if (caps.star) {
+      const stars = this.#item.stars;
       out.push({
-        id: "star", label: `Give a star${this.#item.stars !== undefined ? ` (${this.#item.stars})` : ""}`,
-        short: this.#item.stars !== undefined ? String(this.#item.stars) : "Star", icon: iconStar,
-        rect: { x: 8, y: 110, w: 76, h: 26 }, disabled: this.#busy.has("star"), run: () => this.#star(),
+        id: "star", label: `Give a star${stars !== undefined ? ` (${stars})` : ""}`, rect: STAR, run: () => this.#star(),
+        drag: (_x, _y, phase) => this.#starDrag(phase),
+        draw: (c, look) => this.#drawStar(c, look.pressed || this.#holdAt !== undefined),
       });
     }
     if (caps.favorite) {
       const on = !!detail?.favorited;
       out.push({
-        id: "favorite", label: on ? "Remove from favourites" : "Add to favourites", short: on ? "Saved" : "Save",
-        icon: (c, x, y, ink) => iconHeart(c, x, y, ink, on), current: on,
-        rect: { x: 90, y: 110, w: 76, h: 26 }, disabled: this.#busy.has("favorite") || (host.source.signedIn && !detail), run: () => this.#favorite(),
+        id: "favorite", label: on ? "Remove from favourites" : "Add to favourites", current: on, rect: HEART,
+        disabled: this.#busy.has("favorite") || (host.source.signedIn && !detail), run: () => this.#favorite(),
+        draw: (c, look) => {
+          panel(c, HEART.x, HEART.y + (look.pressed ? 1 : 0), HEART.w, HEART.h, 3, on ? mix(color.heart, "#ffffff", 0.8) : color.card, look.focused ? color.accentDark : color.edge);
+          iconHeart(c, HEART.x + 8, HEART.y + 6 + (look.pressed ? 1 : 0), color.ink, on);
+        },
+      });
+    }
+    out.push({
+      id: "open", label: `Open on ${host.source.name}`, rect: OPEN,
+      run: () => host.openExternal(detail?.webUrl ?? host.source.flipnoteUrl(this.#summary.id)),
+      draw: (c, look) => {
+        panel(c, OPEN.x, OPEN.y + (look.pressed ? 1 : 0), OPEN.w, OPEN.h, 2, look.pressed ? color.shade : color.card, color.edge);
+        iconLink(c, OPEN.x + 4, OPEN.y + 3 + (look.pressed ? 1 : 0), color.muted);
+      },
+    });
+    const TALK: Rect = { ...TALK_AT, y: this.#moreLine() ? 116 : 122 };
+    if (detail?.commentsEnabled ?? true) {
+      out.push({
+        id: "talk", label: this.#latest ? `Latest comment, ${this.#latest.author.name}: ${this.#latest.memo ? "a drawn comment" : this.#latest.text}` : "Comments",
+        rect: TALK, run: () => host.push(new CommentsPage(this.#item, detail?.commentsEnabled ?? true)),
+        draw: (c, look) => this.#drawTalk(c, TALK, look.pressed, look.focused),
       });
     }
     const comments = this.#item.comments;
-    out.push({
-      id: "comments", label: `Comments${comments !== undefined ? ` (${comments})` : ""}`, short: comments !== undefined ? `Talk ${comments}` : "Comments",
-      rect: { x: 172, y: 110, w: 76, h: 26 },
+    let second: BarItem = {
+      id: "comments", label: `Comments${comments !== undefined ? ` (${comments})` : ""}`, short: "Comments",
       run: () => host.push(new CommentsPage(this.#item, detail?.commentsEnabled ?? true)),
-    });
+    };
     if (this.#fileError && this.#fileError !== "format" && !needsSignIn(this.#fileError) && this.#fileError.kind !== "missing") {
-      out.push({ id: "retry", label: "Try again", kind: "primary", rect: { x: 8, y: 160, w: 76, h: 26 }, run: () => this.#retry() });
+      second = { id: "retry", label: "Try again", run: () => this.#retry() };
     } else if (needsSignIn(this.#fileError === "format" ? undefined : this.#fileError)) {
-      out.push({ id: "signin", label: "Sign in", kind: "primary", rect: { x: 8, y: 160, w: 76, h: 26 }, run: () => host.push(new AccountPage()) });
-    } else {
-      out.push({ id: "back", label: "Back", rect: { x: 8, y: 160, w: 56, h: 26 }, run: () => { host.sound("back"); host.pop(); } });
+      second = { id: "signin", label: "Sign in", run: () => host.push(new AccountPage()) };
     }
-    out.push({
-      id: "open", label: `Open on ${host.source.name}`, icon: iconLink, rect: { x: 124, y: 160, w: 124, h: 26 },
-      run: () => host.openExternal(detail?.webUrl ?? host.source.flipnoteUrl(this.#summary.id)),
-    });
+    out.push(...barControls([
+      backItem(host),
+      second,
+      { id: "studio", label: "Studio: would you remix this?", short: "Studio", run: () => host.push(new StudioPage(this.#item)) },
+    ]));
     return out;
-  }
-
-  #toggleInfo() {
-    this.#info = !this.#info;
-    this.#player?.invalidate();
-    this.#host.sound(this.#info ? "open" : "close");
   }
 
   button(b: Button, down: boolean) {
     if (!down) return false;
     if (b === "START") {
       this.#toggle();
-      return true;
-    }
-    if (b === "X") {
-      this.#toggleInfo();
       return true;
     }
     if (b === "L" || b === "R") {
@@ -318,14 +370,21 @@ export class FlipnotePage implements Page {
   }
 
   tick() {
+    if (this.#holdAt !== undefined) {
+      const due = Math.floor((this.#host.time - this.#holdAt - HOLD_MS) / STEP_MS) + 1;
+      while (this.#held < due && this.#given < MAX_STARS) {
+        this.#held++;
+        this.#star(true);
+      }
+    }
     const player = this.#player;
     const playing = !!player?.tick();
     const toast = !!this.#toast && this.#host.time < this.#toast.until + 50;
     if (this.#toast && this.#host.time > this.#toast.until) this.#toast = undefined;
-    const pop = this.#host.time - this.#starPop < 700;
+    const pop = this.#host.time - this.#starPop < 520 || this.#holdAt !== undefined || (!!this.#burst && this.#host.time < this.#burst.until + 50);
     const loading = !player && !this.#fileError;
     return {
-      top: (playing && !this.#info) || loading,
+      top: playing || loading,
       bottom: playing || toast || pop || loading,
     };
   }
@@ -353,7 +412,6 @@ export class FlipnotePage implements Page {
 
   drawTop(c: C) {
     const player = this.#player;
-    if (this.#info) return this.#drawInfo(c);
     if (player) {
       player.draw(c);
       return;
@@ -374,52 +432,87 @@ export class FlipnotePage implements Page {
     riffle(c, 128, 162, this.#host.time);
   }
 
-  #drawInfo(c: C) {
-    const item = this.#item;
-    paper(c, true);
-    header(c, "Details", this.#host.source.name);
-    let y = drawLines(c, wrapLines(item.title || "Untitled", 220), 28, 22, color.ink, 2);
-    drawText(c, "by", 28, y, color.muted);
-    drawBold(c, fitLabel(item.creator.name, 180), 28 + measure("by "), y, color.accentDark);
-    y += 16;
-    const detail = this.#detail;
-    if (detail?.description) y = drawLines(c, wrapLines(detail.description, 220), 28, y, color.ink, 5) + 4;
-    const facts = [
-      item.stars !== undefined ? `★ ${item.stars}` : "",
-      item.views !== undefined ? `${item.views} views` : "",
-      detail?.downloads !== undefined ? `${detail.downloads} downloads` : "",
-    ].filter(Boolean).join("   ");
-    if (facts) {
-      drawText(c, facts, 28, y, color.ink);
-      y += 14;
-    }
-    const when = shortDate(item.createdAt);
-    if (when) {
-      drawText(c, `Posted ${when}`, 28, y, color.muted);
-      y += 14;
-    }
-    if (detail?.channel) drawText(c, fitLabel(`Channel: ${detail.channel.title}`, 220), 28, y, color.muted);
-    if (detail && !detail.commentsEnabled) drawText(c, "Comments are off.", 28, Math.min(y + 14, 160), color.muted);
-    if (this.#detailError && !detail) drawText(c, "More details couldn't load.", 28, 160, color.muted);
-    // Attribution and the way back to the original.
-    c.fillStyle = color.rule;
-    c.fillRect(0, 174, SCREEN_W, 1);
-    const url = (detail?.webUrl ?? this.#host.source.flipnoteUrl(item.id)).replace(/^https:\/\//, "");
-    drawText(c, fitLabel(url, SCREEN_W - 16), 8, 177, color.muted);
-  }
-
   drawBottom(c: C) {
     paper(c);
-    drawBold(c, fitLabel(this.#item.title || "Untitled", 240), 8, 3, color.ink);
+    const player = this.#player;
+    const item = this.#item;
+    // Title, then its facts in grey; the frame count and the way out at the right.
+    const count = player ? `${player.frame + 1}/${player.frameCount}` : "";
+    const right = OPEN.x - 6 - measure(count);
+    const title = fitLabel(item.title || "Untitled", Math.min(110, right - 12));
+    drawBold(c, title, 8, 2, color.ink);
+    const facts = [item.views !== undefined ? `${compactNumber(item.views)} views` : "", shortDate(item.createdAt)].filter(Boolean).join(" · ");
+    const fx = 8 + measure(title) + 8;
+    if (facts && fx < right - 20) drawText(c, fitLabel(facts, right - fx - 4), fx, 2, color.muted);
+    if (count) drawText(c, count, right, 2, color.muted);
+    const detail = this.#detail;
+    const more = this.#moreLine();
+    if (more) drawText(c, fitLabel(more, 240), 8, 148, color.muted);
+    else if (this.#detailError && !detail) drawText(c, "More details couldn't load.", 8, 148, color.muted);
+    if (detail && !detail.commentsEnabled) drawText(c, "Comments are off.", 8, 116, color.muted);
     if (this.#toast) {
-      panel(c, 8, 140, 240, 16, 2, color.ink);
-      drawText(c, fitLabel(this.#toast.text, 230), 12, 142, "#ffffff");
+      panel(c, 8, 148, 240, 16, 2, color.ink);
+      drawText(c, fitLabel(this.#toast.text, 230), 12, 150, "#ffffff");
     }
-    const pop = (this.#host.time - this.#starPop) / 700;
-    if (pop >= 0 && pop < 1) {
-      // The star floats up from the button.
-      const y = Math.round(106 - pop * 22);
-      drawText(c, "★", 40, y, color.star);
+  }
+
+  /** The newest comment, cut to a line: tap for all of them. */
+  /** The line under the controls: the channel, or the description. */
+  #moreLine() {
+    const detail = this.#detail;
+    return detail?.channel ? `Channel: ${detail.channel.title}` : detail?.description ?? "";
+  }
+
+  #drawTalk(c: C, r: Rect, pressed: boolean, focused: boolean) {
+    const y = r.y + (pressed ? 1 : 0);
+    panel(c, r.x, y, r.w, r.h, 3, focused ? color.accentSoft : color.card, focused ? color.accentDark : color.edge);
+    const latest = this.#latest;
+    const n = this.#item.comments;
+    const tail = `Talk${n !== undefined ? ` ${n}` : ""} ►`;
+    drawText(c, tail, r.x + r.w - 6 - measure(tail), y + 6, color.accentDark);
+    if (!latest) {
+      drawText(c, n === 0 ? "No comments yet. Say something nice." : "Comments", r.x + 8, y + 6, color.muted);
+      return;
+    }
+    panel(c, r.x + 4, y + 4, 16, 16, 1, color.paper, color.edge);
+    const avatar = this.#host.images.get(`avatar:${latest.author.id}`, (signal) => this.#host.source.avatar(latest.author.id, signal), performance.now());
+    if (avatar.state === "ready" && avatar.bitmap) drawFit(c, avatar.bitmap, r.x + 5, y + 5, 14, 14);
+    else drawText(c, (latest.author.name[0] ?? "?").toUpperCase(), r.x + 9, y + 6, color.muted);
+    const text = latest.memo ? "✿ drew a comment" : latest.text.replace(/\s+/g, " ");
+    drawText(c, fitLabel(`${latest.author.name}: ${text}`, r.w - 40 - measure(tail)), r.x + 26, y + 6, color.ink);
+  }
+
+  #drawCreator(c: C, pressed: boolean, focused: boolean) {
+    const r = CREATOR, y = r.y + (pressed ? 1 : 0);
+    const creator = this.#item.creator;
+    panel(c, r.x, y, r.w, r.h, 3, focused ? color.accentSoft : color.card, focused ? color.accentDark : color.edge);
+    const avatar = this.#host.images.get(`avatar:${creator.id}`, (signal) => this.#host.source.avatar(creator.id, signal), performance.now());
+    panel(c, r.x + 2, y + 2, 16, 16, 1, color.paper, color.edge);
+    if (avatar.state === "ready" && avatar.bitmap) drawFit(c, avatar.bitmap, r.x + 3, y + 3, 14, 14);
+    else drawText(c, (creator.name[0] ?? "?").toUpperCase(), r.x + 7, y + 4, color.muted);
+    drawBold(c, fitLabel(creator.name, r.w - 40), r.x + 24, y + 4, color.accentDark);
+    drawText(c, "►", r.x + r.w - 12, y + 4, color.muted);
+  }
+
+  /** The star: the page's main action, big, with the running count. */
+  #drawStar(c: C, pressed: boolean) {
+    const r = STAR, down = pressed ? 3 : 0;
+    const edge = mix(color.star, "#000000", 0.35);
+    if (!pressed) rrectFill(c, r.x, r.y + 3, r.w, r.h, 5, edge);
+    panel(c, r.x, r.y + down, r.w, r.h, 5, color.star, edge);
+    drawTextScaled(c, "★", r.x + 8, r.y + down + 9, "#ffffff", 2);
+    const stars = this.#item.stars;
+    const label = stars !== undefined ? compactNumber(stars) : "Star";
+    drawTextScaled(c, label, r.x + 36, r.y + down + 9, "#ffffff", 2);
+    const pop = (this.#host.time - this.#starPop) / 500;
+    // Inside the star tile: each +1 rises from its foot, and a held run ends with a +n tag.
+    const sink = this.#holdAt !== undefined ? 3 : 0;
+    if (pop >= 0 && pop < 1) drawBold(c, "+1", STAR.x + STAR.w - 20, Math.round(STAR.y + sink + 30 - pop * 26), "#ffffff");
+    if (this.#burst && this.#host.time < this.#burst.until) {
+      const label = `+${this.#burst.n}`;
+      const w = measure(label) + 8;
+      panel(c, STAR.x + STAR.w - w - 3, STAR.y + 3, w, 13, 3, color.ink);
+      drawBold(c, label, STAR.x + STAR.w - w + 1, STAR.y + 3, "#ffffff");
     }
   }
 
@@ -428,7 +521,7 @@ export class FlipnotePage implements Page {
     const player = this.#player;
     panel(c, r.x, r.y + 2, r.w, r.h, 2, color.shade);
     panel(c, r.x, r.y, r.w, r.h, 2, color.card, focused ? color.accentDark : color.edge);
-    const inner = { x: r.x + 4, y: r.y + 4, w: r.w - 8, h: r.h - 8 };
+    const inner = { x: r.x + 3, y: r.y + 3, w: r.w - 6, h: r.h - 6 };
     c.fillStyle = color.paper;
     c.fillRect(inner.x, inner.y, inner.w, inner.h);
     if (!player) return;
@@ -442,10 +535,5 @@ export class FlipnotePage implements Page {
     c.fillRect(inner.x, inner.y, x - inner.x, inner.h);
     c.fillStyle = color.accentDark;
     c.fillRect(x - 1, r.y + 1, 3, r.h - 2);
-    const label = `${player.frame + 1}/${frames}`;
-    const lx = x + 6 + measure(label) < r.x + r.w - 4 ? x + 6 : x - 6 - measure(label);
-    c.fillStyle = color.card;
-    c.fillRect(lx - 1, inner.y, measure(label) + 2, inner.h);
-    drawText(c, label, lx, r.y + 5, color.ink);
   }
 }

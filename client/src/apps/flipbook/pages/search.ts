@@ -8,7 +8,7 @@ import type { Control, Host, Page } from "../host";
 import { color, header, noteCard, paper } from "../theme";
 import { AccountPage } from "./account";
 import { ChannelPage } from "./channel";
-import { barControls, drawCollectionState, drawFlipnotePreview, hint, recoveryControls, tabControls } from "./common";
+import { backItem, barControls, drawCollectionState, drawFlipnotePreview, hint, recoveryControls, tabControls } from "./common";
 import { CreatorPage } from "./creator";
 import { FlipnotePage } from "./flipnote";
 import { TextEntryPage } from "./textEntry";
@@ -16,11 +16,12 @@ import { TextEntryPage } from "./textEntry";
 type Tab = "flipnotes" | "creators" | "channels";
 
 export const SEARCH_MAX = 60;
+const SEARCH_ROWS = { count: 4, x: 17, y: 36, w: 222, h: 26, gap: 4 };
 
 /** Search results in three shelves. The provider searches all three at once. */
 export class SearchPage implements Page {
   lastFocus?: string;
-  readonly defaultFocus = "tab-flipnotes";
+  readonly defaultFocus = "flipnote-0";
   #host!: Host;
   #query: string;
   #tab: Tab = "flipnotes";
@@ -45,7 +46,7 @@ export class SearchPage implements Page {
       return { items, page: 1, hasMore: false };
     };
     this.#flipnotes = new Collection<FlipnoteSummary>({
-      id: "flipnote", layout: "grid", noun: "flipbooks",
+      id: "flipnote", layout: "grid", noun: "flipbooks", gridY: [34, 96],
       load: once((results) => results.flipnotes),
       key: (item) => item.id,
       label: (item) => `${item.title || "Untitled"} by ${item.creator.name}`,
@@ -54,7 +55,7 @@ export class SearchPage implements Page {
       empty: { title: "No flipbooks found", body: `Nothing matched "${query}". Try other words.` },
     });
     this.#creators = new Collection<CreatorRef>({
-      id: "creator", layout: "rows", noun: "creators",
+      id: "creator", layout: "rows", noun: "creators", rows: SEARCH_ROWS,
       load: once((results) => results.creators),
       key: (creator) => creator.id,
       label: (creator) => creator.name,
@@ -62,7 +63,7 @@ export class SearchPage implements Page {
       empty: { title: "No creators found", body: `No creator names matched "${query}".` },
     });
     this.#channels = new Collection<ChannelRef>({
-      id: "channel", layout: "rows", noun: "channels",
+      id: "channel", layout: "rows", noun: "channels", rows: SEARCH_ROWS,
       load: once((results) => results.channels),
       key: (channel) => channel.id,
       label: (channel) => channel.title,
@@ -116,16 +117,24 @@ export class SearchPage implements Page {
     const host = this.#host;
     const collection = this.#collection as Collection<unknown>;
     const tabs = tabControls([
-      { id: "tab-flipnotes", label: `Flipbooks${this.#count(this.#flipnotes as Collection<unknown>)}`, run: () => this.#setTab("flipnotes") },
-      { id: "tab-creators", label: `Creators${this.#count(this.#creators as Collection<unknown>)}`, run: () => this.#setTab("creators") },
-      { id: "tab-channels", label: `Channels${this.#count(this.#channels as Collection<unknown>)}`, run: () => this.#setTab("channels") },
-    ], `tab-${this.#tab}`);
+      { id: "tab-flipnotes", label: `Flipbooks${this.#count(this.#flipnotes as Collection<unknown>)}`, disabled: this.#none(this.#flipnotes as Collection<unknown>), run: () => this.#setTab("flipnotes") },
+      { id: "tab-creators", label: `Creators${this.#count(this.#creators as Collection<unknown>)}`, disabled: this.#none(this.#creators as Collection<unknown>), run: () => this.#setTab("creators") },
+      { id: "tab-channels", label: `Channels${this.#count(this.#channels as Collection<unknown>)}`, disabled: this.#none(this.#channels as Collection<unknown>), run: () => this.#setTab("channels") },
+    ], `tab-${this.#tab}`, 16);
+    const focused = this.#tab === "flipnotes" ? this.#flipnotes.focused : undefined;
     return [
       ...tabs,
       ...collection.controls(),
       ...recoveryControls(host, collection.error, () => this.#retry(), () => host.push(new AccountPage())),
       ...collection.pagers(),
-      ...barControls([{ id: "again", label: "New search", run: () => host.replace(searchPage(this.#query)) }]),
+      ...barControls([
+        backItem(host),
+        this.#tab === "flipnotes" ? {
+          id: "details", label: focused ? `Details: ${focused.title || "Untitled"}` : "Details", short: "Details", disabled: !focused,
+          run: () => focused && host.push(new FlipnotePage(focused, { details: true })),
+        } : null,
+        { id: "again", label: "New search", run: () => host.replace(searchPage(this.#query)) },
+      ]),
     ];
   }
 
@@ -133,6 +142,12 @@ export class SearchPage implements Page {
     if (tab === this.#tab) return;
     this.#tab = tab;
     this.#host.sound("cursor");
+    this.#host.focus(this.#collection.cellId(0));
+  }
+
+  /** A shelf that came back empty: its tab greys out and focus passes over it. */
+  #none(collection: Collection<unknown>) {
+    return !collection.loading && !collection.error && collection.items.length === 0;
   }
 
   focusChanged(id: string) {
@@ -177,12 +192,16 @@ export class SearchPage implements Page {
     }
     drawText(c, this.#tab === "creators" ? "Creator" : "Channel", 28, 30, color.muted);
     drawBold(c, fitLabel(focused, SCREEN_W - 44), 28, 46, color.ink);
-    hint(c, `A Open ${this.#tab === "creators" ? "profile" : "channel"}   B Back`);
+    hint(c, "A Open · B Back");
   }
 
   drawBottom(c: CanvasRenderingContext2D) {
     paper(c);
-    drawCollectionState(c, this.#host, this.#collection as Collection<unknown>, this.#noun());
+    const shelf = this.#collection as Collection<unknown>;
+    const total = this.#flipnotes.items.length + this.#creators.items.length + this.#channels.items.length;
+    const head = `"${fitLabel(this.#query, 110)}"${shelf.loading ? "" : ` · ${total} result${total === 1 ? "" : "s"}`}`;
+    drawBold(c, head, 6, 1, color.ink);
+    drawCollectionState(c, this.#host, shelf, this.#noun());
   }
 }
 
@@ -195,6 +214,8 @@ export function searchPage(initial = ""): TextEntryPage {
     initial,
     maxLength: SEARCH_MAX,
     confirm: "Search",
+    examples: ["bounce", "rain", "stick figure", "walk cycle"],
+    finds: ["Flipbooks", "Creators", "Channels"],
     submit: (value, _signal, host) => {
       host.sound("select");
       host.replace(new SearchPage(value));

@@ -6,11 +6,13 @@ DualScreen Space is an **unofficial client**, not affiliated with RexiMemo. The 
 
 ## What ships
 
+- **A title page.** Flipbook opens on its own title page, which asks RexiMemo for nothing: the wordmark on the top screen; on the touch screen a strip with Close, today's date and time, Help and an account badge, two big doors, **Watch** and **Studio**, a link to RexiMemo's own site, and a line saying Flipbook is unofficial. Every screen below it keeps a three-slot bar along the bottom: **Back** on the left, the screen's main action in the middle and its next step on the right. Paged screens have tabs at their left and right edges.
 - **Browse** New, Popular and Hot, and Channels, with a preview of the focused flipbook on the top screen.
 - **Play** with flipnote.js: frame timing from the audio clock, background music and sound effects, loop, scrub, frame stepping while paused.
 - **Creators** (profile, their flipbooks, their favourites, follow), **comments** (text and drawn memos), and **search** across flipbooks, creators and channels.
 - **Attribution.** Every flipbook shows its creator, and **Open on RexiMemo** opens its original page (`/watch/{id}`); creators link to `/user/@{username}`. Publishing, account settings and anything Flipbook doesn't do link out to RexiMemo.
 - **Sign in** with a one-time RexiMemo login code to star, favourite, comment and follow.
+- **Help.** Five short topics, each a couple of pages turned with **L/R** or the bar, with a small two-screen diagram that picks out the part the topic is about.
 - **Studio**, a real count of people who'd like to draw flipbooks in the console, with withdrawal.
 
 **Controls:** the d-pad moves focus, **A** selects, **B** goes back. **L/R** turn pages (or step frames while paused), **START** plays and pauses, **X** shows details, and **Y** erases while typing. The **Flipbook controls** disclosure mirrors every screen as named browser controls, with a status line and, when a screen takes text, a text field.
@@ -82,6 +84,8 @@ client/src/apps/flipbook/
   collection.ts      paged grids and lists, failure copy
   player.ts          flipnote.js decoder + Web Audio playback (lazy)
   images.ts          bounded in-memory thumbnail cache
+  pages/title.ts     the title page (front page)
+  pages/help.ts      Help topics
   pages/*.ts         home, flipnote, creator, channel, comments, search, text entry, account, Studio
   studioInterest.ts  client for /api/studio-interest
   devFixture.ts      development-only test provider hook
@@ -148,7 +152,7 @@ It also carries a `Capabilities` record so screens hide actions a provider doesn
   - the sign-in exchange, actions with the person's own credential, and sign-out and expiry;
   - the `429` pause for queued requests, an abandoned sign-in, and login-code formats.
 - `tests/unit/apps/flipbook.test.ts` covers:
-  - the app on RexiMemo: browsing through the relay, the unofficial notice, and the link-out allow-list;
+  - the app on RexiMemo: the title page asking for nothing, browsing through the relay, the unofficial notice, and the link-out allow-list;
   - the full flow through the real screens with the in-memory provider: browse, tabs, play, the sign-in wall and login code, star, favourite, comment, follow, search, and rate-limit and sign-in copy;
   - Studio, and generated animations decoding in flipnote.js.
 - `tests/worker/studio-interest.test.ts` covers the Studio count.

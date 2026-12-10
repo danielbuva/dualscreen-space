@@ -13,7 +13,8 @@ export interface Control {
   rect: Rect;
   run(): void;
   short?: string;
-  kind?: "button" | "primary" | "tab" | "cell" | "row" | "link";
+  /** `bar`: a tab of the bottom strip. `edge`: a page tab on a screen edge. Both, and cells, show focus themselves. */
+  kind?: "button" | "primary" | "tab" | "cell" | "row" | "link" | "bar" | "edge";
   current?: boolean;
   disabled?: boolean;
   group?: string;
@@ -44,6 +45,8 @@ export interface Host {
   openExternal(url: string): void;
   /** Announce a short status to assistive technology. */
   announce(message: string): void;
+  /** A short pinned notice over the top screen, for about 1.5 s; it is also announced. */
+  notice(message: string): void;
   readonly signal: AbortSignal;
 }
 

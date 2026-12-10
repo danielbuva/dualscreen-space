@@ -4,7 +4,7 @@ import { Collection, failureSentence, needsSignIn } from "../collection";
 import type { Control, Host, Page } from "../host";
 import { iconLink, paper } from "../theme";
 import { AccountPage } from "./account";
-import { barControls, drawCollectionState, drawFlipnotePreview, recoveryControls } from "./common";
+import { backItem, barControls, drawCollectionState, drawFlipnotePreview, recoveryControls } from "./common";
 import { FlipnotePage } from "./flipnote";
 
 /** One channel's flipnotes, newest first. */
@@ -72,7 +72,8 @@ export class ChannelPage implements Page {
       ...recoveryControls(host, collection.error, () => collection.retry(), () => host.push(new AccountPage())),
       ...collection.pagers(),
       ...barControls([
-        { id: "back", label: "Back", run: () => { host.sound("back"); host.pop(); } },
+        backItem(host),
+        null,
         { id: "open", label: `Open ${host.source.name}`, short: host.source.name, icon: iconLink, run: () => host.openExternal(host.source.home) },
       ]),
     ];

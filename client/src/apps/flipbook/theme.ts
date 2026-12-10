@@ -89,6 +89,90 @@ export function button(c: C, r: Rect, label: string, look: ButtonLook = {}, icon
   drawText(c, text, x, y, ink);
 }
 
+/** The tab strip along the touch screen's bottom edge: Back and the page's actions. */
+export const BAR: Rect = { x: 0, y: 166, w: SCREEN_W, h: SCREEN_H - 166 };
+
+/** The empty strip behind the bar's tabs, so a short bar still reads as one strip. */
+export function barStrip(c: C) {
+  c.fillStyle = color.accent;
+  c.fillRect(BAR.x, BAR.y, BAR.w, BAR.h);
+  c.fillStyle = color.accentDark;
+  c.fillRect(BAR.x, BAR.y, BAR.w, 1);
+  // The three slots' dividers, drawn even beside a blank slot.
+  c.fillStyle = mix(color.accent, "#ffffff", 0.45);
+  for (const x of [85, 171]) c.fillRect(x, BAR.y + 4, 1, BAR.h - 8);
+}
+
+/** One tab of the bottom strip. Focus shows as a lifted paper tab instead of a bracket. */
+export function barTab(c: C, r: Rect, label: string, look: ButtonLook = {}, icon?: (c: C, x: number, y: number, ink: string) => number) {
+  const lifted = look.focused && !look.disabled;
+  c.fillStyle = look.pressed ? color.accentDark : color.accent;
+  c.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 1);
+  if (lifted) {
+    // The shared corner brackets, drawn inside the tab in white.
+    c.fillStyle = "#ffffff";
+    const x0 = r.x + 3, y0 = r.y + 3, x1 = r.x + r.w - 4, y1 = r.y + r.h - 3, arm = 5;
+    for (const [cx, cy, dx, dy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]] as const) {
+      c.fillRect(dx > 0 ? cx : cx - arm + 1, cy, arm, 1);
+      c.fillRect(cx, dy > 0 ? cy : cy - arm + 1, 1, arm);
+    }
+  }
+  const ink = look.disabled ? mix(color.accent, "#ffffff", 0.45) : "#ffffff";
+  const text = fitLabel(label, r.w - 8 - (icon ? 12 : 0));
+  const width = measure(text) + 1 + (icon ? 11 : 0);
+  let x = Math.round(r.x + (r.w - width) / 2);
+  const y = Math.round(r.y + (r.h - 12) / 2) + 1;
+  if (icon) x = icon(c, x, y + 2, ink);
+  drawBold(c, text, x, y, ink);
+}
+
+/** A page tab sticking out of the left or right edge, with an arrow: turns the shelf a page. */
+export function edgeTab(c: C, at: Rect, dir: -1 | 1, look: ButtonLook = {}) {
+  if (look.disabled) return;
+  // Pressed, the tab is pulled a little further out, like a page being turned.
+  const r = look.pressed ? { ...at, x: at.x + dir * 2 } : at;
+  const fill = look.pressed ? color.accentDark : look.focused ? color.card : color.accent;
+  const radius = 3;
+  // Square on the screen edge, rounded on the inner side.
+  rrectFill(c, r.x, r.y, r.w, r.h, radius, color.accentDark);
+  rrectFill(c, r.x + (dir > 0 ? 1 : 0), r.y + 1, r.w - 1, r.h - 2, radius, fill);
+  c.fillStyle = color.accentDark;
+  c.fillRect(dir > 0 ? r.x + r.w - radius : r.x, r.y, radius, r.h);
+  c.fillStyle = fill;
+  c.fillRect(dir > 0 ? r.x + r.w - radius : r.x, r.y + 1, radius, r.h - 2);
+  const ink = look.focused && !look.pressed ? color.accentDark : "#ffffff";
+  const cx = r.x + Math.floor(r.w / 2), cy = r.y + Math.floor(r.h / 2);
+  c.fillStyle = ink;
+  for (let i = 0; i < 4; i++) {
+    const x = dir > 0 ? cx - 2 + i : cx + 1 - i;
+    c.fillRect(x, cy - 3 + i, 1, 7 - i * 2);
+  }
+}
+
+/**
+ * A big door: a raised accent tile with an optional glyph and a bold label,
+ * for a page's main choice. Focus shows as a white inner outline.
+ */
+export function bigTile(c: C, r: Rect, label: string, look: ButtonLook = {}, icon?: (c: C, x: number, y: number, ink: string) => number, sub?: string) {
+  // Pressed: the tile sinks onto its shadow. Focus is the shared corner brackets.
+  const down = look.pressed ? 3 : 0;
+  const fill = look.disabled ? mix(color.accent, "#ffffff", 0.5) : look.pressed ? color.accentDark : color.accent;
+  if (!look.pressed) rrectFill(c, r.x, r.y + 3, r.w, r.h, 5, color.accentDark);
+  panel(c, r.x, r.y + down, r.w, r.h, 5, fill, color.accentDark);
+  c.fillStyle = mix(fill, "#ffffff", 0.18);
+  c.fillRect(r.x + 4, r.y + down + 2, r.w - 8, 2);
+  const text = fitLabel(label, r.w - 10 - (icon ? 12 : 0));
+  const width = measure(text) + 1 + (icon ? 12 : 0);
+  let x = Math.round(r.x + (r.w - width) / 2);
+  const y = Math.round(r.y + (r.h - (sub ? 24 : 12)) / 2) + down;
+  if (icon) x = icon(c, x, y + 2, "#ffffff") + 1;
+  drawBold(c, text, x, y, "#ffffff");
+  if (sub) {
+    const s = fitLabel(sub, r.w - 10);
+    drawText(c, s, Math.round(r.x + (r.w - measure(s)) / 2), y + 13, "#ffe8d8");
+  }
+}
+
 /** Focus: a 2px accent bracket outside the control, like a cursor on paper. */
 export function focus(c: C, r: Rect) {
   const x = r.x - 3, y = r.y - 3, w = r.w + 6, h = r.h + 7;

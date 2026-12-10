@@ -2,7 +2,9 @@ import { SCREEN_H, SCREEN_W } from "@dualscreen/shared";
 import { duration, ease, prefersReducedMotion, Tween } from "../../motion/tokens";
 import { screenBuffer } from "../../screens/Screen";
 import { ScreenChange, type App, type AppContext, type Button, type SoundName, type TextModifiers, type TouchEvent } from "../../os/types";
+import { drawBold, panel } from "../../os/ui/draw";
 import { inRect, spatialNext, type Dir } from "../../os/ui/nav";
+import { measure } from "../../screens/font";
 import type { ConsoleModel } from "../../store/profile";
 import { COMMUNITY } from "./api/community";
 import type { FlipbookSource } from "./api/types";
@@ -10,8 +12,8 @@ import { RexiMemoSource } from "./api/reximemo";
 import { flipbookControls } from "./controls";
 import type { Control, Host, Page } from "./host";
 import { ImageShelf } from "./images";
-import { HomePage } from "./pages/home";
-import { button as drawButton, color, focus as drawFocus } from "./theme";
+import { TitlePage } from "./pages/title";
+import { barStrip, barTab, button as drawButton, color, focus as drawFocus } from "./theme";
 
 const TRANSITION_MS = duration.medium;
 
@@ -74,7 +76,7 @@ export class FlipbookApp implements App, Host {
     this.#ctx = ctx;
     this.#active = true;
     this.#mirror = flipbookControls(() => this.#syncMirror(), (value) => this.#mirrorText(value));
-    this.#open(new HomePage());
+    this.#open(new TitlePage());
   }
 
   stop() {
@@ -174,6 +176,26 @@ export class FlipbookApp implements App, Host {
     this.#mirror?.announce(message);
   }
 
+  #notice?: { text: string; until: number };
+
+  notice(message: string) {
+    this.#notice = { text: message, until: this.#time + NOTICE_MS };
+    this.announce(message);
+    this.invalidate(true, false);
+  }
+
+  /** The pinned notice card, drawn over whatever the top screen shows. */
+  #drawNotice(c: CanvasRenderingContext2D) {
+    const notice = this.#notice;
+    if (!notice) return;
+    const w = Math.min(232, Math.max(176, measure(notice.text) + 28)), x = Math.round(128 - w / 2), y = 154;
+    panel(c, x + 2, y + 3, w, 30, 2, color.shade);
+    panel(c, x, y, w, 30, 2, color.card, color.edge);
+    c.fillStyle = color.heart;
+    c.fillRect(126, y - 4, 6, 6);
+    drawBold(c, notice.text, x + 14, y + 9, color.ink);
+  }
+
   // ---- accessible mirror --------------------------------------------------------
 
   #syncMirror() {
@@ -205,6 +227,10 @@ export class FlipbookApp implements App, Host {
     const animating = page.tick?.(dt);
     if (animating?.top) this.#dirtyTop = true;
     if (animating?.bottom) this.#dirtyBottom = true;
+    if (this.#notice) {
+      this.#dirtyTop = true;
+      if (this.#time > this.#notice.until) this.#notice = undefined;
+    }
     const transition = this.#transition;
     if (transition) {
       this.#dirtyTop = this.#dirtyBottom = true;
@@ -214,6 +240,7 @@ export class FlipbookApp implements App, Host {
     if (this.#dirtyTop) {
       const c = this.#ctx.screens.top.ctx;
       page.drawTop(c);
+      this.#drawNotice(c);
       if (transition) this.#composeTop(c, transition);
       changed |= ScreenChange.Top;
     }
@@ -222,9 +249,10 @@ export class FlipbookApp implements App, Host {
       const controls = page.controls();
       this.#settleFocus(controls);
       page.drawBottom(c);
+      if (controls.some(({ kind }) => kind === "bar")) barStrip(c);
       for (const control of controls) this.#drawControl(c, control);
       const focused = controls.find(({ id }) => id === this.#focus);
-      if (focused && !focused.disabled) drawFocus(c, focused.rect);
+      if (focused && !focused.disabled && !SELF_FOCUSED.has(focused.kind ?? "button")) drawFocus(c, focused.rect);
       if (transition) this.#composeBottom(c, transition);
       changed |= ScreenChange.Bottom;
       this.#syncMirror();
@@ -237,6 +265,8 @@ export class FlipbookApp implements App, Host {
     const pressed = this.#pressed?.id === control.id;
     const focused = this.#focus === control.id;
     if (control.draw) return control.draw(c, { pressed, focused });
+    const look = { pressed, focused, disabled: control.disabled };
+    if (control.kind === "bar") return barTab(c, control.rect, control.short ?? control.label, look, control.icon);
     drawButton(c, control.rect, control.short ?? control.label, {
       pressed, focused, primary: control.kind === "primary", current: control.current, disabled: control.disabled,
     }, control.icon);
@@ -245,7 +275,8 @@ export class FlipbookApp implements App, Host {
   #settleFocus(controls: readonly Control[]) {
     const wanted = this.#pendingFocus;
     let next = this.#focus;
-    if (wanted && controls.some(({ id }) => id === wanted)) {
+    // A wanted control that is still disabled (Play while the file loads) stays wanted.
+    if (wanted && controls.some(({ id, disabled }) => id === wanted && !disabled)) {
       next = wanted;
       this.#pendingFocus = undefined;
     } else if (!controls.some(({ id, disabled }) => id === this.#focus && !disabled)) {
@@ -410,6 +441,10 @@ export class FlipbookApp implements App, Host {
  * relay. In development only, `?flipbook=fixture` (or `fixture-auth`) plugs in
  * the in-memory test provider; production builds drop that branch entirely.
  */
+/** Control kinds that draw their own focus. */
+const NOTICE_MS = 1500;
+const SELF_FOCUSED = new Set<string>(["bar", "edge", "cell", "tab"]);
+
 export async function openFlipbook(model?: ConsoleModel) {
   if (import.meta.env.DEV) {
     const mode = new URLSearchParams(location.search).get("flipbook");
