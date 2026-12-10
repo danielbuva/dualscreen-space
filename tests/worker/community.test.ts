@@ -132,8 +132,20 @@ test("rejects bodies that aren't small JSON objects", async () => {
 test("answers 503 without the key, and never sends a malformed one", async () => {
   const seen = upstream();
   expect((await call("/flipnotes", {}, { REXIMEMO_API_KEY: undefined })).status).toBe(503);
-  expect((await call("/flipnotes", {}, { REXIMEMO_API_KEY: "not-a-key" })).status).toBe(503);
+  expect((await call("/flipnotes", {}, { REXIMEMO_API_KEY: "  \n" })).status).toBe(503);
+  expect((await call("/flipnotes", {}, { REXIMEMO_API_KEY: "rxm_has a space" })).status).toBe(503);
   expect(seen).toHaveLength(0);
+});
+
+test("accepts any key RexiMemo might issue, trimmed of stray whitespace", async () => {
+  // RexiMemo documents only the rxm_ prefix; a key may use other characters or be pasted with a line break.
+  for (const issued of ["rxm_Ab.Cd+Ef/Gh=Ij~Kl", `rxm_${"k".repeat(300)}`]) {
+    const seen = upstream();
+    const response = await call("/flipnotes", {}, { REXIMEMO_API_KEY: ` ${issued}\n` });
+    expect(response.status).toBe(200);
+    expect(seen[0].headers.get("Authorization")).toBe(`Bearer ${issued}`);
+    vi.unstubAllGlobals();
+  }
 });
 
 test("limits each visitor to about 30 requests a minute", async () => {
