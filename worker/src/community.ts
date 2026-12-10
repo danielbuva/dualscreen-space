@@ -140,9 +140,17 @@ export async function routeCommunity(
   const own = bearer(request);
   if (route.auth === "user" && !own) return reply({ error: "signin" }, 401);
   const shared = route.auth === "public" || (route.auth === "viewer" && !own);
-  const key = shared ? env.REXIMEMO_API_KEY : route.auth === "none" ? undefined : own;
-  if (shared && !(key && REXIMEMO_KEY.test(key))) return reply({ error: "unavailable" }, 503);
-  if (!env.COMMUNITY_VISITOR_LIMIT || !env.COMMUNITY_GATE) return reply({ error: "unavailable" }, 503);
+  // A secret pasted with a stray space or line break still works.
+  const key = shared ? env.REXIMEMO_API_KEY?.trim() : route.auth === "none" ? undefined : own;
+  if (shared && !(key && REXIMEMO_KEY.test(key))) {
+    // Says why in the Worker's logs, never what the key is.
+    console.warn(`community relay unavailable: REXIMEMO_API_KEY is ${key ? "not a usable credential" : "not set on this Worker"}`);
+    return reply({ error: "unavailable" }, 503);
+  }
+  if (!env.COMMUNITY_VISITOR_LIMIT || !env.COMMUNITY_GATE) {
+    console.warn("community relay unavailable: COMMUNITY_VISITOR_LIMIT or COMMUNITY_GATE binding is missing");
+    return reply({ error: "unavailable" }, 503);
+  }
 
   // The edge supplies this header. A missing local value shares one bounded bucket.
   const visitor = request.headers.get("CF-Connecting-IP") ?? "no-edge-address";
