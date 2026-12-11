@@ -66,6 +66,30 @@
       "br": 1308,
       "gzip": 1467
     },
+    "lazy/src/apps/flipbook/pages/account.ts": {
+      "br": 2211,
+      "gzip": 2471
+    },
+    "lazy/src/apps/flipbook/pages/flipnote.ts": {
+      "br": 7058,
+      "gzip": 7767
+    },
+    "lazy/src/apps/flipbook/pages/help.ts": {
+      "br": 1648,
+      "gzip": 1808
+    },
+    "lazy/src/apps/flipbook/pages/search.ts": {
+      "br": 1768,
+      "gzip": 1960
+    },
+    "lazy/src/apps/flipbook/pages/studio.ts": {
+      "br": 3698,
+      "gzip": 4097
+    },
+    "lazy/src/apps/flipbook/pages/textEntry.ts": {
+      "br": 1959,
+      "gzip": 2170
+    },
     "lazy/src/apps/picturechat/keyboard.ts": {
       "br": 2712,
       "gzip": 3220
@@ -509,9 +533,9 @@
   },
   "exceptions": {
     "lazy/src/apps/flipbook/FlipbookApp.ts": {
-      "br": 21500,
-      "gzip": 24250,
-      "reason": "Flipbook loads only when its menu icon is opened. It holds the browsing, creator, comment, search, sign-in, player and Studio screens and the RexiMemo adapter that reaches RexiMemo through the site's relay. Measured 20,894 B Brotli and 23,541 B gzip, with 3% headroom."
+      "br": 17524,
+      "gzip": 19415,
+      "reason": "The Flipbook entry loads from the menu and includes Title, Watch, Channel, shared page code and the RexiMemo adapter. The other pages load separately. Measured 17,014 B Brotli and 18,850 B gzip, with 3% headroom."
     },
     "lazy/../node_modules/flipnote.js/dist/cjs/PpmParser.cjs": {
       "br": 5900,

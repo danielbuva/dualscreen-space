@@ -103,7 +103,11 @@ test("Flipbook browses RexiMemo through the relay, plays, links to the original 
   await tap(page, 73, 178);
   await settled(page, "flipbook");
   const panel = await controls(page);
+  // The title page first: it asks the relay for nothing.
   await expect(panel.getByRole("heading")).toHaveText("Flipbook");
+  await expect(panel.getByRole("status")).toHaveText(/^Flipbook\. Watch flipbooks, or open Studio\./);
+  expect(relay.seen).toEqual([]);
+  await button(panel, "Watch flipbooks").click();
   await expect(button(panel, "Run by Fig & Ink")).toBeVisible();
   expect(relay.seen[0]).toEqual({ path: "/flipnotes?page=1&per_page=24&sort=new", method: "GET", authorization: undefined });
   await expect(panel.getByRole("status")).toHaveText(/^Page 1/);
@@ -136,9 +140,11 @@ test("Flipbook browses RexiMemo through the relay, plays, links to the original 
   await button(panel, "Add to favourites").click();
   await expect.poll(() => relay.fixture.state.favorites.has("f_fixture029")).toBe(true);
 
-  // B steps back to browsing, then to the menu, and the controls go with the app.
+  // B steps back to browsing, then the title page, then the menu, and the controls go with the app.
   await press(page, "B");
-  await expect(panel.getByRole("heading")).toHaveText("Flipbook");
+  await expect(button(panel, "Run by Fig & Ink")).toBeVisible();
+  await press(page, "B");
+  await expect(panel.getByRole("status")).toHaveText(/^Flipbook\./);
   await press(page, "B");
   await settled(page, "menu");
   await expect(page.locator(".flipbook-controls")).toHaveCount(0);
@@ -155,16 +161,17 @@ test("Flipbook opens from the Camera carousel and keeps a sign-in and a Studio v
   await press(page, "A");
   await settled(page, "flipbook");
   const panel = await controls(page);
-  await expect(button(panel, "Run by Fig & Ink")).toBeVisible();
+  await expect(panel.getByRole("status")).toHaveText(/^Flipbook\./);
 
+  // Sign in from the title page's account badge.
   await button(panel, "Sign in").click();
   await button(panel, "Enter login code").click();
   await panel.getByRole("textbox").fill(FIXTURE_LOGIN_CODE);
   await button(panel, "OK").click();
-  // Signing in returns to browsing, now signed in.
-  await expect(button(panel, "Me")).toBeVisible();
-  await button(panel, "Studio").click();
-  await expect(panel.getByRole("status")).toHaveText(/people? want/);
+  // Signing in returns to the title page, now signed in.
+  await expect(button(panel, "Your account")).toBeVisible();
+  await button(panel, "Studio: make flipbooks").click();
+  await expect(panel.getByRole("status")).toHaveText(/(person wants|people want)/);
   // The count is shared with tests running in parallel, so the screen is checked
   // against the Worker's own reply rather than a number read earlier.
   const vote = studioReply(page, "POST");
@@ -184,8 +191,8 @@ test("Flipbook opens from the Camera carousel and keeps a sign-in and a Studio v
   await page.evaluate(() => (window as any).__dualscreen.system.launch("flipbook"));
   await settled(page, "flipbook");
   const again = await controls(page);
-  await expect(button(again, "Me")).toBeVisible();
-  await button(again, "Studio").click();
+  await expect(button(again, "Your account")).toBeVisible();
+  await button(again, "Studio: make flipbooks").click();
   await expect(again.getByRole("status")).toContainText("You're one of them.");
   const withdrawal = studioReply(page, "POST");
   await button(again, "Take back my interest").click();
