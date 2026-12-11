@@ -175,6 +175,8 @@ export interface FlipbookSource {
 
   // Account. All of these need a signed-in session.
   readonly signedIn: boolean;
+  /** Ends when the current sign-in is replaced, expires or is signed out. */
+  readonly sessionSignal: AbortSignal | undefined;
   signIn(code: string, signal: AbortSignal): Promise<Account>;
   signOut(): void;
   account(signal: AbortSignal): Promise<Account>;

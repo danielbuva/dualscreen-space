@@ -6,7 +6,8 @@ import { drawText, measure } from "../../../screens/font";
 import { failureOf, isAbort } from "../api/types";
 import { failureSentence } from "../collection";
 import type { Control, Host, Page } from "../host";
-import { color, drawLines, header, paper, riffle, wrapLines } from "../theme";
+import { barControls } from "./common";
+import { color, drawLines, header, paper, riffle, rifflePhase, wrapLines } from "../theme";
 
 export interface TextEntryOptions {
   title: string;
@@ -20,6 +21,12 @@ export interface TextEntryOptions {
   /** Uppercase as typed (login codes). */
   upper?: boolean;
   multiline?: boolean;
+  /** One-line entry: sample queries shown under the field until there is history. */
+  examples?: readonly string[];
+  /** One-line entry: what can be found, drawn as small cards under the field. */
+  finds?: readonly ("Flipbooks" | "Creators" | "Channels")[];
+  /** Whether the value is complete enough to confirm; the confirm slot greys until it is. */
+  ready?(value: string): boolean;
   /** Resolve to leave the page; reject with a message to stay and show it. */
   submit(value: string, signal: AbortSignal, host: Host): Promise<void> | void;
   /** Explain a failure in the app's voice. */
@@ -42,9 +49,12 @@ export class TextEntryPage implements Page {
   #error = "";
   #sending = false;
   #controller = new AbortController();
+  #drawnPose?: boolean | number;
 
   constructor(readonly options: TextEntryOptions) {
     this.#value = options.initial ?? "";
+    // Codes are capitals, so the keys say so.
+    if (options.upper) this.#osk.caps = true;
   }
 
   get title() {
@@ -78,8 +88,11 @@ export class TextEntryPage implements Page {
     return Array.from(text).slice(0, this.options.maxLength).join("");
   }
 
+  #typedAt = -Infinity;
+
   #type(ch: string) {
     if (this.#sending) return;
+    this.#typedAt = this.#host.time;
     this.#error = "";
     if (ch === "\b") {
       const chars = Array.from(this.#value);
@@ -135,9 +148,12 @@ export class TextEntryPage implements Page {
   controls(): Control[] {
     const host = this.#host;
     return [
-      { id: "cancel", label: "Cancel", rect: { x: 8, y: 160, w: 72, h: 26 }, disabled: this.#sending, run: () => { host.sound("back"); host.pop(); } },
-      { id: "erase", label: "Erase a character", short: "←", rect: { x: 92, y: 160, w: 40, h: 26 }, disabled: this.#sending || !this.#value, run: () => this.#type("\b") },
-      { id: "confirm", label: this.options.confirm, kind: "primary", rect: { x: 144, y: 160, w: 104, h: 26 }, disabled: this.#sending, run: () => void this.#submit() },
+      ...this.#chips(),
+      ...barControls([
+        { id: "cancel", label: "Cancel", disabled: this.#sending, run: () => { host.sound("back"); host.pop(); } },
+        { id: "erase", label: "Erase a character", short: "Erase", disabled: this.#sending || !this.#value, run: () => this.#type("\b") },
+        { id: "confirm", label: this.options.confirm, disabled: this.#sending || (this.options.ready ? !this.options.ready(this.#value) : false), run: () => void this.#submit() },
+      ]),
     ];
   }
 
@@ -155,6 +171,11 @@ export class TextEntryPage implements Page {
   }
 
   touch(e: TouchEvent) {
+    if (e.phase === "cancel") {
+      if (this.#pressedKey) this.#host.invalidate(false, true);
+      this.#pressedKey = null;
+      return;
+    }
     if (this.#sending) return;
     const key = this.#osk.hit(e.x, e.y);
     if (e.phase === "down") {
@@ -177,8 +198,15 @@ export class TextEntryPage implements Page {
     }
   }
 
+  get #topPose() {
+    const time = this.#host.time;
+    if (this.#sending) return rifflePhase(time);
+    const typing = this.options.multiline || time - this.#typedAt < 1500;
+    return !typing || Math.floor(time / 500) % 2 === 0;
+  }
+
   tick() {
-    return this.#sending ? { top: true } : { top: Math.floor(this.#host.time / 500) % 2 !== Math.floor((this.#host.time - 17) / 500) % 2 };
+    if (this.#topPose !== this.#drawnPose) return { top: true };
   }
 
   status() {
@@ -186,15 +214,17 @@ export class TextEntryPage implements Page {
   }
 
   drawTop(c: CanvasRenderingContext2D) {
+    this.#drawnPose = this.#topPose;
     paper(c, true);
     header(c, this.options.title, this.#host.source.name);
     drawLines(c, wrapLines(this.options.hint, 210), 28, 24, color.muted, 3);
+    if (!this.options.multiline) return this.#drawLine(c);
     panel(c, 26, 66, 214, 82, 2, color.shade);
     panel(c, 24, 64, 214, 82, 2, color.card, color.accentDark);
     const lines = wrapLines(this.#value, 196);
     const shown = lines.slice(-6);
     shown.forEach((line, i) => drawText(c, line, 32, 70 + i * 12, color.ink));
-    if (!this.#sending && Math.floor(this.#host.time / 500) % 2 === 0) {
+    if (this.#drawnPose === true) {
       const last = shown[shown.length - 1] ?? "";
       const caretX = 32 + measure(last) + 1;
       c.fillStyle = color.accentDark;
@@ -206,16 +236,88 @@ export class TextEntryPage implements Page {
     else if (this.#error) drawBold(c, fitLabel(this.#error, 216), 24, 166, color.heart);
   }
 
+  /** Sample queries as chips above the keyboard: a tap searches for one. */
+  #chips(): Control[] {
+    if (this.options.multiline || !this.options.examples?.length || this.#value) return [];
+    const out: Control[] = [];
+    let x = 8 + measure("Try") + 8, y = 8;
+    for (const example of this.options.examples) {
+      const w = measure(example) + 12;
+      if (x + w > 248) {
+        x = 8 + measure("Try") + 8;
+        y += 20;
+      }
+      if (y > 28) break;
+      const rect = { x, y, w, h: 15 };
+      out.push({
+        id: `try-${example}`, label: `Search for ${example}`, short: example, rect, group: "Examples",
+        disabled: this.#sending,
+        run: () => {
+          this.#value = example;
+          void this.#submit();
+        },
+      });
+      x += w + 4;
+    }
+    return out;
+  }
+
+  /** One-line entry (search): a slim field with a blinking caret. */
+  #drawLine(c: CanvasRenderingContext2D) {
+    panel(c, 26, 66, 206, 20, 2, color.shade);
+    panel(c, 24, 64, 206, 20, 2, color.card, color.accentDark);
+    let text = this.#value;
+    while (text && measure(text) > 190) text = text.slice(1);
+    drawText(c, text, 31, 68, color.ink);
+    if (this.#drawnPose === true) {
+      c.fillStyle = color.accentDark;
+      c.fillRect(31 + measure(text) + 1, 67, 2, 14);
+    }
+    if (this.#sending) riffle(c, 128, 110, this.#host.time);
+    else if (this.#error) drawBold(c, fitLabel(this.#error, 216), 24, 96, color.heart);
+    else if (this.options.finds?.length) {
+      drawText(c, "You can find", 28, 98, color.muted);
+      this.options.finds.slice(0, 3).forEach((find, i) => {
+        const x = 28 + i * 70, y = 114;
+        findGlyph(c, find, x + 22, y + 6);
+        const label = fitLabel(find, 58);
+        drawText(c, label, x + Math.round((60 - measure(label)) / 2), y + 30, color.ink);
+      });
+    }
+
+  }
+
   drawBottom(c: CanvasRenderingContext2D) {
     paper(c);
-    drawBold(c, fitLabel(this.options.label, 240), 8, 4, color.ink);
-    if (this.#error) drawText(c, fitLabel(this.#error, 240), 8, 22, color.heart);
-    else drawText(c, "Y erases.  START sends.", 8, 22, color.muted);
-    if (this.#sending) {
-      panel(c, OSK_X - 3, OSK_Y - 3, OSK_W + 6, OSK_H + 6, 3, color.paper, color.edge);
-      drawText(c, "Sending…", 104, OSK_Y + 38, color.muted);
-      return;
-    }
+    if (this.options.multiline || !this.options.examples?.length) drawBold(c, fitLabel(this.options.label, 240), 8, 4, color.ink);
+    else if (!this.#value) drawText(c, "Try", 8, 9, color.muted);
+    if (this.#error) drawText(c, fitLabel(this.#error, 240), 8, 40, color.heart);
     this.#osk.draw(c, color.accent, this.#pressedKey);
+    if (this.#sending) {
+      // The keyboard stays in view, greyed, while the words go.
+      c.fillStyle = "rgba(253, 248, 238, 0.6)";
+      c.fillRect(OSK_X - 3, OSK_Y - 3, OSK_W + 6, OSK_H + 6);
+      drawBold(c, "Sending…", 128 - measure("Sending…") / 2, 22, color.muted);
+    }
+  }
+}
+
+/** Small original pictograms for what search finds. */
+function findGlyph(c: CanvasRenderingContext2D, kind: string, x: number, y: number) {
+  if (kind === "Flipbooks") {
+    for (let i = 2; i >= 0; i--) panel(c, x + i * 3, y + 6 - i * 3, 14, 12, 1, i ? color.paper : "#ffffff", color.edge);
+    c.fillStyle = color.accent;
+    c.fillRect(x + 5, y + 12, 3, 3);
+  } else if (kind === "Creators") {
+    c.fillStyle = color.accentDark;
+    c.fillRect(x + 6, y + 2, 6, 6);
+    c.fillRect(x + 3, y + 10, 12, 8);
+  } else {
+    panel(c, x, y + 2, 18, 16, 1, "#ffffff", color.accentDark);
+    c.fillStyle = color.accent;
+    c.fillRect(x + 1, y + 3, 16, 3);
+    c.fillStyle = color.ink;
+    c.fillRect(x + 4, y + 9, 10, 1);
+    c.fillRect(x + 4, y + 12, 7, 1);
   }
 }

@@ -2,6 +2,7 @@ import type { Button, SoundName, TextModifiers, TouchEvent } from "../../os/type
 import type { Rect } from "../../os/ui/nav";
 import type { FlipbookSource } from "./api/types";
 import type { ImageShelf } from "./images";
+import type { PageLoader } from "./pageLoaders";
 
 type C = CanvasRenderingContext2D;
 
@@ -12,8 +13,10 @@ export interface Control {
   label: string;
   rect: Rect;
   run(): void;
+  warm?(): void;
   short?: string;
-  kind?: "button" | "primary" | "tab" | "cell" | "row" | "link";
+  /** `bar`: a tab of the bottom strip. `edge`: a page tab on a screen edge. Both, and cells, show focus themselves. */
+  kind?: "button" | "primary" | "tab" | "cell" | "row" | "link" | "bar" | "edge";
   current?: boolean;
   disabled?: boolean;
   group?: string;
@@ -21,7 +24,7 @@ export interface Control {
   /** Custom drawing; the host still draws focus and handles input. */
   draw?(c: C, look: { pressed: boolean; focused: boolean }): void;
   /** Continuous touch input (the scrub bar). Receives moves while held. */
-  drag?(x: number, y: number, phase: "down" | "move" | "up"): void;
+  drag?(x: number, y: number, phase: "down" | "move" | "up" | "cancel"): void;
 }
 
 /** What a page can ask of the app. */
@@ -31,6 +34,7 @@ export interface Host {
   /** Milliseconds since the app opened; drives page animations. */
   readonly time: number;
   push(page: Page): void;
+  pushLazy<T>(load: PageLoader<T>, make: (module: T) => Page, target?: string): void;
   replace(page: Page): void;
   pop(): void;
   /** Leave Flipbook for the home menu. */
@@ -44,6 +48,8 @@ export interface Host {
   openExternal(url: string): void;
   /** Announce a short status to assistive technology. */
   announce(message: string): void;
+  /** A short pinned notice over the top screen, for about 1.5 s; it is also announced. */
+  notice(message: string): void;
   readonly signal: AbortSignal;
 }
 

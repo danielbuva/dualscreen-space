@@ -89,6 +89,66 @@ export function button(c: C, r: Rect, label: string, look: ButtonLook = {}, icon
   drawText(c, text, x, y, ink);
 }
 
+/** The tab strip along the touch screen's bottom edge: Back and the page's actions. */
+export const BAR: Rect = { x: 0, y: 166, w: SCREEN_W, h: SCREEN_H - 166 };
+
+/** The empty strip behind the bar's tabs, so a short bar still reads as one strip. */
+export function barStrip(c: C) {
+  c.fillStyle = color.accent;
+  c.fillRect(BAR.x, BAR.y, BAR.w, BAR.h);
+  c.fillStyle = color.accentDark;
+  c.fillRect(BAR.x, BAR.y, BAR.w, 1);
+  // The three slots' dividers, drawn even beside a blank slot.
+  c.fillStyle = mix(color.accent, "#ffffff", 0.45);
+  for (const x of [85, 171]) c.fillRect(x, BAR.y + 4, 1, BAR.h - 8);
+}
+
+/** One tab of the bottom strip. Focus shows as a lifted paper tab instead of a bracket. */
+export function barTab(c: C, r: Rect, label: string, look: ButtonLook = {}, icon?: (c: C, x: number, y: number, ink: string) => number) {
+  const lifted = look.focused && !look.disabled;
+  c.fillStyle = look.pressed ? color.accentDark : color.accent;
+  c.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 1);
+  if (lifted) {
+    // The shared corner brackets, drawn inside the tab in white.
+    c.fillStyle = "#ffffff";
+    const x0 = r.x + 3, y0 = r.y + 3, x1 = r.x + r.w - 4, y1 = r.y + r.h - 3, arm = 5;
+    for (const [cx, cy, dx, dy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]] as const) {
+      c.fillRect(dx > 0 ? cx : cx - arm + 1, cy, arm, 1);
+      c.fillRect(cx, dy > 0 ? cy : cy - arm + 1, 1, arm);
+    }
+  }
+  const ink = look.disabled ? mix(color.accent, "#ffffff", 0.45) : "#ffffff";
+  const text = fitLabel(label, r.w - 8 - (icon ? 12 : 0));
+  const width = measure(text) + 1 + (icon ? 11 : 0);
+  let x = Math.round(r.x + (r.w - width) / 2);
+  const y = Math.round(r.y + (r.h - 12) / 2) + 1;
+  if (icon) x = icon(c, x, y + 2, ink);
+  drawBold(c, text, x, y, ink);
+}
+
+/** A page tab sticking out of the left or right edge, with an arrow: turns the shelf a page. */
+export function edgeTab(c: C, at: Rect, dir: -1 | 1, look: ButtonLook = {}) {
+  if (look.disabled) return;
+  // Pressed, the tab is pulled a little further out, like a page being turned.
+  const r = look.pressed ? { ...at, x: at.x + dir * 2 } : at;
+  const fill = look.pressed ? color.accentDark : look.focused ? color.card : color.accent;
+  const radius = 3;
+  // Square on the screen edge, rounded on the inner side.
+  rrectFill(c, r.x, r.y, r.w, r.h, radius, color.accentDark);
+  rrectFill(c, r.x + (dir > 0 ? 1 : 0), r.y + 1, r.w - 1, r.h - 2, radius, fill);
+  c.fillStyle = color.accentDark;
+  c.fillRect(dir > 0 ? r.x + r.w - radius : r.x, r.y, radius, r.h);
+  c.fillStyle = fill;
+  c.fillRect(dir > 0 ? r.x + r.w - radius : r.x, r.y + 1, radius, r.h - 2);
+  const ink = look.focused && !look.pressed ? color.accentDark : "#ffffff";
+  const cx = r.x + Math.floor(r.w / 2), cy = r.y + Math.floor(r.h / 2);
+  c.fillStyle = ink;
+  for (let i = 0; i < 4; i++) {
+    const x = dir > 0 ? cx - 2 + i : cx + 1 - i;
+    c.fillRect(x, cy - 3 + i, 1, 7 - i * 2);
+  }
+}
+
 /** Focus: a 2px accent bracket outside the control, like a cursor on paper. */
 export function focus(c: C, r: Rect) {
   const x = r.x - 3, y = r.y - 3, w = r.w + 6, h = r.h + 7;
@@ -100,44 +160,8 @@ export function focus(c: C, r: Rect) {
   }
 }
 
-export function iconPlay(c: C, x: number, y: number, ink: string) {
-  c.fillStyle = ink;
-  for (let i = 0; i < 4; i++) c.fillRect(x + i * 2, y + i, 2, 8 - i * 2);
-  return x + 11;
-}
-
-export function iconPause(c: C, x: number, y: number, ink: string) {
-  c.fillStyle = ink;
-  c.fillRect(x + 1, y, 3, 8);
-  c.fillRect(x + 6, y, 3, 8);
-  return x + 11;
-}
-
-export function iconLoop(c: C, x: number, y: number, ink: string) {
-  c.fillStyle = ink;
-  c.fillRect(x + 1, y + 1, 7, 1);
-  c.fillRect(x + 1, y + 1, 1, 4);
-  c.fillRect(x + 8, y + 3, 1, 4);
-  c.fillRect(x + 2, y + 7, 7, 1);
-  c.fillRect(x + 6, y, 1, 3);
-  c.fillRect(x + 3, y + 6, 1, 3);
-  return x + 11;
-}
-
-export function iconStart(c: C, x: number, y: number, ink: string) {
-  c.fillStyle = ink;
-  c.fillRect(x, y, 2, 8);
-  for (let i = 0; i < 4; i++) c.fillRect(x + 8 - i * 2, y + i, 2, 8 - i * 2);
-  return x + 11;
-}
-
 export function iconStar(c: C, x: number, y: number, ink: string) {
   drawText(c, "★", x - 1, y - 2, ink === "#ffffff" ? ink : color.star);
-  return x + 11;
-}
-
-export function iconHeart(c: C, x: number, y: number, ink: string, on = true) {
-  drawText(c, "♥", x - 1, y - 2, ink === "#ffffff" ? ink : on ? color.heart : color.edge);
   return x + 11;
 }
 
@@ -153,12 +177,16 @@ export function iconLink(c: C, x: number, y: number, ink: string) {
   return x + 11;
 }
 
+export function rifflePhase(t: number) {
+  return Math.floor(t / 120) % 4;
+}
+
 /**
  * The waiting mark: three pages riffling past a corner. `t` is milliseconds;
  * a full riffle takes 480 ms so the motion reads as page flips, not a spinner.
  */
 export function riffle(c: C, cx: number, cy: number, t: number) {
-  const phase = Math.floor(t / 120) % 4;
+  const phase = rifflePhase(t);
   for (let i = 0; i < 3; i++) {
     const lifted = (phase + i) % 4;
     const h = [12, 9, 5, 2][lifted];
@@ -258,12 +286,6 @@ export function compactNumber(value: number) {
   if (value < 10_000) return `${(value / 1000).toFixed(1).replace(/\.0$/, "")}k`;
   if (value < 1_000_000) return `${Math.round(value / 1000)}k`;
   return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
-}
-
-export function shortDate(ms: number | undefined) {
-  if (!ms) return "";
-  const d = new Date(ms);
-  return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}`;
 }
 
 export { textCenter };

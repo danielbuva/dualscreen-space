@@ -1,6 +1,7 @@
-import { isAbort } from "./api/types";
+import { FlipbookError, isAbort } from "./api/types";
 
 type Loader = (signal: AbortSignal) => Promise<Blob | null>;
+const PREFETCH_BUDGET = 18;
 
 interface Entry {
   state: "loading" | "ready" | "missing";
@@ -8,6 +9,7 @@ interface Entry {
   controller?: AbortController;
   /** When the image finished loading, for the reveal wipe. */
   readyAt: number;
+  retryAt?: number;
 }
 
 /**
@@ -17,22 +19,33 @@ interface Entry {
  */
 export class ImageShelf {
   #entries = new Map<string, Entry>();
+  #starts: number[] = [];
   #changed: () => void;
 
   constructor(changed: () => void, private limit = 48) {
     this.#changed = changed;
   }
 
-  /** Returns the image when ready, starting a load the first time it is asked for. */
+  peek(key: string) {
+    return this.#entries.get(key);
+  }
+
+  canPrefetch(now: number) {
+    return this.#starts.length < PREFETCH_BUDGET || now - this.#starts[0] >= 60_000;
+  }
+
+  /** Starts a load for a new image or when its retry is due. */
   get(key: string, load: Loader, now: number): Entry {
     const existing = this.#entries.get(key);
-    if (existing) {
-      this.#entries.delete(key);
+    if (existing) this.#entries.delete(key);
+    if (existing && now < (existing.retryAt ?? Infinity)) {
       this.#entries.set(key, existing);
       return existing;
     }
     const controller = new AbortController();
     const entry: Entry = { state: "loading", controller, readyAt: now };
+    this.#starts.push(now);
+    if (this.#starts.length > PREFETCH_BUDGET) this.#starts.shift();
     this.#entries.set(key, entry);
     this.#trim();
     void load(controller.signal).then(async (blob) => {
@@ -46,6 +59,7 @@ export class ImageShelf {
       entry.state = "ready";
       entry.readyAt = performance.now();
       entry.controller = undefined;
+      this.#trim();
       this.#changed();
     }).catch((error: unknown) => {
       if (this.#entries.get(key) !== entry) return;
@@ -56,19 +70,25 @@ export class ImageShelf {
       }
       entry.state = "missing";
       entry.controller = undefined;
+      if (error instanceof FlipbookError && (error.kind === "rate" || error.kind === "offline" || error.kind === "unreachable")) {
+        entry.retryAt = performance.now() + (error.retryAfter ?? 30) * 1000;
+      }
+      this.#trim();
       this.#changed();
     });
     return entry;
   }
 
   /** Stop loads nobody is looking at any more. Finished images stay for going back. */
-  cancelPending(keep: ReadonlySet<string> = new Set()) {
-    for (const [key, entry] of this.#entries) {
-      if (entry.state === "loading" && !keep.has(key)) {
-        entry.controller?.abort();
-        this.#entries.delete(key);
-      }
-    }
+  cancelPending() {
+    for (const key of this.#entries.keys()) this.cancel(key);
+  }
+
+  cancel(key: string) {
+    const entry = this.#entries.get(key);
+    if (entry?.state !== "loading") return;
+    this.#entries.delete(key);
+    entry.controller?.abort();
   }
 
   #trim() {

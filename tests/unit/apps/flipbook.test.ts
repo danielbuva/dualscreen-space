@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { PpmParser } from "flipnote.js/PpmParser";
 import { FlipbookApp } from "../../../client/src/apps/flipbook/FlipbookApp";
 import type { Page } from "../../../client/src/apps/flipbook/host";
+import { loadAccount, loadHelp, loadSearch, loadStudio, loadTextEntry, loadViewer } from "../../../client/src/apps/flipbook/pageLoaders";
 import type { FlipbookSource } from "../../../client/src/apps/flipbook/api/types";
 import { RexiMemoSource } from "../../../client/src/apps/flipbook/api/reximemo";
 import { COMMUNITY_API_PATH } from "../../../shared/src/community";
@@ -17,7 +18,7 @@ vi.mock("../../../client/src/os/System", () => ({
 vi.mock("../../../client/src/motion/tokens", async (load) => ({ ...await load<object>(), prefersReducedMotion: () => true }));
 // The accessible mirror is DOM; these tests drive pages through the same controls it lists.
 vi.mock("../../../client/src/apps/flipbook/controls", () => ({
-  flipbookControls: () => ({ open: false, announce() {}, remove() {}, render() {} }),
+  flipbookControls: () => ({ open: false, announce() {}, clearStatus() {}, remove() {}, render() {} }),
 }));
 
 /** A 2D context that accepts every call, so pages can draw in Node. */
@@ -58,8 +59,13 @@ async function settle(app: FlipbookApp) {
   }
 }
 
+beforeAll(async () => {
+  await Promise.all([loadAccount(), loadHelp(), loadSearch(), loadStudio(), loadTextEntry(), loadViewer()]);
+});
+
 beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("no network in this test"))));
+  vi.stubGlobal("document", { createElement: () => ({ getContext: canvas }) });
   vi.stubGlobal("window", { open: vi.fn() });
   const stored = new Map<string, string>();
   vi.stubGlobal("localStorage", { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v), removeItem: (k: string) => void stored.delete(k) });
@@ -99,7 +105,12 @@ describe("Flipbook on RexiMemo", () => {
       return new Response(answer.body as BodyInit, { status: answer.status, headers: answer.headers });
     });
     const { app } = open(new RexiMemoSource({ fetch: relay }));
+    // The title page asks for nothing, and says plainly it's unofficial.
+    expect(page(app).constructor.name).toBe("TitlePage");
+    expect(ids(app)).toEqual(["close", "help", "account", "watch", "studio", "community"]);
     expect(page(app).status?.()).toMatch(/unofficial client\. DualScreen Space isn't affiliated with RexiMemo\.$/);
+    expect(relay).not.toHaveBeenCalled();
+    await run(app, "watch");
     await settle(app);
     expect(page(app).constructor.name).toBe("HomePage");
     // One list, then thumbnails for the six flipbooks on screen only.
@@ -123,9 +134,10 @@ describe("Flipbook on RexiMemo", () => {
 describe("Studio", () => {
   it("opens from the home bar and back again", async () => {
     const { app } = open(createFixtureSource());
+    await run(app, "watch");
     await settle(app);
     await run(app, "studio");
-    expect(page(app).title).toBe("Flipbook Studio");
+    expect(page(app).title).toBe("Studio");
     // Studio's count is the app's own Worker route, not the community.
     expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).toEqual(["/api/studio-interest"]);
     await run(app, "back");
@@ -139,6 +151,7 @@ describe("Studio", () => {
     const pending = () => new Promise<Response>(() => {});
     vi.mocked(fetch).mockImplementation(pending);
     const { app } = open(createFixtureSource());
+    await run(app, "watch");
     await settle(app);
     await run(app, "studio");
     // Before the first count, only the "Counting…" riffle moves: about every 120 ms.
@@ -151,8 +164,10 @@ describe("Studio", () => {
     await run(app, "back");
     await run(app, "studio");
     expect(labels(app)).toContain("I'd like to make Flipbooks!");
-    // A vote in flight draws nothing new after it starts.
+    // A vote counts on the spot: the number flips and a +1 rises, then a vote
+    // still in flight draws nothing new.
     await run(app, "interest");
+    for (let frame = 0; frame < 60; frame++) app.frame(1 / 60, 0);
     let waiting = 0;
     for (let frame = 0; frame < 60; frame++) if (app.frame(1 / 60, 0) & ScreenChange.Bottom) waiting++;
     expect(waiting).toBe(0);
@@ -165,6 +180,7 @@ describe("Flipbook with a provider (the in-memory test provider)", () => {
     const source = createFixtureSource();
     const { app } = open(source);
     expect(page(app).title).toBe("Flipbook");
+    await run(app, "watch");
     await settle(app);
     expect(labels(app)).toContain("Run by Fig & Ink");
     await run(app, "tab-popular");
@@ -204,6 +220,7 @@ describe("Flipbook with a provider (the in-memory test provider)", () => {
   it("searches once for all three tabs and explains sign-in walls and rate limits", async () => {
     const source = createFixtureSource({ requireAuth: true, failures: [{ method: "browse", kind: "rate", retryAfter: 20, times: 1 }] });
     const { app } = open(source);
+    await run(app, "watch");
     await settle(app);
     expect(page(app).status?.()).toBe("Taking a short break. Fixture shelf asked Flipbook to slow down. Try again in 20 s.");
     await run(app, "recover-retry");
@@ -224,6 +241,7 @@ describe("Flipbook with a provider (the in-memory test provider)", () => {
   it("doesn't start playback when the animation finishes loading behind another page", async () => {
     const source = createFixtureSource({ delayMs: 20 });
     const { app } = open(source);
+    await run(app, "watch");
     await new Promise((resolve) => setTimeout(resolve, 60));
     await settle(app);
     await run(app, /^Run by Fig & Ink$/);

@@ -15,6 +15,17 @@ export interface StoredSession {
   name?: string;
 }
 
+let current: { key: string; lifetime: AbortController } | undefined;
+
+/** Keep the same lifetime when Flipbook reopens with the stored credential. */
+export function trackSession(key?: string, fresh = false) {
+  if (fresh || current?.key !== key) {
+    current?.lifetime.abort();
+    current = key ? { key, lifetime: new AbortController() } : undefined;
+  }
+  return current?.lifetime.signal;
+}
+
 export function readSession(now = Date.now()): StoredSession | null {
   try {
     const raw = localStorage.getItem(FLIPBOOK_SESSION_KEY);

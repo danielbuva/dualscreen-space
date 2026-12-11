@@ -2,47 +2,79 @@ import { SCREEN_W } from "@dualscreen/shared";
 import { drawBold, fitLabel, panel } from "../../../os/ui/draw";
 import type { Button } from "../../../os/types";
 import { drawText, measure } from "../../../screens/font";
-import { failureOf, type Comment, type FlipnoteSummary } from "../api/types";
+import { failureOf, type Comment, type CreatorRef, type FlipnoteSummary, type Page as CommentResults } from "../api/types";
 import { Collection, failureNotice, failureSentence, needsSignIn } from "../collection";
 import type { Control, Host, Page } from "../host";
 import { drawFit } from "../images";
-import { color, drawLines, header, noteCard, paper, shortDate, wrapLines } from "../theme";
-import { AccountPage } from "./account";
-import { barControls, drawCollectionState, hint, recoveryControls } from "./common";
+import { color, drawLines, header, noteCard, paper, wrapLines } from "../theme";
+import { shortDate } from "./extras";
+import { loadAccount, loadTextEntry } from "../pageLoaders";
+import { backItem, barControls, pagedHint, drawCollectionState, hint, recoveryControls } from "./common";
 import { CreatorPage } from "./creator";
-import { TextEntryPage } from "./textEntry";
+import type { TextEntryOptions } from "./textEntry";
 
 /** The provider documents text comments; this bound keeps them readable on two small screens. */
 export const COMMENT_MAX = 200;
+const drafts = new WeakMap<AbortSignal, Map<string, string[]>>();
+let localId = 0;
 
 /** Read a flipnote's comments on the top screen, pick them below, and write one. */
 export class CommentsPage implements Page {
   lastFocus?: string;
   #host!: Host;
   #flipnote: FlipnoteSummary;
-  #enabled: boolean;
   #collection: Collection<Comment>;
+  #covered = false;
 
-  constructor(flipnote: FlipnoteSummary, enabled: boolean) {
+  constructor(flipnote: FlipnoteSummary, private readonly enabled: () => boolean, first: Promise<CommentResults<Comment> | undefined>,
+    refreshed: (page: CommentResults<Comment>) => void, private readonly posted: (delta: 1 | -1, comment?: Comment) => void) {
     this.#flipnote = flipnote;
-    this.#enabled = enabled;
+    let shared: typeof first | undefined = first;
+    const closed = { title: "Comments are off", body: "The creator turned comments off for this flipbook." };
     this.#collection = new Collection<Comment>({
       id: "comment",
       layout: "rows",
+      rows: { count: 5, x: 17, y: 22, w: 222, h: 26, gap: 2 },
       noun: "comments",
-      load: (page, signal) => this.#host.source.comments(flipnote.id, page, signal),
+      load: async (page, signal) => {
+        if (page === 1 && shared) {
+          try {
+            const result = await shared;
+            signal.throwIfAborted();
+            if (result) return result;
+            this.#collection.options.empty = closed;
+          } finally {
+            if (!signal.aborted) shared = undefined;
+          }
+        }
+        const result = await this.#host.source.comments(flipnote.id, page, signal);
+        if (page === 1 && !signal.aborted) refreshed(result);
+        return result;
+      },
       key: (comment) => comment.id,
       label: (comment) => `${comment.author.name}: ${comment.memo ? "a drawn comment" : comment.text}`,
-      open: (comment) => this.#host.push(new CreatorPage(comment.author)),
-      drawRow: (c, comment, r, ink) => {
-        const name = fitLabel(comment.author.name, 70);
-        drawBold(c, name, r.x + 6, r.y + 7, color.accentDark);
-        const x = r.x + 14 + measure(name);
-        drawText(c, fitLabel(comment.memo ? "✿ drawn comment" : comment.text.replace(/\s+/g, " "), r.x + r.w - x - 6), x, r.y + 7, comment.memo ? color.muted : ink);
+      open: (comment) => {
+        if (comment.author.id) this.#host.push(new CreatorPage(comment.author));
       },
-      empty: enabled
+      drawRow: (c, comment, r, ink) => {
+        this.#avatar(c, comment.author, r.x + 4, r.y + 5);
+        const x = r.x + 26;
+        drawBold(c, fitLabel(comment.author.name, r.w - 32), x, r.y + 1, color.accentDark);
+        if (comment.memo) {
+          // A drawn comment: its own little picture in the row.
+          panel(c, x, r.y + 13, 18, 12, 1, "#ffffff", color.edge);
+          const entry = this.#host.images.get(`memo:${comment.id}`, (signal) => this.#host.source.commentThumbnail(comment.id, signal), performance.now());
+          if (entry.state === "ready" && entry.bitmap) drawFit(c, entry.bitmap, x + 1, r.y + 14, 16, 10);
+          drawText(c, "drawn comment", x + 22, r.y + 13, color.muted);
+        } else drawText(c, fitLabel(comment.text.replace(/\s+/g, " "), r.w - 32), x, r.y + 13, ink);
+        if (this.#sending.has(comment.id)) {
+          const tag = "Sending…";
+          drawText(c, tag, r.x + r.w - 4 - measure(tag), r.y + 1, color.muted);
+        }
+      },
+      empty: enabled()
         ? { title: "No comments yet", body: "Be the first to say something nice." }
-        : { title: "Comments are off", body: "The creator turned comments off for this flipbook." },
+        : closed,
     });
   }
 
@@ -60,59 +92,134 @@ export class CommentsPage implements Page {
   }
 
   leave() {
+    this.#controller.abort();
     this.#collection.detach();
   }
 
   suspend() {
+    this.#covered = true;
     this.#collection.detach();
   }
 
   resume() {
+    this.#covered = false;
     if (needsSignIn(this.#collection.error)) this.#collection.reload();
     else this.#collection.attach(this.#host);
   }
 
+  /** Comments posted from here that the provider hasn't confirmed yet. */
+  #sending = new Set<string>();
+  #me?: CreatorRef;
+  /** The sign-in `#me` was read under, and its comments still waiting for that name. */
+  #meSession?: AbortSignal;
+  #unnamed: Comment[] = [];
+  #controller = new AbortController();
+
+  get #current() {
+    return !this.#covered && !this.#controller.signal.aborted && !this.#host.signal.aborted;
+  }
+
   #write() {
     const host = this.#host;
-    if (!host.source.signedIn) {
-      host.push(new AccountPage("Sign in to write a comment."));
+    const session = host.source.sessionSignal;
+    if (!session) {
+      host.pushLazy(loadAccount, ({ AccountPage }) => new AccountPage("Sign in to write a comment."), "write");
       return;
     }
-    host.push(new TextEntryPage({
+    if (this.#meSession !== session) {
+      this.#meSession = session;
+      this.#me = undefined;
+      const unnamed: Comment[] = this.#unnamed = [];
+      const signal = AbortSignal.any([this.#controller.signal, host.signal]);
+      void host.source.account(signal).then((me) => {
+        if (signal.aborted || session.aborted || !me.id) return;
+        this.#me = me;
+        for (const row of unnamed) row.author = me;
+        if (this.#current) host.invalidate(true, true);
+      }, () => { if (this.#meSession === session) this.#meSession = undefined; });
+    }
+    const sessionDrafts = drafts.get(session);
+    const queue = sessionDrafts?.get(this.#flipnote.id);
+    const initial = queue?.[0];
+    const options: TextEntryOptions = {
       title: "Write a comment",
       label: `Comment on ${this.#flipnote.title || "this flipbook"}`,
       hint: `Your comment appears under your ${host.source.name} name. Be kind.`,
       maxLength: COMMENT_MAX,
       confirm: "Post",
       multiline: true,
-      submit: async (text, signal, host) => {
-        await host.source.postComment(this.#flipnote.id, text, signal);
+      submit: (text, _signal, host) => {
+        if (host.source.sessionSignal !== session) {
+          host.pop();
+          return;
+        }
+        // Shown on the spot, first and focused, like a star; a refusal takes it back.
+        if (queue) {
+          queue.shift();
+          if (!queue.length) sessionDrafts?.delete(this.#flipnote.id);
+        }
+        const local: Comment = { id: `local:${++localId}`, author: this.#me ?? { id: "", name: "You" }, text, memo: false, createdAt: Date.now() };
+        if (!this.#me) this.#unnamed.push(local);
+        this.#sending.add(local.id);
+        this.#collection.prepend(local);
+        this.posted(1);
         host.sound("send");
-        host.announce("Comment posted.");
-        if (this.#flipnote.comments !== undefined) this.#flipnote.comments++;
-        this.#collection.reload();
         host.pop();
+        host.focus(this.#collection.cellId(0));
+        void this.#post(local, session);
       },
-      explain: (error) => {
-        const failure = failureOf(error);
-        return failure.kind === "invalid"
-          ? `${host.source.name} didn't accept this comment.${failure.message && failure.message !== "invalid" ? ` ${failure.message}` : ""}`
-          : failureNotice(failure, "comments", host.source.name).body;
-      },
-    }));
+    };
+    host.pushLazy(loadTextEntry, ({ TextEntryPage }) => new TextEntryPage({
+      ...options, initial: host.source.sessionSignal === session ? initial : undefined,
+    }), initial);
+  }
+
+  async #post(local: Comment, session: AbortSignal) {
+    const host = this.#host, id = this.#flipnote.id;
+    try {
+      await host.source.postComment(id, local.text, AbortSignal.timeout(30_000));
+    } catch (error) {
+      this.#collection.remove(local.id);
+      this.posted(-1);
+      if (host.source.sessionSignal !== session) {
+        if (this.#current) host.invalidate(true, true);
+        return;
+      }
+      let sessionDrafts = drafts.get(session);
+      if (!sessionDrafts) {
+        drafts.set(session, sessionDrafts = new Map());
+        session.addEventListener("abort", () => drafts.delete(session), { once: true });
+      }
+      const failed = sessionDrafts.get(id) ?? [];
+      failed.push(local.text);
+      sessionDrafts.set(id, failed);
+      if (!this.#current) return;
+      host.sound("error");
+      const failure = failureOf(error);
+      host.announce(failure.kind === "invalid" ? `${host.source.name} didn't accept this comment.` : failureNotice(failure, "comments", host.source.name).body);
+      this.#write();
+      return;
+    } finally {
+      this.#sending.delete(local.id);
+    }
+    this.posted(-1, local);
+    if (!this.#current) return;
+    host.announce("Comment posted.");
+    host.invalidate(true, true);
   }
 
   controls(): Control[] {
     const host = this.#host;
     const collection = this.#collection;
-    const canWrite = this.#enabled && host.source.capabilities.comment;
+    const canWrite = this.enabled() && host.source.capabilities.comment;
     return [
       ...collection.controls(),
-      ...recoveryControls(host, collection.error, () => collection.retry(), () => host.push(new AccountPage())),
+      ...recoveryControls(host, collection.error, () => collection.retry()),
       ...collection.pagers(),
       ...barControls([
-        { id: "back", label: "Back", run: () => { host.sound("back"); host.pop(); } },
-        ...(canWrite ? [{ id: "write", label: "Write a comment", short: "Write", kind: "primary" as const, run: () => this.#write() }] : []),
+        backItem(host),
+        null,
+        canWrite ? { id: "write", label: "Write a comment", short: "Write", warm: (host.source.signedIn ? loadTextEntry : loadAccount).warm, run: () => this.#write() } : null,
       ]),
     ];
   }
@@ -128,7 +235,8 @@ export class CommentsPage implements Page {
   }
 
   tick() {
-    return this.#collection.loading ? { top: true, bottom: true } : undefined;
+    const c = this.#collection;
+    return c.animating(this.#host.time) ? { top: true, bottom: true } : undefined;
   }
 
   status() {
@@ -148,19 +256,39 @@ export class CommentsPage implements Page {
       }, "empty");
       return;
     }
-    drawBold(c, fitLabel(comment.author.name, 160), 28, 22, color.accentDark);
     const when = shortDate(comment.createdAt);
-    if (when) drawText(c, when, SCREEN_W - 12 - measure(when), 22, color.muted);
     if (comment.memo) {
-      // Drawn comments are small flipnote frames; show them doubled on a card.
-      panel(c, 62, 42, 132, 100, 2, color.card, color.edge);
+      this.#avatar(c, comment.author, 28, 22, 2);
+      drawBold(c, fitLabel(comment.author.name, 140), 66, 24, color.accentDark);
+      if (when) drawText(c, when, 66, 38, color.muted);
+      // Drawn comments are small frames; show them doubled on a card.
+      panel(c, 62, 60, 132, 100, 2, color.card, color.edge);
       const entry = this.#host.images.get(`memo:${comment.id}`, (signal) => this.#host.source.commentThumbnail(comment.id, signal), performance.now());
-      if (entry.state === "ready" && entry.bitmap) drawFit(c, entry.bitmap, 64, 44, 128, 96);
-      else if (entry.state === "missing") drawText(c, "This drawing couldn't load.", 56, 148, color.muted);
+      if (entry.state === "ready" && entry.bitmap) drawFit(c, entry.bitmap, 64, 62, 128, 96);
+      else if (entry.state === "missing") drawText(c, "This drawing couldn't load.", 56, 164, color.muted);
     } else {
-      drawLines(c, wrapLines(comment.text, 212), 28, 40, color.ink, 10);
+      // The chosen comment, big, on a white card pinned to the page; its author heads the card.
+      panel(c, 18, 26, 224, 146, 2, color.shade);
+      panel(c, 16, 24, 224, 146, 2, color.card, color.edge);
+      c.fillStyle = "rgba(240, 214, 150, 0.85)";
+      c.fillRect(114, 20, 28, 8);
+      this.#avatar(c, comment.author, 24, 32, 2);
+      drawBold(c, fitLabel(comment.author.name, 150), 62, 34, color.accentDark);
+      if (when) drawText(c, when, 62, 48, color.muted);
+      c.fillStyle = color.rule;
+      c.fillRect(24, 70, 208, 1);
+      drawLines(c, wrapLines(comment.text, 204), 26, 78, color.ink, 6, 15);
     }
-    hint(c, "A Open profile   L/R Turn pages   B Back");
+    hint(c, pagedHint("Profile", this.#collection.pageLabel));
+  }
+
+  /** A creator's picture, or their initial on a blank square. */
+  #avatar(c: CanvasRenderingContext2D, who: { id: string; name: string }, x: number, y: number, k = 1) {
+    const size = 16 * k;
+    panel(c, x, y, size, size, 2, color.paper, color.edge);
+    const entry = who.id ? this.#host.images.get(`avatar:${who.id}`, (signal) => this.#host.source.avatar(who.id, signal), performance.now()) : undefined;
+    if (entry?.state === "ready" && entry.bitmap) drawFit(c, entry.bitmap, x + 1, y + 1, size - 2, size - 2);
+    else drawText(c, (who.name[0] ?? "?").toUpperCase(), x + size / 2 - 3, y + size / 2 - 6, color.muted);
   }
 
   drawBottom(c: CanvasRenderingContext2D) {

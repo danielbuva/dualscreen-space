@@ -1,11 +1,10 @@
 import type { Button } from "../../../os/types";
-import { type Channel, type ChannelRef, type FlipnoteSummary } from "../api/types";
+import type { Channel, ChannelRef, FlipnoteSummary } from "../api/types";
 import { Collection, failureSentence, needsSignIn } from "../collection";
 import type { Control, Host, Page } from "../host";
 import { iconLink, paper } from "../theme";
-import { AccountPage } from "./account";
-import { barControls, drawCollectionState, drawFlipnotePreview, recoveryControls } from "./common";
-import { FlipnotePage } from "./flipnote";
+import { loadViewer } from "../pageLoaders";
+import { backItem, barControls, drawCollectionState, drawFlipnotePreview, recoveryControls } from "./common";
 
 /** One channel's flipnotes, newest first. */
 export class ChannelPage implements Page {
@@ -25,7 +24,8 @@ export class ChannelPage implements Page {
       load: (page, signal) => this.#host.source.channelFlipnotes(ref.id, page, signal),
       key: (item) => item.id,
       label: (item) => `${item.title || "Untitled"} by ${item.creator.name}`,
-      open: (item) => this.#host.push(new FlipnotePage(item)),
+      warm: loadViewer.warm,
+      open: (item) => this.#host.pushLazy(loadViewer, ({ FlipnotePage }) => new FlipnotePage(item), item.id),
       thumbnail: (item) => (signal) => this.#host.source.thumbnail(item.id, signal),
       empty: { title: "An empty channel", body: "Nobody has posted to this channel yet." },
     });
@@ -69,10 +69,11 @@ export class ChannelPage implements Page {
     const collection = this.#collection;
     return [
       ...collection.controls(),
-      ...recoveryControls(host, collection.error, () => collection.retry(), () => host.push(new AccountPage())),
+      ...recoveryControls(host, collection.error, () => collection.retry()),
       ...collection.pagers(),
       ...barControls([
-        { id: "back", label: "Back", run: () => { host.sound("back"); host.pop(); } },
+        backItem(host),
+        null,
         { id: "open", label: `Open ${host.source.name}`, short: host.source.name, icon: iconLink, run: () => host.openExternal(host.source.home) },
       ]),
     ];
@@ -90,7 +91,7 @@ export class ChannelPage implements Page {
 
   tick() {
     const c = this.#collection;
-    return c.loading || c.revealing() ? { top: true, bottom: true } : undefined;
+    if (c.animating(this.#host.time)) return { top: true, bottom: true };
   }
 
   status() {

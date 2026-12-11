@@ -20,9 +20,17 @@ export function rrectFill(c: C, x: number, y: number, w: number, h: number, r: n
   y = Math.round(y);
   r = Math.max(0, Math.min(r, Math.floor(w / 2), Math.floor(h / 2)));
   c.fillStyle = color;
-  for (let j = 0; j < h; j++) {
+  for (let j = 0; j < h;) {
     const i = inset(Math.min(j, h - 1 - j), r);
-    c.fillRect(x + i, y + j, w - i * 2, 1);
+    let rows = 1;
+    if (i === 0) {
+      // Fill the middle once, with no overlap between rows.
+      const end = Math.ceil(h) - j;
+      rows = Math.max(1, end - j);
+      if (rows > 1 && inset(h - end, r) !== 0) rows--;
+    }
+    c.fillRect(x + i, y + j, w - i * 2, rows);
+    j += rows;
   }
 }
 
