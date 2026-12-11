@@ -109,7 +109,7 @@ It also carries a `Capabilities` record so screens hide actions a provider doesn
 - A refused public read reports a server problem, not a reason to sign in.
 - An expired or revoked sign-in is forgotten.
 
-**The app.** `FlipbookApp` owns the page stack and its transitions: the top screen lifts like a top-bound pad and the touch screen slides, with reduced motion respected. It also owns d-pad focus, touch, sounds, repaint only of changed screens, and the accessible mirror. On exit it aborts everything through one `AbortSignal`, leaves every page, closes cached thumbnails and stops audio. Grids show six flipbooks at a time and load only their thumbnails, so a screen costs about seven requests.
+**The app.** `FlipbookApp` owns the page stack and its transitions: the top screen lifts like a top-bound pad and the touch screen slides, with reduced motion respected. It also owns d-pad focus, touch, sounds, repaint only of changed screens, and the accessible mirror. On exit it aborts every read, leaves every page, closes cached thumbnails and stops audio; a star, favourite, follow or comment already sent is left to finish. Grids show six flipbooks at a time and load only their thumbnails, so opening one costs about seven requests. Turning a page also loads the next page's thumbnails, unless 18 images have started loading in the last minute.
 
 **Studio count.** `GET`/`POST /api/studio-interest` is backed by one SQLite Durable Object.
 - The browser makes a random 128-bit token only when you say yes and sends it in a header. The object stores only its SHA-256 digest and the day it was counted.
@@ -125,9 +125,10 @@ It also carries a `Capabilities` record so screens hide actions a provider doesn
   - its menu icon and slots;
   - a one-line route on the shared lazy-route shim (`os/lazyRoute.ts`, also used by Shop);
   - the session and Studio keys that device erase clears.
-- `FlipbookApp` (about 20.9 KB Brotli, with the adapter) loads on open.
-- The flipnote.js decoder (5.7 KB Brotli) is a separate lazy chunk that loads when an animation first plays.
-- Both chunks have written budgets in `docs/benchmarks/download-baseline.json`.
+- `FlipbookApp` (about 17 KB Brotli, with the title page, Watch and the adapter) loads on open.
+- Help, Studio, sign-in, search, text entry and the viewer are separate chunks (`pageLoaders.ts`). Pressing or focusing their control starts the download, and Watch fetches the viewer's ahead of time unless Save-Data is on.
+- The flipnote.js decoder (5.7 KB Brotli) is a separate lazy chunk that starts loading with the first animation file.
+- Every chunk has a budget in `docs/benchmarks/download-baseline.json`.
 
 ## Licensing and privacy
 

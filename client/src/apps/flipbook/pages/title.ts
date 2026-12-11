@@ -7,9 +7,7 @@ import type { Control, Host, Page } from "../host";
 import { FLIPBOOK_NAME, flipbookIcon } from "../icon";
 import { color, iconLink } from "../theme";
 import { HomePage, unofficial } from "./home";
-import { AccountPage } from "./account";
-import { HelpPage } from "./help";
-import { StudioPage } from "./studio";
+import { loadAccount, loadHelp, loadStudio } from "../pageLoaders";
 
 type C = CanvasRenderingContext2D;
 
@@ -45,6 +43,7 @@ export class TitlePage implements Page {
   lastFocus?: string;
   #host!: Host;
   #minute = -1;
+  #home?: HomePage;
 
   enter(host: Host) {
     this.#host = host;
@@ -60,11 +59,11 @@ export class TitlePage implements Page {
         draw: (c, look) => this.#drawClose(c, look.pressed, look.focused),
       },
       {
-        id: "help", label: "Help", rect: HELP, run: () => host.push(new HelpPage()),
+        id: "help", label: "Help", rect: HELP, warm: loadHelp.warm, run: () => host.pushLazy(loadHelp, ({ HelpPage }) => new HelpPage()),
         draw: (c, look) => this.#drawStripButton(c, HELP, look.pressed, look.focused, (x, y) => drawBold(c, "?", x + 4, y, color.ink)),
       },
       {
-        id: "account", label: host.source.signedIn ? "Your account" : "Sign in", rect: ACCOUNT, run: () => host.push(new AccountPage()),
+        id: "account", label: host.source.signedIn ? "Your account" : "Sign in", rect: ACCOUNT, warm: loadAccount.warm, run: () => host.pushLazy(loadAccount, ({ AccountPage }) => new AccountPage()),
         draw: (c: C, look: { pressed: boolean; focused: boolean }) => this.#drawStripButton(c, ACCOUNT, look.pressed, look.focused, (x, y) => {
           // A little name badge: a head over a card.
           if (host.source.signedIn) {
@@ -89,13 +88,13 @@ export class TitlePage implements Page {
       },
       {
         id: "watch", label: "Watch flipbooks", rect: WATCH,
-        run: () => host.push(new HomePage()),
+        run: () => host.push(this.#home ??= new HomePage()),
         draw: (c, look) => {
           this.#drawDoor(c, WATCH, "Watch", "watch", look.pressed);
         },
       },
       {
-        id: "studio", label: "Studio: make flipbooks", rect: STUDIO, run: () => host.push(new StudioPage()),
+        id: "studio", label: "Studio: make flipbooks", rect: STUDIO, warm: loadStudio.warm, run: () => host.pushLazy(loadStudio, ({ StudioPage }) => new StudioPage()),
         draw: (c, look) => this.#drawDoor(c, STUDIO, "Studio", "make", look.pressed),
       },
       {

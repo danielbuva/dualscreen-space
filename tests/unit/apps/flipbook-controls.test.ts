@@ -66,9 +66,9 @@ test("the mirror keeps its buttons across repaints that change nothing, and runs
   back.click();
   expect(ran).toEqual(["back 5"]);
 
-  // A real change still rebuilds.
+  // A changed state is updated in place.
   mirror.render("Studio", "Counting", controls(6, true));
-  expect(buttons()[0]).not.toBe(back);
+  expect(buttons()[0]).toBe(back);
   expect(buttons()[1].disabled).toBe(true);
   mirror.remove();
 });

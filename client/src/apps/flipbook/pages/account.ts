@@ -5,9 +5,10 @@ import { failureOf, isAbort, type Account, type Creator, type FlipbookError } fr
 import { failureNotice, failureSentence } from "../collection";
 import type { Control, Host, Page } from "../host";
 import { backItem, barControls } from "./common";
-import { bigTile, color, drawLines, header, iconLink, noteCard, paper, riffle, wrapLines } from "../theme";
+import { color, drawLines, header, iconLink, noteCard, paper, riffle, rifflePhase, wrapLines } from "../theme";
+import { bigTile } from "./extras";
 import { CreatorPage } from "./creator";
-import { TextEntryPage } from "./textEntry";
+import { loadTextEntry } from "../pageLoaders";
 import { drawFit } from "../images";
 
 const CONFIRM_MS = 3000;
@@ -22,6 +23,7 @@ export class AccountPage implements Page {
   #error?: FlipbookError;
   #controller = new AbortController();
   #confirmUntil = -Infinity;
+  #rifflePose = -1;
 
   constructor(reason?: string) {
     this.#reason = reason;
@@ -73,7 +75,7 @@ export class AccountPage implements Page {
 
   #enterCode() {
     const source = this.#host.source;
-    this.#host.push(new TextEntryPage({
+    this.#host.pushLazy(loadTextEntry, ({ TextEntryPage }) => new TextEntryPage({
       title: "Login code",
       label: "One-time login code",
       hint: `Type the code from ${source.name} Settings, like RM-ABCD-EFGH-JKLM. It works once, for 10 minutes.`,
@@ -108,6 +110,7 @@ export class AccountPage implements Page {
       this.#confirmUntil = host.time + CONFIRM_MS;
       host.sound("tap");
       host.announce("Select Sign out again to confirm.");
+      host.invalidate(false, true);
       return;
     }
     host.source.signOut();
@@ -128,7 +131,7 @@ export class AccountPage implements Page {
       const code = { x: 48, y: 52, w: 160, h: 44 };
       const join = { x: 64, y: 108, w: 128, h: 18 };
       return [
-        { id: "code", label: "Enter login code", rect: code, run: () => this.#enterCode(), draw: (c, look) => bigTile(c, code, "Enter login code", look, undefined, "From your Settings") },
+        { id: "code", label: "Enter login code", rect: code, warm: loadTextEntry.warm, run: () => this.#enterCode(), draw: (c, look) => bigTile(c, code, "Enter login code", look, undefined, "From your Settings") },
         { id: "join", label: `New to ${source.name}? Join`, short: "New? Join", icon: iconLink, rect: join, run: () => host.openExternal(new URL("/register", source.home).href) },
         ...barControls([back, null, { id: "help", label: `Get a code on ${source.name}`, short: "Get code", icon: iconLink, run: () => host.openExternal(source.signInHelpUrl) }]),
       ];
@@ -154,9 +157,12 @@ export class AccountPage implements Page {
   }
 
   tick() {
-    const confirming = this.#host.time <= this.#confirmUntil + 20 && this.#host.time >= this.#confirmUntil - CONFIRM_MS;
+    const time = this.#host.time;
+    const expired = this.#confirmUntil !== -Infinity && time > this.#confirmUntil;
+    if (expired) this.#confirmUntil = -Infinity;
     const loading = this.#signedIn && !this.#account && !this.#error;
-    return confirming || loading ? { top: loading, bottom: true } : undefined;
+    const top = loading && rifflePhase(time) !== this.#rifflePose;
+    if (top || expired) return { top, bottom: expired };
   }
 
   status() {
@@ -189,6 +195,7 @@ export class AccountPage implements Page {
       return;
     }
     if (!account) {
+      this.#rifflePose = rifflePhase(this.#host.time);
       riffle(c, 128, 90, this.#host.time);
       return;
     }

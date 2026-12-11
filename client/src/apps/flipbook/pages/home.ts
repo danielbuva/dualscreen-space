@@ -4,15 +4,12 @@ import { drawFit } from "../images";
 import type { Button } from "../../../os/types";
 import { drawText, measure } from "../../../screens/font";
 import type { BrowseOrder, Channel, FlipnoteSummary } from "../api/types";
-import { Collection, failureSentence } from "../collection";
+import { Collection, failureSentence, needsSignIn } from "../collection";
 import type { Control, Host, Page } from "../host";
-import { color, compactNumber, riffle, drawLines, header, noteCard, paper, wrapLines } from "../theme";
-import { AccountPage } from "./account";
+import { color, compactNumber, riffle, drawLines, header, noteCard, paper, rifflePhase, wrapLines } from "../theme";
+import { loadSearch, loadStudio, loadViewer } from "../pageLoaders";
 import { ChannelPage } from "./channel";
-import { StudioPage } from "./studio";
 import { backItem, barControls, pagedHint, iconSearch, drawCollectionState, drawFlipnotePreview, hint, recoveryControls, tabControls } from "./common";
-import { FlipnotePage } from "./flipnote";
-import { searchPage } from "./search";
 
 type Tab = BrowseOrder | "channels";
 
@@ -31,30 +28,41 @@ export function unofficial(community: string) {
 /** Browse: the front cover of Flipbook. */
 export class HomePage implements Page {
   readonly title = "Flipbook";
-  // The first page of the shelf, as soon as it loads.
-  readonly defaultFocus = "flipnote-0";
   lastFocus?: string;
   #host!: Host;
   #tab: Tab = "new";
   #shelves = new Map<Tab, Collection<FlipnoteSummary> | Collection<Channel>>();
+  #previewPose = -1;
+
+  get defaultFocus() {
+    return this.#shelf.cellId(this.#shelf.view);
+  }
 
   enter(host: Host) {
     this.#host = host;
-    this.#shelf.attach(host);
+    this.#attachShelf();
   }
 
   leave() {
+    this.#stopStill();
     for (const shelf of this.#shelves.values()) shelf.detach();
   }
 
   suspend() {
+    this.#stopStill();
     this.#shelf.detach();
   }
 
   resume() {
-    // A sign-in or sign-out elsewhere changes what the provider shows.
     const shelf = this.#shelf;
-    if (shelf.error?.kind === "signin" || shelf.error?.kind === "expired") shelf.reload();
+    if (needsSignIn(shelf.error) && this.#host.source.signedIn) shelf.reload();
+    else shelf.attach(this.#host);
+  }
+
+  #attachShelf() {
+    const shelf = this.#shelf;
+    if ((shelf.loadedAt !== undefined && performance.now() - shelf.loadedAt > 300_000)
+      || (needsSignIn(shelf.error) ? this.#host.source.signedIn : shelf.error && shelf.loadedAt === undefined)) shelf.reload();
     else shelf.attach(this.#host);
   }
 
@@ -89,7 +97,8 @@ export class HomePage implements Page {
         load: (page, signal) => this.#host.source.browse(tab, page, signal),
         key: (item) => item.id,
         label: (item) => `${item.title || "Untitled"} by ${item.creator.name}`,
-        open: (item) => this.#host.push(new FlipnotePage(item)),
+        warm: loadViewer.warm,
+        open: (item) => this.#host.pushLazy(loadViewer, ({ FlipnotePage }) => new FlipnotePage(item), item.id),
         thumbnail: (item) => (signal) => this.#host.source.thumbnail(item.id, signal),
         empty: { title: "Nothing here yet", body: "No flipbooks to show in this list right now." },
       });
@@ -100,13 +109,12 @@ export class HomePage implements Page {
 
   #setTab(tab: Tab) {
     if (tab === this.#tab) return;
-    this.#shelf.detach();
+    this.suspend();
     this.#host.images.cancelPending();
     this.#tab = tab;
-    this.#shelf.attach(this.#host);
+    this.#attachShelf();
     this.#host.sound("cursor");
-    // The first cell takes focus as soon as the shelf has one, as on arrival.
-    this.#host.focus(this.#shelf.cellId(0));
+    this.#host.focus(this.defaultFocus);
   }
 
   controls(): Control[] {
@@ -114,37 +122,56 @@ export class HomePage implements Page {
     const shelf = this.#shelf;
     const tabs = tabControls([
       ...TABS.map((tab) => ({ id: `tab-${tab.id}`, label: tab.label, run: () => this.#setTab(tab.id) })),
-      { id: "search", label: "Search", short: "", icon: iconSearch, run: () => host.push(searchPage()) },
+      { id: "search", label: "Search", short: "", icon: iconSearch, warm: loadSearch.warm, run: () => host.pushLazy(loadSearch, ({ searchPage }) => searchPage()) },
     ], `tab-${this.#tab}`);
-    const recover = recoveryControls(host, shelf.error, () => shelf.retry(), () => host.push(new AccountPage()));
+    const recover = recoveryControls(host, shelf.error, () => shelf.retry());
     const focused = this.#tab === "channels" ? undefined : (shelf as Collection<FlipnoteSummary>).focused;
     const channel = this.#tab === "channels" ? (shelf as Collection<Channel>).focused : undefined;
     const bar = barControls(this.#tab === "channels" ? [
       backItem(host),
       { id: "open-channel", label: channel ? `Open ${channel.title}` : "Open", short: "Open", disabled: !channel, run: () => channel && host.push(new ChannelPage(channel)) },
-      { id: "studio", label: "Studio", run: () => host.push(new StudioPage()) },
+      { id: "studio", label: "Studio", warm: loadStudio.warm, run: () => host.pushLazy(loadStudio, ({ StudioPage }) => new StudioPage()) },
     ] : [
       backItem(host),
       {
         id: "details", label: focused ? `Details: ${focused.title || "Untitled"}` : "Details", short: "Details", disabled: !focused,
-        run: () => focused && host.push(new FlipnotePage(focused, { details: true })),
+        warm: loadViewer.warm,
+        run: () => focused && host.pushLazy(loadViewer, ({ FlipnotePage }) => new FlipnotePage(focused, { details: true }), `details:${focused.id}`),
       },
-      { id: "studio", label: focused ? "Studio: would you remix this?" : "Studio", short: "Studio", run: () => host.push(new StudioPage(focused)) },
+      { id: "studio", label: focused ? "Studio: would you remix this?" : "Studio", short: "Studio", warm: loadStudio.warm, run: () => host.pushLazy(loadStudio, ({ StudioPage }) => new StudioPage(focused), focused?.id) },
     ]);
     return [...tabs, ...(shelf.controls() as Control[]), ...recover, ...shelf.pagers(), ...bar];
   }
 
   focusChanged(id: string) {
     // The top screen and Details follow the chosen cell.
-    if (this.#shelf.focusChanged(id)) this.#host.invalidate(true, true);
+    const shelf = this.#shelf;
+    const inShelf = shelf.focusChanged(id);
+    if (inShelf) this.#host.invalidate(true, true);
+    if (this.#tab !== "channels") return;
+    const channel = inShelf ? shelf.focused?.id : undefined;
+    if (channel === this.#stillFocus) return;
+    this.#stopStill();
+    this.#stillFocus = channel;
+    if (channel) this.#stillAt = this.#host.time + 350;
   }
 
+  #firstFrame = true;
+
   tick() {
+    this.#loadStill();
+    if (this.#firstFrame) {
+      this.#firstFrame = false;
+      if (!(globalThis.navigator as Navigator & { connection?: { saveData?: boolean } } | undefined)?.connection?.saveData) loadViewer.warm();
+    }
     const shelf = this.#shelf;
     const focused = this.#tab === "channels" ? undefined : (shelf as Collection<FlipnoteSummary>).focused;
-    const waiting = !!focused && this.#host.images.get(`thumb:${focused.id}`, (signal) => this.#host.source.thumbnail(focused.id, signal), performance.now()).state === "loading";
-    const animating = shelf.loading || shelf.revealing() || waiting;
-    return animating ? { top: true, bottom: true } : undefined;
+    const waiting = this.#tab !== "channels" && (!shelf.items.length ? shelf.loading
+      : !!focused && this.#host.images.peek(`thumb:${focused.id}`)?.state === "loading");
+    const time = this.#host.time;
+    const top = waiting && rifflePhase(time) !== this.#previewPose;
+    const bottom = shelf.animating(time);
+    if (top || bottom) return { top, bottom };
   }
 
   button(b: Button, down: boolean) {
@@ -161,6 +188,7 @@ export class HomePage implements Page {
   }
 
   drawTop(c: CanvasRenderingContext2D) {
+    this.#previewPose = rifflePhase(this.#host.time);
     const section = TABS.find(({ id }) => id === this.#tab)!.section;
     if (this.#tab === "channels") {
       const channel = (this.#shelf as Collection<Channel>).focused;
@@ -194,6 +222,41 @@ export class HomePage implements Page {
   }
 
   #newest = new Map<string, FlipnoteSummary | null>();
+  #stillFocus?: string;
+  #stillAt?: number;
+  #stillController?: AbortController;
+
+  #stopStill() {
+    const item = this.#stillFocus && this.#newest.get(this.#stillFocus);
+    if (item) this.#host.images.cancel(`thumb:${item.id}`);
+    this.#stillController?.abort();
+    this.#stillController = undefined;
+    this.#stillFocus = this.#stillAt = undefined;
+  }
+
+  #loadStill() {
+    const id = this.#stillFocus;
+    if (!id || this.#stillAt === undefined || this.#host.time < this.#stillAt) return;
+    if (this.#shelf.focused?.id !== id) return;
+    this.#stillAt = undefined;
+    const known = this.#newest.get(id);
+    if (known !== undefined) {
+      if (known) {
+        const entry = this.#host.images.peek(`thumb:${known.id}`);
+        if (!entry || (entry.retryAt !== undefined && performance.now() >= entry.retryAt)) this.#host.invalidate(true, false);
+      }
+      return;
+    }
+    const controller = this.#stillController = new AbortController();
+    const signal = AbortSignal.any([controller.signal, this.#host.signal]);
+    void this.#host.source.channelFlipnotes(id, 1, signal).then((page) => {
+      if (signal.aborted) return;
+      this.#newest.set(id, page.items[0] ?? null);
+      this.#host.invalidate(true, false);
+    }, () => {}).finally(() => {
+      if (this.#stillController === controller) this.#stillController = undefined;
+    });
+  }
 
   /** Frame 1 of the channel's newest flipbook, framed at the right of the top screen. */
   #channelStill(c: CanvasRenderingContext2D, channel: Channel) {
@@ -202,17 +265,13 @@ export class HomePage implements Page {
     panel(c, x - 2, y - 2, w + 4, h + 4, 2, color.card, color.edge);
     c.fillStyle = "#ffffff";
     c.fillRect(x, y, w, h);
-    if (!this.#newest.has(channel.id)) {
-      this.#newest.set(channel.id, null);
-      this.#host.source.channelFlipnotes(channel.id, 1, this.#host.signal).then((page) => {
-        this.#newest.set(channel.id, page.items[0] ?? null);
-        this.#host.invalidate(true, false);
-      }, () => {});
-    }
     const item = this.#newest.get(channel.id);
     if (!item) return;
-    const entry = this.#host.images.get(`thumb:${item.id}`, (signal) => this.#host.source.thumbnail(item.id, signal), performance.now());
-    if (entry.state === "ready" && entry.bitmap) drawFit(c, entry.bitmap, x, y, w, h);
+    const key = `thumb:${item.id}`;
+    const entry = channel.id === this.#stillFocus && this.#stillAt === undefined
+      ? this.#host.images.get(key, (signal) => this.#host.source.thumbnail(item.id, signal), performance.now())
+      : this.#host.images.peek(key);
+    if (entry?.state === "ready" && entry.bitmap) drawFit(c, entry.bitmap, x, y, w, h);
     drawText(c, "Newest", x, y + h + 6, color.muted);
   }
 

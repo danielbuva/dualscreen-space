@@ -1,5 +1,9 @@
 import type { PpmParser } from "flipnote.js/PpmParser";
 import { getAudioContext, getVolume, onVolume } from "../../os/sound";
+import { FlipbookError } from "./api/types";
+import { pageLoader } from "./pageLoaders";
+
+const loadDecoder = pageLoader(() => import("flipnote.js/PpmParser"));
 
 /**
  * Plays one Flipnote Studio (.ppm) animation onto a 256×192 screen.
@@ -41,8 +45,13 @@ export class FlipnotePlayer {
     this.#image = new ImageData(new Uint8ClampedArray(this.#pixels.buffer), parser.imageWidth, parser.imageHeight);
   }
 
+  static warm = loadDecoder.warm;
+
   static async open(buffer: ArrayBuffer) {
-    const { PpmParser } = await import("flipnote.js/PpmParser");
+    const { PpmParser } = await loadDecoder().catch(() => {
+      // The decoder didn't download, which Retry can fix: it doesn't mean the file is bad.
+      throw new FlipbookError("unreachable");
+    });
     if (!PpmParser.matchBuffer(buffer)) throw new Error("not a ppm");
     const parser = new PpmParser(buffer);
     if (!(parser.frameCount > 0) || !(parser.framerate > 0)) throw new Error("empty ppm");
@@ -178,18 +187,16 @@ export class FlipnotePlayer {
 
   /** Draw the current frame at the top-left of `c` (256×192 for this format). */
   draw(c: CanvasRenderingContext2D, x = 0, y = 0) {
-    this.#parser.getFramePixelsRgba(this.#frame, this.#pixels, this.#palette);
+    if (this.#frame !== this.#drawn) {
+      this.#parser.getFramePixelsRgba(this.#frame, this.#pixels, this.#palette);
+      this.#drawn = this.#frame;
+    }
     c.putImageData(this.#image, x, y);
-    this.#drawn = this.#frame;
   }
 
   /** The poster frame chosen by the creator. */
   get thumbFrame() {
     return Math.max(0, Math.min(this.frameCount - 1, this.#parser.thumbFrameIndex));
-  }
-
-  invalidate() {
-    this.#drawn = -1;
   }
 
   dispose() {

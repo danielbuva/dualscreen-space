@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from "../../../motion/tokens";
 import { drawBold, fitLabel, panel } from "../../../os/ui/draw";
 import { drawText, measure } from "../../../screens/font";
 import { COMMUNITY } from "../api/community";
@@ -111,9 +112,9 @@ export class HelpPage implements Page {
   }
 
   /** The diagram's highlight pulses twice a second. */
-  #pulse = -1;
+  #pulse = 0;
   tick() {
-    const pulse = Math.floor(this.#host.time / 250) % 2;
+    const pulse = prefersReducedMotion() ? 0 : Math.floor(this.#host.time / 250) % 2;
     if (pulse === this.#pulse) return undefined;
     this.#pulse = pulse;
     return { top: true, bottom: false };

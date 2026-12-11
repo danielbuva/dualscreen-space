@@ -1,10 +1,11 @@
+import { prefersReducedMotion } from "../../motion/tokens";
 import { fitLabel, panel } from "../../os/ui/draw";
 import type { Rect } from "../../os/ui/nav";
 import { drawText, measure } from "../../screens/font";
 import { failureOf, isAbort, type FlipbookError, type FlipnoteSummary, type Page as Paged } from "./api/types";
 import type { Control, Host } from "./host";
 import { drawFit } from "./images";
-import { color, edgeTab, noteCard, riffle, type Notice } from "./theme";
+import { color, edgeTab, noteCard, riffle, rifflePhase, type Notice } from "./theme";
 
 type C = CanvasRenderingContext2D;
 
@@ -35,6 +36,7 @@ export interface CollectionOptions<T> {
   key(item: T): string;
   label(item: T): string;
   open(item: T): void;
+  warm?: Control["warm"];
   /** Rows: the text drawn in each row. Grid cells draw thumbnails. */
   drawRow?(c: C, item: T, r: Rect, ink: string): void;
   thumbnail?(item: T): ((signal: AbortSignal) => Promise<Blob | null>) | undefined;
@@ -60,12 +62,16 @@ export class Collection<T> {
   items: T[] = [];
   error?: FlipbookError;
   loading = false;
+  loadedAt?: number;
   #pages = 0;
   #more = true;
   #view = 0;
   #controller?: AbortController;
   #host!: Host;
   #focusIndex = 0;
+  #pendingTurn?: number;
+  #paintedAt = -Infinity;
+  #rifflePose = -1;
   /** The last page turn, so the new page slides in from the arrow's side. */
   #slide = { at: -Infinity, dir: 1 };
 
@@ -94,6 +100,7 @@ export class Collection<T> {
 
   /** Stop any request in flight. Loaded items stay for coming back. */
   detach() {
+    this.#pendingTurn = undefined;
     this.#controller?.abort();
     this.#controller = undefined;
     if (this.loading) {
@@ -118,10 +125,13 @@ export class Collection<T> {
   reload() {
     this.detach();
     this.items = [];
+    this.loadedAt = undefined;
     this.#pages = 0;
     this.#more = true;
     this.#view = 0;
     this.#focusIndex = 0;
+    this.#turned = false;
+    this.#slide.at = -Infinity;
     this.error = undefined;
     void this.#fetch();
   }
@@ -143,10 +153,12 @@ export class Collection<T> {
       if (controller !== this.#controller) return;
       const seen = new Set(this.items.map(this.options.key));
       this.items.push(...page.items.filter((item) => !seen.has(this.options.key(item))));
+      this.loadedAt ??= performance.now();
       this.#pages = page.page;
       this.#more = page.hasMore && page.items.length > 0;
       this.error = undefined;
-      // Neighbours are fetched only once someone turns a page: opening a shelf asks for what's on screen.
+      const next = this.#pendingTurn;
+      if (next !== undefined && next < this.items.length) this.#show(next, 1);
       if (this.#turned) this.#prefetch();
     } catch (error) {
       if (isAbort(error) || controller !== this.#controller) return;
@@ -155,6 +167,7 @@ export class Collection<T> {
       this.#host.announce(this.error.message);
     } finally {
       if (controller === this.#controller) {
+        this.#pendingTurn = undefined;
         this.loading = false;
         this.#controller = undefined;
         this.#host.invalidate(true, true);
@@ -171,27 +184,18 @@ export class Collection<T> {
   }
 
   turn(delta: 1 | -1) {
+    if (delta < 0) this.#pendingTurn = undefined;
     if (delta < 0 && !this.canPrev) return false;
     if (delta > 0 && !this.canNext) return false;
     const next = this.#view + delta * this.perView;
     if (delta > 0 && next >= this.items.length) {
-      // Fetch the next provider page, then show it.
-      void this.#fetch().then(() => {
-        if (next < this.items.length) {
-          this.#view = next;
-          this.#slide = { at: performance.now(), dir: 1 };
-          this.#focusIndex = next;
-          this.#host.focus(this.cellId(next));
-        }
-      });
+      // The provider page may already be loading.
+      this.#pendingTurn = next;
+      void this.#fetch();
       return true;
     }
-    this.#view = Math.max(0, next);
-    this.#slide = { at: performance.now(), dir: delta };
-    this.#turned = true;
+    this.#show(next, delta);
     this.#prefetch();
-    this.#focusIndex = Math.min(this.items.length - 1, this.#view);
-    this.#host.focus(this.cellId(this.#focusIndex));
     // Prefetch the following provider page while the last screenful is viewed.
     if (this.#view + this.perView * 2 > this.items.length) void this.#fetch();
     return true;
@@ -199,15 +203,29 @@ export class Collection<T> {
 
   #turned = false;
 
-  /** Ask for the thumbnails of this screenful and the ones either side, so a turned page lands full. */
+  #show(view: number, dir: 1 | -1) {
+    this.#view = this.#focusIndex = view;
+    this.#slide = { at: prefersReducedMotion() ? -Infinity : performance.now(), dir };
+    this.#turned = true;
+    this.#host.focus(this.cellId(view));
+  }
+
+  /** Load the visible thumbnails first, then warm the next screenful within budget. */
   #prefetch() {
     const loader = this.options.thumbnail;
-    if (!loader || !this.#host) return;
+    if (!loader) return;
     const now = performance.now();
-    const from = Math.max(0, this.#view - this.perView), to = Math.min(this.items.length, this.#view + this.perView * 2);
-    for (const item of this.items.slice(from, to)) {
+    const images = this.#host.images;
+    const next = this.#view + this.perView;
+    const end = Math.min(next + this.perView, this.items.length);
+    for (let i = this.#view; i < end; i++) {
+      const prefetch = i >= next;
+      if (prefetch && !images.canPrefetch(now)) break;
+      const item = this.items[i];
+      const key = `thumb:${this.options.key(item)}`;
+      if (prefetch && images.peek(key)) continue;
       const load = loader(item);
-      if (load) this.#host.images.get(`thumb:${this.options.key(item)}`, load, now);
+      if (load) images.get(key, load, now);
     }
   }
 
@@ -246,6 +264,7 @@ export class Collection<T> {
         rect,
         kind: this.options.layout === "grid" ? "cell" : "row",
         group: this.options.noun,
+        warm: this.options.warm,
         run: () => {
           this.#focusIndex = index;
           this.#host.sound("select");
@@ -255,11 +274,13 @@ export class Collection<T> {
           // A fresh page slides in from the side of the arrow that turned it.
           const k = Math.min(1, (performance.now() - this.#slide.at) / SLIDE_MS);
           const dx = Math.round((1 - k) * (1 - k) * 48 * this.#slide.dir);
-          c.save();
-          c.translate(dx, 0);
+          if (dx) {
+            c.save();
+            c.translate(dx, 0);
+          }
           if (this.options.layout === "grid") this.#drawCell(c, item, rect, index, look.pressed, look.focused);
           else this.#drawRow(c, item, rect, look.pressed, look.focused);
-          c.restore();
+          if (dx) c.restore();
         },
       });
     });
@@ -349,21 +370,24 @@ export class Collection<T> {
     panel(c, x + 1, thumbY, w - 2, thumbH, 1, color.accent, color.accentDark);
   }
 
-  /** Whether any visible thumbnail is still wiping in (keep repainting). */
+  /** Keep repainting until the slide and visible wipes have drawn their last frame. */
   revealing() {
-    const now = performance.now();
-    if (now - this.#slide.at < SLIDE_MS + 50) return true;
+    if (this.#paintedAt < this.#slide.at + SLIDE_MS) return true;
     if (this.options.layout !== "grid" || !this.options.thumbnail) return false;
     return this.items.slice(this.#view, this.#view + this.perView).some((item) => {
-      const loader = this.options.thumbnail?.(item);
-      if (!loader) return false;
-      const entry = this.#host.images.get(`thumb:${this.options.key(item)}`, loader, now);
-      return entry.state === "ready" && now - entry.readyAt < REVEAL_MS + 100;
+      const entry = this.#host.images.peek(`thumb:${this.options.key(item)}`);
+      return entry?.state === "ready" && this.#paintedAt < entry.readyAt + REVEAL_MS;
     });
+  }
+
+  animating(time: number) {
+    return (this.loading && rifflePhase(time) !== this.#rifflePose) || this.revealing();
   }
 
   /** The loading, empty or failure card in place of the shelf. Returns true if drawn. */
   drawState(c: C, notice: (error: FlipbookError) => Notice, time: number, rect = STATE_RECT) {
+    this.#paintedAt = performance.now();
+    this.#rifflePose = rifflePhase(time);
     if (this.items.length) {
       if (this.loading) riffle(c, 128, 154, time);
       if (this.options.scrollbar) this.#drawScrollbar(c);

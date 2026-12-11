@@ -325,6 +325,11 @@ export class System {
     return !!this.#fade || this.#shuttingDown;
   }
 
+  /** The app on display while the screens fade out or the console turns off (its lazy route, for an app loaded by one). */
+  get leavingApp() {
+    return this.#fade?.phase === "cover" || this.#shuttingDown ? this.app : null;
+  }
+
   #restoreScreens() {
     if (!this.#covered || !this.#snaps) return;
     for (const k of LCDS) this.screens[k].ctx.drawImage(this.#snaps[k].canvas, 0, 0);

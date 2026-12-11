@@ -24,6 +24,9 @@ export function flipbookControls(onToggle: () => void, onText: (value: string) =
   const heading = document.createElement("h2");
   const status = document.createElement("p");
   status.setAttribute("role", "status");
+  const announcement = document.createElement("p");
+  announcement.setAttribute("aria-live", "polite");
+  announcement.setAttribute("style", "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)");
   const form = document.createElement("form");
   const field = document.createElement("input");
   field.type = "text";
@@ -39,7 +42,7 @@ export function flipbookControls(onToggle: () => void, onText: (value: string) =
     onText(field.value);
   });
   const actions = document.createElement("div");
-  content.append(heading, status, form, actions);
+  content.append(heading, status, form, actions, announcement);
   details.addEventListener("toggle", onToggle);
   details.append(summary, content);
   document.body.append(details);
@@ -47,13 +50,17 @@ export function flipbookControls(onToggle: () => void, onText: (value: string) =
   const unsubscribe = system.subscribe(syncVisibility);
   syncVisibility();
   const runs = new Map<string, () => void>();
-  let shown = "";
+  const buttons = new Map<string, HTMLButtonElement>();
+  let shown: readonly MirrorControl[] = [];
   let shownText: string | undefined;
 
   return {
     get open() { return details.open; },
     announce(message: string) {
-      if (details.open && status.textContent !== message) status.textContent = message;
+      if (details.open) announcement.textContent = message;
+    },
+    clearStatus(message: string) {
+      if (status.textContent === message) status.textContent = "";
     },
     remove() {
       unsubscribe();
@@ -61,8 +68,7 @@ export function flipbookControls(onToggle: () => void, onText: (value: string) =
     },
     render(title: string, message: string, controls: readonly MirrorControl[], text?: { label: string; value: string }) {
       if (!details.open) return;
-      const focused = content.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.action : undefined;
-      heading.textContent = title;
+      if (heading.textContent !== title) heading.textContent = title;
       if (status.textContent !== message) status.textContent = message;
       form.hidden = !text;
       if (text) {
@@ -73,14 +79,26 @@ export function flipbookControls(onToggle: () => void, onText: (value: string) =
         if (text.value !== shownText) field.value = text.value;
         shownText = text.value;
       } else shownText = undefined;
-      // Buttons always run the latest control, and are rebuilt only when what they
-      // show changes, so a repaint can't remove a button between press and release.
+      // Keep buttons in place when only their labels or states change.
       runs.clear();
       for (const control of controls) runs.set(control.id, control.run);
-      const shape = JSON.stringify(controls.map(({ id, label, current, disabled, group }) => [id, label, current, disabled, group]));
-      if (shape === shown) return;
-      shown = shape;
-      const buttons = new Map<string, HTMLButtonElement>();
+      if (controls.length === shown.length && controls.every(({ id, group }, i) => id === shown[i].id && group === shown[i].group)) {
+        controls.forEach(({ id, label, current, disabled }, i) => {
+          const button = buttons.get(id)!;
+          const old = shown[i];
+          if (old.label !== label) button.textContent = label;
+          if (!!old.disabled !== !!disabled) button.disabled = !!disabled;
+          if (old.current !== current) {
+            if (current === undefined) button.removeAttribute("aria-pressed");
+            else button.setAttribute("aria-pressed", String(current));
+          }
+        });
+        shown = controls;
+        return;
+      }
+      shown = controls;
+      const focused = content.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.action : undefined;
+      buttons.clear();
       const groups = new Map<string, HTMLElement>();
       actions.replaceChildren();
       for (const control of controls) {

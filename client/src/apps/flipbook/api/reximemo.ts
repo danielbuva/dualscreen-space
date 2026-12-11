@@ -18,7 +18,7 @@ import {
 } from "./types";
 import { COMMUNITY_API_PATH } from "../../../../../shared/src/community";
 import { COMMUNITY } from "./community";
-import { clearSession, readSession, validKey, writeSession, type StoredSession } from "./session";
+import { clearSession, readSession, trackSession, validKey, writeSession, type StoredSession } from "./session";
 
 /**
  * RexiMemo API v1 adapter (https://reximemo.net/api/docs), through DualScreen
@@ -249,6 +249,7 @@ export class RexiMemoSource implements FlipbookSource {
   #fetch: typeof fetch;
   #now: () => number;
   #session: StoredSession | null;
+  #sessionSignal?: AbortSignal;
   #active = 0;
   #queue: (() => void)[] = [];
   #pausedUntil = 0;
@@ -258,11 +259,16 @@ export class RexiMemoSource implements FlipbookSource {
     this.#fetch = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
     this.#now = options.now ?? Date.now;
     this.#session = readSession(this.#now());
+    this.#sessionSignal = trackSession(this.#session?.key);
   }
 
   get signedIn() {
     if (this.#session && this.#session.expiresAt <= this.#now()) this.signOut();
-    return !!this.#session;
+    return !!this.#session && !this.#sessionSignal?.aborted;
+  }
+
+  get sessionSignal() {
+    return this.signedIn ? this.#sessionSignal : undefined;
   }
 
   get accountName() {
@@ -310,8 +316,9 @@ export class RexiMemoSource implements FlipbookSource {
     const headers: Record<string, string> = { Accept: "application/json" };
     const mode = init.auth ?? "public";
     if (mode === "user" && !this.signedIn) throw new FlipbookError("signin");
-    const auth = mode !== "public" && this.signedIn;
-    if (auth) headers.Authorization = `Bearer ${this.#session!.key}`;
+    const key = mode !== "public" && this.signedIn ? this.#session?.key : undefined;
+    const session = this.#sessionSignal;
+    if (key) headers.Authorization = `Bearer ${key}`;
     if (init.body !== undefined) headers["Content-Type"] = "application/json";
     await this.#slot(signal);
     // A 429 may have arrived while this request waited for its turn.
@@ -342,14 +349,14 @@ export class RexiMemoSource implements FlipbookSource {
       this.#release();
     }
     if (response.ok) return response;
-    const kind = statusKind(response.status, auth, path === "/auth/login-code" ? "none" : mode);
+    const kind = statusKind(response.status, !!key, path === "/auth/login-code" ? "none" : mode);
     let retryAfter: number | undefined;
     if (kind === "rate") {
       const header = Number(response.headers.get("Retry-After"));
       retryAfter = Number.isFinite(header) && header > 0 ? Math.min(header, 3600) : RATE_PAUSE_S;
       this.#pausedUntil = this.#now() + retryAfter * 1000;
     }
-    if (kind === "expired") this.signOut();
+    if (kind === "expired" && this.#session?.key === key && this.#sessionSignal === session) this.signOut();
     let message: string = kind;
     try {
       const body = obj(await response.json());
@@ -529,12 +536,15 @@ export class RexiMemoSource implements FlipbookSource {
     const key = body.api_key;
     const expiresAt = time(body, "expires_at") ?? (num(body, "expires_in_seconds") ?? 0) * 1000 + this.#now();
     if (!validKey(key) || !(expiresAt > this.#now())) throw new FlipbookError("server", "unreadable credential");
+    const lifetime = this.#sessionSignal = trackSession(key, true);
     this.#session = { key, expiresAt };
     writeSession(this.#session);
     try {
       const account = await this.account(signal);
-      this.#session = { ...this.#session, name: account.name };
-      writeSession(this.#session);
+      if (lifetime && !lifetime.aborted) {
+        this.#session = { key, expiresAt, name: account.name };
+        writeSession(this.#session);
+      }
       return account;
     } catch (error) {
       // A sign-in abandoned while its profile loads stays abandoned: the caller must not navigate on.
@@ -547,6 +557,8 @@ export class RexiMemoSource implements FlipbookSource {
 
   signOut() {
     this.#session = null;
+    if (this.#sessionSignal?.aborted) return;
+    this.#sessionSignal = trackSession();
     clearSession();
   }
 

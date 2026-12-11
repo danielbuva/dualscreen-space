@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { PpmParser } from "flipnote.js/PpmParser";
 import { FlipbookApp } from "../../../client/src/apps/flipbook/FlipbookApp";
 import type { Page } from "../../../client/src/apps/flipbook/host";
+import { loadAccount, loadHelp, loadSearch, loadStudio, loadTextEntry, loadViewer } from "../../../client/src/apps/flipbook/pageLoaders";
 import type { FlipbookSource } from "../../../client/src/apps/flipbook/api/types";
 import { RexiMemoSource } from "../../../client/src/apps/flipbook/api/reximemo";
 import { COMMUNITY_API_PATH } from "../../../shared/src/community";
@@ -17,7 +18,7 @@ vi.mock("../../../client/src/os/System", () => ({
 vi.mock("../../../client/src/motion/tokens", async (load) => ({ ...await load<object>(), prefersReducedMotion: () => true }));
 // The accessible mirror is DOM; these tests drive pages through the same controls it lists.
 vi.mock("../../../client/src/apps/flipbook/controls", () => ({
-  flipbookControls: () => ({ open: false, announce() {}, remove() {}, render() {} }),
+  flipbookControls: () => ({ open: false, announce() {}, clearStatus() {}, remove() {}, render() {} }),
 }));
 
 /** A 2D context that accepts every call, so pages can draw in Node. */
@@ -58,8 +59,13 @@ async function settle(app: FlipbookApp) {
   }
 }
 
+beforeAll(async () => {
+  await Promise.all([loadAccount(), loadHelp(), loadSearch(), loadStudio(), loadTextEntry(), loadViewer()]);
+});
+
 beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("no network in this test"))));
+  vi.stubGlobal("document", { createElement: () => ({ getContext: canvas }) });
   vi.stubGlobal("window", { open: vi.fn() });
   const stored = new Map<string, string>();
   vi.stubGlobal("localStorage", { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v), removeItem: (k: string) => void stored.delete(k) });

@@ -7,9 +7,8 @@ import { Collection, failureNotice, failureSentence, needsSignIn } from "../coll
 import type { Control, Host, Page } from "../host";
 import { drawFit } from "../images";
 import { color, drawLines, header, iconLink, noteCard, paper, wrapLines } from "../theme";
-import { AccountPage } from "./account";
+import { loadAccount, loadViewer } from "../pageLoaders";
 import { backItem, barControls, pagedHint, drawFlipnotePreview, drawCollectionState, hint, recoveryControls, tabControls } from "./common";
-import { FlipnotePage } from "./flipnote";
 
 const PROFILE_MS = 1000;
 
@@ -26,6 +25,7 @@ export class CreatorPage implements Page {
   #shelves = new Map<CreatorShelf, Collection<FlipnoteSummary>>();
   #controller = new AbortController();
   #following = false;
+  #covered = false;
 
   constructor(ref: CreatorRef) {
     this.#ref = ref;
@@ -36,6 +36,11 @@ export class CreatorPage implements Page {
   }
 
   #enteredAt = 0;
+  #intro = true;
+
+  get #current() {
+    return !this.#covered && !this.#controller.signal.aborted && !this.#host.signal.aborted;
+  }
 
   enter(host: Host) {
     this.#host = host;
@@ -47,12 +52,14 @@ export class CreatorPage implements Page {
   async #load() {
     const signal = AbortSignal.any([this.#controller.signal, this.#host.signal]);
     try {
-      this.#creator = await this.#host.source.creator(this.#ref.id, signal);
+      const creator = await this.#host.source.creator(this.#ref.id, signal);
+      if (signal.aborted) return;
+      this.#creator = creator;
       this.#error = undefined;
     } catch (error) {
-      if (!isAbort(error)) this.#error = failureOf(error);
+      if (!signal.aborted && !isAbort(error)) this.#error = failureOf(error);
     }
-    this.#host.invalidate(true, true);
+    if (this.#current) this.#host.invalidate(true, true);
   }
 
   leave() {
@@ -61,10 +68,12 @@ export class CreatorPage implements Page {
   }
 
   suspend() {
+    this.#covered = true;
     this.#collection.detach();
   }
 
   resume() {
+    this.#covered = false;
     if (needsSignIn(this.#error)) void this.#load();
     const shelf = this.#collection;
     if (needsSignIn(shelf.error)) shelf.reload();
@@ -83,7 +92,8 @@ export class CreatorPage implements Page {
         load: (page, signal) => this.#host.source.creatorShelf(this.#ref.id, shelf, page, signal),
         key: (item) => item.id,
         label: (item) => `${item.title || "Untitled"} by ${item.creator.name}`,
-        open: (item) => this.#host.push(new FlipnotePage(item)),
+        warm: loadViewer.warm,
+        open: (item) => this.#host.pushLazy(loadViewer, ({ FlipnotePage }) => new FlipnotePage(item), item.id),
         thumbnail: (item) => (signal) => this.#host.source.thumbnail(item.id, signal),
         empty: shelf === "flipnotes"
           ? { title: "No flipbooks yet", body: `${this.#ref.name} hasn't posted a flipbook.` }
@@ -106,7 +116,7 @@ export class CreatorPage implements Page {
   #follow() {
     const host = this.#host;
     if (!host.source.signedIn) {
-      host.push(new AccountPage(`Sign in to follow ${this.#ref.name}.`));
+      host.pushLazy(loadAccount, ({ AccountPage }) => new AccountPage(`Sign in to follow ${this.#ref.name}.`));
       return;
     }
     const creator = this.#creator;
@@ -118,18 +128,17 @@ export class CreatorPage implements Page {
     this.#following = true;
     host.sound(enabled ? "join" : "leave");
     host.invalidate(true, true);
-    const signal = AbortSignal.any([this.#controller.signal, host.signal]);
-    host.source.setFollow(creator.id, enabled, signal).then(() => {
-      host.announce(enabled ? `Following ${creator.name}` : `Stopped following ${creator.name}`);
+    host.source.setFollow(creator.id, enabled, AbortSignal.timeout(30_000)).then(() => {
+      if (this.#current) host.announce(enabled ? `Following ${creator.name}` : `Stopped following ${creator.name}`);
     }, (error: unknown) => {
-      if (isAbort(error)) return;
       creator.followed = !enabled;
       if (creator.followers !== undefined) creator.followers -= enabled ? 1 : -1;
+      if (!this.#current) return;
       host.sound("error");
       host.announce(failureNotice(failureOf(error), "this profile", host.source.name).body);
     }).finally(() => {
       this.#following = false;
-      host.invalidate(true, true);
+      if (this.#current) host.invalidate(true, true);
     });
   }
 
@@ -145,12 +154,12 @@ export class CreatorPage implements Page {
       backItem(host),
       host.source.capabilities.follow ? {
         id: "follow", label: followed ? `Unfollow ${this.#ref.name}` : `Follow ${this.#ref.name}`, short: followed ? "Following ✓" : "Follow",
-        run: () => this.#follow(),
+        warm: host.source.signedIn ? undefined : loadAccount.warm, run: () => this.#follow(),
       } : null,
       { id: "open", label: `Open profile on ${host.source.name}`, short: "Open", icon: iconLink,
         run: () => host.openExternal(this.#creator?.webUrl ?? host.source.creatorUrl(this.#ref)) },
     ]);
-    const recover = recoveryControls(host, collection.error, () => collection.retry(), () => host.push(new AccountPage()));
+    const recover = recoveryControls(host, collection.error, () => collection.retry());
     return [...tabs, ...collection.controls(), ...recover, ...collection.pagers(), ...bar];
   }
 
@@ -170,8 +179,10 @@ export class CreatorPage implements Page {
 
   tick() {
     const c = this.#collection;
-    const intro = this.#host.time - this.#enteredAt <= PROFILE_MS + 50;
-    return c.loading || c.revealing() || intro || (!this.#creator && !this.#error) ? { top: true, bottom: true } : undefined;
+    const introEnded = this.#intro && this.#host.time - this.#enteredAt > PROFILE_MS;
+    if (introEnded) this.#intro = false;
+    if (c.animating(this.#host.time)) return { top: true, bottom: true };
+    if (introEnded) return { top: true };
   }
 
   status() {
@@ -181,8 +192,7 @@ export class CreatorPage implements Page {
 
   drawTop(c: CanvasRenderingContext2D) {
     // The profile first, for a moment, then the grid's chosen flipbook.
-    const settled = this.#host.time - this.#enteredAt > PROFILE_MS;
-    const focused = this.#inGrid && settled ? this.#collection.focused : undefined;
+    const focused = this.#inGrid && !this.#intro ? this.#collection.focused : undefined;
     if (focused) return drawFlipnotePreview(c, this.#host, "Creator", focused, { title: "", body: "" });
     paper(c, true);
     header(c, "Creator", this.#host.source.name);

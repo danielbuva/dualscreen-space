@@ -6,12 +6,13 @@ import { FlipbookError, type ChannelRef, type CreatorRef, type FlipnoteSummary, 
 import { Collection, failureSentence, needsSignIn } from "../collection";
 import type { Control, Host, Page } from "../host";
 import { color, header, noteCard, paper } from "../theme";
-import { AccountPage } from "./account";
+import { loadViewer } from "../pageLoaders";
 import { ChannelPage } from "./channel";
 import { backItem, barControls, drawCollectionState, drawFlipnotePreview, hint, recoveryControls, tabControls } from "./common";
 import { CreatorPage } from "./creator";
-import { FlipnotePage } from "./flipnote";
 import { TextEntryPage } from "./textEntry";
+
+export { TextEntryPage };
 
 type Tab = "flipnotes" | "creators" | "channels";
 
@@ -50,7 +51,8 @@ export class SearchPage implements Page {
       load: once((results) => results.flipnotes),
       key: (item) => item.id,
       label: (item) => `${item.title || "Untitled"} by ${item.creator.name}`,
-      open: (item) => this.#host.push(new FlipnotePage(item)),
+      warm: loadViewer.warm,
+      open: (item) => this.#host.pushLazy(loadViewer, ({ FlipnotePage }) => new FlipnotePage(item), item.id),
       thumbnail: (item) => (signal) => this.#host.source.thumbnail(item.id, signal),
       empty: { title: "No flipbooks found", body: `Nothing matched "${query}". Try other words.` },
     });
@@ -125,13 +127,14 @@ export class SearchPage implements Page {
     return [
       ...tabs,
       ...collection.controls(),
-      ...recoveryControls(host, collection.error, () => this.#retry(), () => host.push(new AccountPage())),
+      ...recoveryControls(host, collection.error, () => this.#retry()),
       ...collection.pagers(),
       ...barControls([
         backItem(host),
         this.#tab === "flipnotes" ? {
           id: "details", label: focused ? `Details: ${focused.title || "Untitled"}` : "Details", short: "Details", disabled: !focused,
-          run: () => focused && host.push(new FlipnotePage(focused, { details: true })),
+          warm: loadViewer.warm,
+          run: () => focused && host.pushLazy(loadViewer, ({ FlipnotePage }) => new FlipnotePage(focused, { details: true }), `details:${focused.id}`),
         } : null,
         { id: "again", label: "New search", run: () => host.replace(searchPage(this.#query)) },
       ]),
@@ -162,7 +165,7 @@ export class SearchPage implements Page {
 
   tick() {
     const c = this.#collection as Collection<unknown>;
-    return c.loading || c.revealing() ? { top: true, bottom: true } : undefined;
+    if (c.animating(this.#host.time)) return { top: true, bottom: true };
   }
 
   #noun() {

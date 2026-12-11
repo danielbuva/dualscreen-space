@@ -6,6 +6,7 @@ import type { FlipbookError, FlipnoteSummary } from "../api/types";
 import { failureNotice, needsSignIn, type Collection } from "../collection";
 import type { Control, Host, Page } from "../host";
 import { drawFit } from "../images";
+import { loadAccount } from "../pageLoaders";
 import { BAR, color, header, iconLink, noteCard, paper, riffle, type Notice } from "../theme";
 
 type C = CanvasRenderingContext2D;
@@ -15,10 +16,11 @@ export const CARD: Rect = { x: 12, y: 32, w: 232, h: 82 };
 const ACTION_Y = 122;
 
 /** Buttons that resolve a failure: sign in, retry, or open the provider. */
-export function recoveryControls(host: Host, error: FlipbookError | undefined, retry: () => void, signIn: () => void): Control[] {
+export function recoveryControls(host: Host, error: FlipbookError | undefined, retry: () => void): Control[] {
   if (!error) return [];
   if (needsSignIn(error)) {
-    return [{ id: "recover-signin", label: "Sign in", kind: "primary", rect: { x: 72, y: ACTION_Y, w: 112, h: 24 }, run: signIn }];
+    return [{ id: "recover-signin", label: "Sign in", kind: "primary", rect: { x: 72, y: ACTION_Y, w: 112, h: 24 }, warm: loadAccount.warm,
+      run: () => host.pushLazy(loadAccount, ({ AccountPage }) => new AccountPage()) }];
   }
   const out: Control[] = [];
   if (error.kind !== "missing" && error.kind !== "forbidden") {
@@ -88,6 +90,7 @@ export interface BarItem {
   id: string;
   label: string;
   run(): void;
+  warm?: Control["warm"];
   short?: string;
   icon?: Control["icon"];
   disabled?: boolean;
@@ -117,7 +120,7 @@ export function backItem(host: Host, label = "Back"): BarItem {
 
 /** Slim index tabs along the top of the touch screen, like tabs on a pad's pages. */
 export const TAB_Y = 2, TAB_H = 15;
-export function tabControls(tabs: { id: string; label: string; run(): void; short?: string; icon?: Control["icon"]; disabled?: boolean }[], current: string, y = TAB_Y): Control[] {
+export function tabControls(tabs: BarItem[], current: string, y = TAB_Y): Control[] {
   const widths = tabs.map(({ label, short, icon }) => (short === "" && icon ? 14 : measure(short ?? label) + 10));
   const total = widths.reduce((a, b) => a + b, 0) + 3 * (tabs.length - 1);
   // Leave the top-right corner for the page counter.

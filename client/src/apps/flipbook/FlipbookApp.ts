@@ -1,6 +1,7 @@
 import { SCREEN_H, SCREEN_W } from "@dualscreen/shared";
 import { duration, ease, prefersReducedMotion, Tween } from "../../motion/tokens";
 import { screenBuffer } from "../../screens/Screen";
+import { system } from "../../os/System";
 import { ScreenChange, type App, type AppContext, type Button, type SoundName, type TextModifiers, type TouchEvent } from "../../os/types";
 import { drawBold, panel } from "../../os/ui/draw";
 import { inRect, spatialNext, type Dir } from "../../os/ui/nav";
@@ -12,10 +13,13 @@ import { RexiMemoSource } from "./api/reximemo";
 import { flipbookControls } from "./controls";
 import type { Control, Host, Page } from "./host";
 import { ImageShelf } from "./images";
+import type { PageLoader } from "./pageLoaders";
 import { TitlePage } from "./pages/title";
-import { barStrip, barTab, button as drawButton, color, focus as drawFocus } from "./theme";
+import { barStrip, barTab, button as drawButton, color, focus as drawFocus, wrapLines } from "./theme";
 
 const TRANSITION_MS = duration.medium;
+const OPENING = "Opening…";
+const OPEN_FAILED = "Couldn't open that. Check your connection.";
 
 interface Transition {
   /** +1 pushes deeper (content moves left), -1 returns. */
@@ -50,6 +54,8 @@ export class FlipbookApp implements App, Host {
   #mirrorQueued = false;
   #scratch?: CanvasRenderingContext2D;
   #active = false;
+  #activation?: string;
+  #opening?: { load: PageLoader<unknown>; target?: string; control?: string; timer: ReturnType<typeof setTimeout> };
 
   constructor(_model: ConsoleModel | undefined, options: FlipbookOptions) {
     this.source = options.source;
@@ -81,6 +87,7 @@ export class FlipbookApp implements App, Host {
 
   stop() {
     this.#active = false;
+    this.#cancelLazy();
     this.#lifetime.abort();
     for (const page of this.#stack.reverse()) page.leave();
     this.#stack = [];
@@ -101,14 +108,48 @@ export class FlipbookApp implements App, Host {
 
   push(page: Page) {
     if (!this.#active) return;
+    this.#cancelLazy();
     this.#beginTransition(1);
     this.#page?.suspend?.();
     this.images.cancelPending();
     this.#open(page);
   }
 
+  pushLazy<T>(load: PageLoader<T>, make: (module: T) => Page, target?: string) {
+    const page = this.#page;
+    if (!this.#active || !page || system.leavingApp?.id === this.id) return;
+    if (load.loaded !== undefined) return this.push(make(load.loaded));
+    if (this.#opening?.load === load && this.#opening.target === target) return;
+    this.#cancelLazy();
+    const current = () => {
+      if (this.#opening !== opening) return false;
+      if (system.leavingApp?.id !== this.id) return true;
+      this.#cancelLazy();
+      return false;
+    };
+    const opening = { load, target, control: this.#activation, timer: setTimeout(() => {
+      if (current()) this.notice(OPENING);
+    }, 150) };
+    this.#opening = opening;
+    void load().then((module) => {
+      if (current()) this.push(make(module));
+    }, () => {
+      if (!current()) return;
+      this.#cancelLazy();
+      this.sound("error");
+      this.notice(OPEN_FAILED);
+    });
+  }
+
+  #cancelLazy() {
+    clearTimeout(this.#opening?.timer);
+    this.#opening = undefined;
+    if (this.#notice?.text === OPENING || this.#notice?.text === OPEN_FAILED) this.#clearNotice();
+  }
+
   replace(page: Page) {
     if (!this.#active) return;
+    this.#cancelLazy();
     this.#beginTransition(1);
     this.#stack.pop()?.leave();
     this.images.cancelPending();
@@ -117,6 +158,7 @@ export class FlipbookApp implements App, Host {
 
   pop() {
     if (!this.#active) return;
+    this.#cancelLazy();
     if (this.#stack.length <= 1) return this.exit();
     this.#beginTransition(-1);
     const leaving = this.#stack.pop()!;
@@ -131,6 +173,7 @@ export class FlipbookApp implements App, Host {
   }
 
   exit() {
+    this.#cancelLazy();
     this.#ctx.sound("close");
     this.#ctx.transition("menu");
   }
@@ -143,7 +186,8 @@ export class FlipbookApp implements App, Host {
     }
     const top = this.#transition?.top ?? screenBuffer();
     const bottom = this.#transition?.bottom ?? screenBuffer();
-    top.drawImage(this.#ctx.screens.top.canvas, 0, 0);
+    const source = this.#noticePainted ? this.#cleanTop!.canvas : this.#ctx.screens.top.canvas;
+    top.drawImage(source, 0, 0);
     bottom.drawImage(this.#ctx.screens.bottom.canvas, 0, 0);
     const progress = new Tween(TRANSITION_MS, ease.out);
     progress.retarget(1, this.#time);
@@ -177,10 +221,24 @@ export class FlipbookApp implements App, Host {
   }
 
   #notice?: { text: string; until: number };
+  #noticePainted = false;
+  #cleanTop?: CanvasRenderingContext2D;
 
   notice(message: string) {
-    this.#notice = { text: message, until: this.#time + NOTICE_MS };
-    this.announce(message);
+    this.#notice = { text: message, until: message === OPENING ? Infinity : this.#time + NOTICE_MS };
+    if (message === OPENING || message === OPEN_FAILED) this.#syncMirror();
+    else this.announce(message);
+    this.invalidate(true, false);
+  }
+
+  #clearNotice() {
+    const text = this.#notice?.text;
+    if (!text) return;
+    this.#notice = undefined;
+    if (text === OPENING || text === OPEN_FAILED) {
+      this.#mirror?.clearStatus(text);
+      this.#syncMirror();
+    }
     this.invalidate(true, false);
   }
 
@@ -193,22 +251,25 @@ export class FlipbookApp implements App, Host {
     panel(c, x, y, w, 30, 2, color.card, color.edge);
     c.fillStyle = color.heart;
     c.fillRect(126, y - 4, 6, 6);
-    drawBold(c, notice.text, x + 14, y + 9, color.ink);
+    const lines = notice.text === OPEN_FAILED ? wrapLines(notice.text, w - 28) : [notice.text];
+    lines.forEach((line, i) => drawBold(c, line, x + 14, y + 9 + i * 9, color.ink));
   }
 
   // ---- accessible mirror --------------------------------------------------------
 
   #syncMirror() {
-    if (this.#mirrorQueued) return;
+    if (!this.#mirror?.open || this.#mirrorQueued) return;
     this.#mirrorQueued = true;
     queueMicrotask(() => {
       this.#mirrorQueued = false;
       const page = this.#page;
       if (!page || !this.#mirror?.open) return;
       const text = page.wantsText?.() ? page.textField?.() : undefined;
-      this.#mirror.render(page.title, page.status?.() ?? "", page.controls().map((control) => ({
+      const notice = this.#notice?.text;
+      const status = notice === OPENING || notice === OPEN_FAILED ? notice : page.status?.() ?? "";
+      this.#mirror.render(page.title, status, page.controls().map((control) => ({
         id: control.id, label: control.label, current: control.current, disabled: control.disabled, group: control.group,
-        run: () => this.#activate(control),
+        run: () => { if (this.#page === page) this.#activate(control); },
       })), text);
     });
   }
@@ -224,30 +285,35 @@ export class FlipbookApp implements App, Host {
     this.#time += dt * 1000;
     const page = this.#page;
     if (!page) return false;
+    if (system.leavingApp?.id === this.id) {
+      this.#cancelLazy();
+      this.#clearNotice();
+    }
     const animating = page.tick?.(dt);
     if (animating?.top) this.#dirtyTop = true;
     if (animating?.bottom) this.#dirtyBottom = true;
-    if (this.#notice) {
-      this.#dirtyTop = true;
-      if (this.#time > this.#notice.until) this.#notice = undefined;
-    }
+    if (this.#notice && this.#time >= this.#notice.until) this.#clearNotice();
     const transition = this.#transition;
     if (transition) {
       this.#dirtyTop = this.#dirtyBottom = true;
       if (transition.progress.done(this.#time)) this.#transition = undefined;
     }
+    const controls = this.#dirtyBottom ? page.controls() : undefined;
+    if (controls) this.#settleFocus(controls);
     let changed = ScreenChange.None;
     if (this.#dirtyTop) {
       const c = this.#ctx.screens.top.ctx;
       page.drawTop(c);
-      this.#drawNotice(c);
       if (transition) this.#composeTop(c, transition);
+      this.#noticePainted = !!this.#notice;
+      if (this.#notice) {
+        (this.#cleanTop ??= screenBuffer()).drawImage(c.canvas, 0, 0);
+        this.#drawNotice(c);
+      }
       changed |= ScreenChange.Top;
     }
-    if (this.#dirtyBottom) {
+    if (controls) {
       const c = this.#ctx.screens.bottom.ctx;
-      const controls = page.controls();
-      this.#settleFocus(controls);
       page.drawBottom(c);
       if (controls.some(({ kind }) => kind === "bar")) barStrip(c);
       for (const control of controls) this.#drawControl(c, control);
@@ -284,7 +350,6 @@ export class FlipbookApp implements App, Host {
     }
     if (next !== this.#focus) {
       this.#focus = next;
-      // The top screen follows focus; repaint it on the next frame.
       this.#page?.focusChanged?.(next);
       this.#dirtyTop = true;
     }
@@ -293,8 +358,6 @@ export class FlipbookApp implements App, Host {
   /** The top screen lifts away like a page of a top-bound pad. */
   #composeTop(c: CanvasRenderingContext2D, t: Transition) {
     const k = t.progress.value(this.#time);
-    const scratch = this.#scratch ??= screenBuffer();
-    scratch.drawImage(c.canvas, 0, 0);
     if (t.dir > 0) {
       // New page underneath; the old page flips up and away.
       const h = Math.round(SCREEN_H * (1 - k));
@@ -308,8 +371,10 @@ export class FlipbookApp implements App, Host {
     } else {
       // Returning: the previous page drops back down over the one we leave.
       const h = Math.round(SCREEN_H * k);
+      const scratch = h > 0 ? this.#scratch ??= screenBuffer() : undefined;
+      scratch?.drawImage(c.canvas, 0, 0);
       c.drawImage(t.top.canvas, 0, 0);
-      if (h > 0) c.drawImage(scratch.canvas, 0, SCREEN_H - h, SCREEN_W, h, 0, 0, SCREEN_W, h);
+      if (scratch) c.drawImage(scratch.canvas, 0, SCREEN_H - h, SCREEN_W, h, 0, 0, SCREEN_W, h);
       if (h < SCREEN_H) {
         c.fillStyle = color.accentDark;
         c.fillRect(0, h, SCREEN_W, 1);
@@ -333,10 +398,16 @@ export class FlipbookApp implements App, Host {
 
   #activate(control: Control) {
     if (control.disabled || !this.#active) return;
+    if (this.#opening && this.#opening.control !== control.id) this.#cancelLazy();
     const page = this.#page;
     if (page) page.lastFocus = control.id;
     this.#setFocus(control.id);
-    control.run();
+    this.#activation = control.id;
+    try {
+      control.run();
+    } finally {
+      this.#activation = undefined;
+    }
     this.invalidate(true, true);
   }
 
@@ -349,6 +420,9 @@ export class FlipbookApp implements App, Host {
     if (e.phase === "down") {
       if (!hit) return page.touch?.(e);
       if (hit.disabled) return;
+      hit.warm?.();
+      // A page still loading must not open between this press and its release.
+      if (this.#opening && this.#opening.control !== hit.id) this.#cancelLazy();
       this.#pressed = hit;
       this.#setFocus(hit.id);
       if (hit.drag) {
@@ -371,22 +445,25 @@ export class FlipbookApp implements App, Host {
       return;
     }
     const pressed = this.#pressed;
+    if (!pressed) return page.touch?.(e);
     this.cancelTouch();
-    if (pressed && hit?.id === pressed.id) this.#activate(hit);
-    else if (!pressed) page.touch?.(e);
+    if (hit?.id === pressed.id) this.#activate(hit);
   }
 
   cancelTouch() {
-    if (this.#dragging) this.#dragging.drag?.(-1, -1, "up");
-    if (!this.#pressed) return;
+    if (!this.#pressed) return this.#page?.touch?.({ phase: "cancel", x: -1, y: -1 });
+    const dragging = this.#dragging;
     this.#pressed = this.#dragging = undefined;
-    this.invalidate(false, true);
+    dragging?.drag?.(-1, -1, "cancel");
+    this.invalidate(!!dragging, true);
   }
 
   button(b: Button, down: boolean) {
     const page = this.#page;
     if (!page || this.#pressed) return;
+    const opening = this.#opening;
     if (page.button?.(b, down)) {
+      if (opening && this.#opening === opening) this.#cancelLazy();
       this.invalidate(true, true);
       return;
     }
@@ -409,6 +486,7 @@ export class FlipbookApp implements App, Host {
     const index = enabled.findIndex(({ id }) => id === this.#focus);
     const next = enabled[spatialNext(enabled.map(({ rect }) => rect), Math.max(0, index), b as Dir)];
     if (!next || next.id === this.#focus) return;
+    next.warm?.();
     this.#setFocus(next.id);
     this.sound("cursor");
     this.invalidate(true, true);

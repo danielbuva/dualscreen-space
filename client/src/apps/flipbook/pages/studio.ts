@@ -2,11 +2,11 @@ import { duration, ease, prefersReducedMotion, Tween } from "../../../motion/tok
 import { drawBold, drawTextScaled, fitLabel, panel } from "../../../os/ui/draw";
 import { drawText, measure } from "../../../screens/font";
 import { COMMUNITY } from "../api/community";
-import { isAbort } from "../api/types";
 import type { Control, Host, Page } from "../host";
 import { backItem, barControls } from "./common";
 import { readInterest, setInterest, StudioInterestError } from "../studioInterest";
-import { bigTile, color, drawLines, header, iconLink, paper, riffle, wrapLines } from "../theme";
+import { color, drawLines, header, iconLink, paper, riffle, rifflePhase, wrapLines } from "../theme";
+import { bigTile } from "./extras";
 import { drawFit } from "../images";
 import type { FlipnoteSummary } from "../api/types";
 import { SCREEN_W } from "@dualscreen/shared";
@@ -23,6 +23,13 @@ const POSES: readonly (readonly [number, number, number, number][])[] = [
   [[6, 6, 6, 16], [6, 9, 2, 6], [6, 9, 11, 12], [6, 16, 3, 22], [6, 16, 11, 21]],
   [[6, 6, 6, 16], [6, 9, 1, 5], [6, 9, 11, 5], [6, 16, 1, 21], [6, 16, 12, 21]],
 ];
+const POSE_STEPS = POSES[0].length + 3;
+
+function figureStep(step: number) {
+  const drawn = step % POSE_STEPS;
+  // The last two steps hold the same finished pose.
+  return step % (POSE_STEPS * POSES.length) - Math.max(0, drawn - POSE_STEPS + 2);
+}
 
 function stroke(c: C, x0: number, y0: number, x1: number, y1: number) {
   const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
@@ -45,8 +52,10 @@ export class StudioPage implements Page {
   #state?: StudioInterestState;
   #error?: StudioInterestError;
   #busy = false;
+  #covered = false;
   #controller = new AbortController();
   #shown = 0;
+  #reduced = prefersReducedMotion();
   #counting = -1;
   #flip = new Tween(duration.short, ease.out, 1);
   #previous?: number;
@@ -66,31 +75,56 @@ export class StudioPage implements Page {
     this.#controller.abort();
   }
 
-  async #run(request: (signal: AbortSignal) => Promise<StudioInterestState>) {
+  suspend() {
+    this.#covered = true;
+  }
+
+  resume() {
+    this.#covered = false;
+  }
+
+  get #current() {
+    return !this.#covered && !this.#controller.signal.aborted && !this.#host.signal.aborted;
+  }
+
+  #flipFrom(count: number) {
+    this.#previous = count;
+    this.#flip.retarget(0, this.#host.time, 0);
+    this.#flip.retarget(1, this.#host.time, duration.short);
+  }
+
+  async #run(request: (signal: AbortSignal) => Promise<StudioInterestState>, before?: StudioInterestState) {
     if (this.#busy) return;
     this.#busy = true;
+    if (before) this.#error = undefined;
     this.#host.invalidate(true, true);
+    const signal = AbortSignal.any([this.#controller.signal, this.#host.signal]);
     try {
-      const state = await request(AbortSignal.any([this.#controller.signal, this.#host.signal]));
-      this.#error = undefined;
-      if (this.#state && state.count !== this.#state.count) {
-        this.#previous = this.#state.count;
-        this.#flip.retarget(0, this.#host.time, 0);
-        this.#flip.retarget(1, this.#host.time);
-      }
+      const state = await request(signal);
+      signal.throwIfAborted();
+      if (this.#state && state.count !== this.#state.count) this.#flipFrom(this.#state.count);
       this.#state = state;
       this.#error = undefined;
-      this.#host.announce(this.#countSentence(state));
+      if (this.#current) this.#host.announce(this.#countSentence(state));
     } catch (error) {
-      if (isAbort(error)) return;
+      if (before) {
+        this.#state = before;
+        this.#votePop = -Infinity;
+        this.#previous = undefined;
+        this.#flip.retarget(1, this.#host.time, 0);
+      }
+      if (signal.aborted) return;
       this.#error = error instanceof StudioInterestError ? error : new StudioInterestError("server");
-      this.#host.sound("error");
+      if (this.#current) {
+        this.#host.sound("error");
+        this.#host.announce(this.#errorText());
+      }
     } finally {
       this.#busy = false;
-      // Focus follows what the page now offers: retry after a failure, else the vote.
-      if (!this.#state && this.#error) this.#host.focus("retry");
-      else if (this.#state) this.#host.focus(this.#state.interested ? "withdraw" : "interest");
-      this.#host.invalidate(true, true);
+      if (this.#current) {
+        this.#host.focus(this.defaultFocus);
+        this.#host.invalidate(true, true);
+      }
     }
   }
 
@@ -105,25 +139,15 @@ export class StudioPage implements Page {
 
   #vote(interested: boolean) {
     const before = this.#state;
-    if (!before || this.#busy) return;
+    if (!before || this.#busy || !this.#current) return;
     // Counted on the spot, like a star; the server's answer then settles it, and a failure undoes it.
     this.#host.sound(interested ? "send" : "back");
     this.#voteDelta = interested ? 1 : -1;
     this.#votePop = this.#host.time;
-    this.#previous = before.count;
-    this.#flip.retarget(0, this.#host.time, 0);
-    this.#flip.retarget(1, this.#host.time);
+    this.#flipFrom(before.count);
     this.#state = { count: Math.max(0, before.count + this.#voteDelta), interested };
-    this.#host.focus(interested ? "withdraw" : "interest");
-    this.#host.invalidate(true, true);
-    void this.#run((signal) => setInterest(interested, signal)).then(() => {
-      if (this.#error) {
-        this.#state = before;
-        this.#votePop = -Infinity;
-      }
-      this.#host.focus(this.#state?.interested ? "withdraw" : "interest");
-      this.#host.invalidate(true, true);
-    });
+    this.#host.focus(this.defaultFocus);
+    void this.#run((signal) => setInterest(interested, signal), before);
   }
 
   controls(): Control[] {
@@ -158,21 +182,27 @@ export class StudioPage implements Page {
   }
 
   tick() {
-    const riffling = !this.#flip.done(this.#host.time) || this.#host.time - this.#votePop < 650;
+    const flipping = this.#previous !== undefined;
+    if (flipping && this.#flip.done(this.#host.time)) this.#previous = undefined;
     // The sketch on the pad draws itself stroke by stroke at 8 fps, then moves to the next pose.
-    const pose = prefersReducedMotion() ? 0 : Math.floor(this.#host.time / 125);
-    const changed = pose !== this.#shown;
+    const reduced = prefersReducedMotion();
+    const motionChanged = reduced !== this.#reduced;
+    this.#reduced = reduced;
+    const pose = reduced ? 0 : Math.floor(this.#host.time / 125);
+    const stops = this.#trace?.length;
+    const changed = stops === undefined ? figureStep(pose) !== figureStep(this.#shown)
+      : stops > 1 && pose % stops !== this.#shown % stops;
     this.#shown = pose;
     // Waiting on a request draws nothing new, except the "Counting…" riffle
     // before the first count, which moves every 120 ms.
-    const counting = !this.#state && !this.#error ? Math.floor(this.#host.time / 120) : -1;
+    const counting = !this.#state && !this.#error ? rifflePhase(this.#host.time) : -1;
     const step = counting !== this.#counting;
     this.#counting = counting;
-    return { top: changed, bottom: riffling || step };
+    return { top: changed || motionChanged, bottom: flipping || this.#host.time - this.#votePop < 650 || step };
   }
 
   status() {
-    if (this.#error) return this.#errorText();
+    if (this.#error) return this.#state ? `${this.#countSentence(this.#state)} ${this.#errorText()}` : this.#errorText();
     return this.#state ? this.#countSentence(this.#state) : "Counting";
   }
 
@@ -211,7 +241,7 @@ export class StudioPage implements Page {
   }
 
   /** Where the pencil has traced on the remix pad, sampled from the frame's dark pixels. */
-  #trace?: { id: string; path: readonly (readonly [number, number])[] };
+  #trace?: readonly (readonly [number, number])[];
 
   /** The chosen flipbook's first page on a big pad, with a pencil tracing its lines. */
   #drawRemix(c: C, from: FlipnoteSummary, bitmap: CanvasImageSource & { width: number; height: number }) {
@@ -221,9 +251,8 @@ export class StudioPage implements Page {
     c.fillStyle = color.accent;
     for (let x = px + 4; x < px + pw; x += 12) c.fillRect(x, py - 7, 3, 7);
     drawFit(c, bitmap, px, py, pw, ph);
-    if (this.#trace?.id !== from.id) this.#trace = { id: from.id, path: tracePath(c, px, py, pw, ph) };
-    const path = this.#trace.path;
-    if (path.length && !prefersReducedMotion()) {
+    const path = prefersReducedMotion() ? undefined : this.#trace ??= tracePath(bitmap, px, py, pw, ph);
+    if (path?.length) {
       const [tx, ty] = path[this.#shown % path.length];
       c.fillStyle = "#f2b33d";
       for (let i = 0; i < 12; i++) c.fillRect(tx + 1 + i, ty - 2 - i, 3, 3);
@@ -238,9 +267,8 @@ export class StudioPage implements Page {
   #drawFigure(c: C) {
     // Ghosts of the previous poses, then the current one drawn stroke by stroke.
     const step = this.#shown;
-    const strokes = POSES[0].length + 3;
-    const current = Math.floor(step / strokes) % POSES.length;
-    const drawn = step % strokes;
+    const current = Math.floor(step / POSE_STEPS) % POSES.length;
+    const drawn = step % POSE_STEPS;
     for (let back = 2; back >= 0; back--) {
       const pose = POSES[(current - back + POSES.length * 2) % POSES.length];
       c.fillStyle = back === 0 ? color.ink : back === 1 ? color.edge : color.rule;
@@ -296,6 +324,10 @@ export class StudioPage implements Page {
     c.restore();
     const line = state.count === 1 ? "person would make them" : "people would make them";
     drawText(c, line, x - 70 + width + 8, 66, color.ink);
+    if (this.#error) {
+      const text = fitLabel(this.#errorText(), 240);
+      drawText(c, text, 128 - measure(text) / 2, 82, color.heart);
+    }
     const pop = (this.#host.time - this.#votePop) / 600;
     if (pop >= 0 && pop < 1) {
       const sign = this.#voteDelta > 0 ? "+1" : "−1";
@@ -343,13 +375,21 @@ export class StudioPage implements Page {
 }
 
 /**
- * A walk along a picture's dark pixels, sampled on a 4px grid and ordered by
+ * A walk along a picture's dark pixels, sampled on a 2px grid and ordered by
  * nearest neighbour, for the pencil to trace. Empty if pixels can't be read.
  */
-function tracePath(c: C, x: number, y: number, w: number, h: number): [number, number][] {
+function tracePath(bitmap: CanvasImageSource & { width: number; height: number }, x: number, y: number, w: number, h: number): [number, number][] {
   let data: Uint8ClampedArray;
   try {
-    data = c.getImageData(x, y, w, h).data;
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const c = canvas.getContext("2d", { willReadFrequently: true });
+    if (!c) return [];
+    c.fillStyle = color.card;
+    c.fillRect(0, 0, w, h);
+    drawFit(c, bitmap, 0, 0, w, h);
+    data = c.getImageData(0, 0, w, h).data;
   } catch {
     return [];
   }

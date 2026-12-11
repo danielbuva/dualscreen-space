@@ -154,6 +154,7 @@ export function createFixtureSource(options: FixtureSourceOptions = {}) {
   const all = notes();
   const files = new Map<string, Uint8Array>();
   const thumbs = new Map<string, Uint8Array>();
+  let session: AbortController | undefined;
   const state = {
     signedIn: !!options.signedIn,
     favorites: new Set<string>(),
@@ -229,6 +230,7 @@ export function createFixtureSource(options: FixtureSourceOptions = {}) {
     signInCodeHint: `Fixture codes look like ${FIXTURE_SIGN_IN_CODE}.`,
     capabilities: { favorite: true, star: true, comment: true, follow: true, starColors: ["yellow"] },
     get signedIn() { return state.signedIn; },
+    get sessionSignal() { return state.signedIn ? (session ??= new AbortController()).signal : undefined; },
     normalizeSignInCode: normalizeFixtureCode,
 
     browse: (order, page, signal) => call("browse", signal, "read", () => paged(sorted(order).map(summary), page)),
@@ -292,10 +294,16 @@ export function createFixtureSource(options: FixtureSourceOptions = {}) {
       if (options.delayMs) await new Promise((resolve) => setTimeout(resolve, options.delayMs));
       if (signal.aborted) throw new DOMException("Aborted", "AbortError");
       if (normalizeFixtureCode(code) !== FIXTURE_SIGN_IN_CODE) throw new FlipbookError("invalid", "That code is invalid or used.");
+      session?.abort();
+      session = undefined;
       state.signedIn = true;
       return { ...me, stars: { yellow: 42 }, unread: 3 };
     },
-    signOut: () => { state.signedIn = false; },
+    signOut: () => {
+      state.signedIn = false;
+      session?.abort();
+      session = undefined;
+    },
     account: (signal) => call("account", signal, "write", (): Account => ({ ...me, stars: { yellow: 42 }, unread: 3 })),
     setFavorite: (id, enabled, signal) => call("setFavorite", signal, "write", () => {
       noteOf(id);

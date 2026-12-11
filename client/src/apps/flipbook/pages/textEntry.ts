@@ -7,7 +7,7 @@ import { failureOf, isAbort } from "../api/types";
 import { failureSentence } from "../collection";
 import type { Control, Host, Page } from "../host";
 import { barControls } from "./common";
-import { color, drawLines, header, paper, riffle, wrapLines } from "../theme";
+import { color, drawLines, header, paper, riffle, rifflePhase, wrapLines } from "../theme";
 
 export interface TextEntryOptions {
   title: string;
@@ -49,6 +49,7 @@ export class TextEntryPage implements Page {
   #error = "";
   #sending = false;
   #controller = new AbortController();
+  #drawnPose?: boolean | number;
 
   constructor(readonly options: TextEntryOptions) {
     this.#value = options.initial ?? "";
@@ -170,6 +171,11 @@ export class TextEntryPage implements Page {
   }
 
   touch(e: TouchEvent) {
+    if (e.phase === "cancel") {
+      if (this.#pressedKey) this.#host.invalidate(false, true);
+      this.#pressedKey = null;
+      return;
+    }
     if (this.#sending) return;
     const key = this.#osk.hit(e.x, e.y);
     if (e.phase === "down") {
@@ -192,8 +198,15 @@ export class TextEntryPage implements Page {
     }
   }
 
+  get #topPose() {
+    const time = this.#host.time;
+    if (this.#sending) return rifflePhase(time);
+    const typing = this.options.multiline || time - this.#typedAt < 1500;
+    return !typing || Math.floor(time / 500) % 2 === 0;
+  }
+
   tick() {
-    return this.#sending ? { top: true } : { top: Math.floor(this.#host.time / 500) % 2 !== Math.floor((this.#host.time - 17) / 500) % 2 };
+    if (this.#topPose !== this.#drawnPose) return { top: true };
   }
 
   status() {
@@ -201,6 +214,7 @@ export class TextEntryPage implements Page {
   }
 
   drawTop(c: CanvasRenderingContext2D) {
+    this.#drawnPose = this.#topPose;
     paper(c, true);
     header(c, this.options.title, this.#host.source.name);
     drawLines(c, wrapLines(this.options.hint, 210), 28, 24, color.muted, 3);
@@ -210,7 +224,7 @@ export class TextEntryPage implements Page {
     const lines = wrapLines(this.#value, 196);
     const shown = lines.slice(-6);
     shown.forEach((line, i) => drawText(c, line, 32, 70 + i * 12, color.ink));
-    if (!this.#sending && Math.floor(this.#host.time / 500) % 2 === 0) {
+    if (this.#drawnPose === true) {
       const last = shown[shown.length - 1] ?? "";
       const caretX = 32 + measure(last) + 1;
       c.fillStyle = color.accentDark;
@@ -255,9 +269,7 @@ export class TextEntryPage implements Page {
     let text = this.#value;
     while (text && measure(text) > 190) text = text.slice(1);
     drawText(c, text, 31, 68, color.ink);
-    // Solid while idle; it blinks only for a moment after each key.
-    const typing = this.#host.time - this.#typedAt < 1500;
-    if (!this.#sending && (!typing || Math.floor(this.#host.time / 500) % 2 === 0)) {
+    if (this.#drawnPose === true) {
       c.fillStyle = color.accentDark;
       c.fillRect(31 + measure(text) + 1, 67, 2, 14);
     }
